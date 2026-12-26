@@ -320,7 +320,8 @@
         its centre of mass</b>, then averaged down to <b>8 by 8 with 16 grey levels</b>, which is
         exactly how the training scans were made. Without that step a quick vertical stroke landed
         wherever the pointer went and the network read it as a 7. The small square shows the 8 by 8
-        the chip actually receives.</div>
+        the chip actually receives. <b>Your ink is scored the moment you lift the pointer.</b> Press
+        run inference to watch the same answer walk through the mesh tile by tile.</div>
     </div>
 
     <div class="card" style="position:relative">
@@ -350,6 +351,7 @@
     <div class="card">
       <div class="panelHead"><span>output</span><b id="accLabel">waiting</b></div>
       <div id="readout"></div>
+      <div class="hint" id="stripHint"></div>
       <div class="subLabel">confidence for each of the 10 digits</div>
       <div id="confGrid"></div>
       <div class="subLabel">slot <span id="selNum">0</span> · top 3</div>
@@ -567,6 +569,7 @@ const S = {
   brush: 2,
   labels: [],
   sel: 0,
+  inkSlot: -1,          // slot whose pixels came from the pad and were scored in place
   layer: 0,             // index into LAYERS
   tile: 0,              // tile inside the current layer
   lc: 0,                // cycle inside the current tile
@@ -753,7 +756,7 @@ function hardReset(){
   S.acc.fill(0);
   S.outs.forEach(o => o.fill(0));
   S.maps = []; S.probs = null; S.logits = null;
-  S.wrong = 0; S.playing = false;
+  S.wrong = 0; S.playing = false; S.inkSlot = -1;
   el('play').textContent = '▶ run inference';
 }
 
@@ -1140,6 +1143,7 @@ function rebuildSlotPixels(){
   if(!strokes || !strokes.length){
     S.inkBuf = blankInk();
     drawInk(); drawSeen();
+    clearInkScore();
     return;
   }
   const r = pipeline(strokes, S.brush);
@@ -1147,7 +1151,29 @@ function rebuildSlotPixels(){
   S.strip[S.sel].set(r.px);
   S.labels[S.sel] = -1;
   drawInk(); drawSeen(); paintSlots();
-  if(S.phase !== 'idle'){ hardReset(); updateUI(performance.now()); }
+  if(S.phase !== 'idle') hardReset();
+  liveScore();
+}
+
+/* Ink is scored the moment the pointer lifts, using the same integer datapath the
+   animation walks through, so a drawing is answered at once instead of after a
+   twelve second pass through the mesh. Pressing run inference afterwards replays
+   the identical numbers tile by tile. */
+function liveScore(){
+  if(!S.probs) S.probs = new Float64Array(IMG * CLS);
+  const out = new Float64Array(CLS);
+  fastForward(S.strip[S.sel], out);
+  for(let c = 0; c < CLS; c++) S.probs[S.sel * CLS + c] = out[c];
+  S.inkSlot = S.sel;
+  updateUI(performance.now());
+}
+
+function clearInkScore(){
+  if(S.probs){
+    for(let c = 0; c < CLS; c++) S.probs[S.sel * CLS + c] = 0;
+  }
+  if(S.inkSlot === S.sel) S.inkSlot = -1;
+  updateUI(performance.now());
 }
 
 const edPos = ev => {
@@ -1205,7 +1231,8 @@ el('clearSlot').onclick = () => {
   S.strip[S.sel].fill(0); S.labels[S.sel] = -1;
   S.inkBuf = blankInk();
   drawInk(); drawSeen(); paintSlots();
-  if(S.phase !== 'idle'){ hardReset(); updateUI(performance.now()); }
+  if(S.phase !== 'idle') hardReset();
+  clearInkScore();
 };
 el('undoStroke').onclick = () => {
   if(S.ink[S.sel] && S.ink[S.sel].length){ S.ink[S.sel].pop(); rebuildSlotPixels(); }
@@ -1278,11 +1305,17 @@ function paintReadout(){
     d.classList.toggle('bad', ok === false);
   }
   const lbl = el('accLabel');
-  if(S.probs){
+  if(S.probs && S.inkSlot === S.sel){
+    const k = argmax(S.probs, S.sel * CLS, CLS);
+    lbl.textContent = `ink read as ${k} · ${(S.probs[S.sel * CLS + k] * 100).toFixed(0)}%`;
+  } else if(S.probs){
     lbl.textContent = (S.judged < IMG) ? `${S.judged - S.wrong}/${S.judged} correct`
                                        : `${IMG - S.wrong}/${IMG} correct`;
   } else lbl.textContent = (S.phase === 'idle' ? 'waiting' : 'running…');
 }
+el('stripHint').innerHTML = `A strip is ${IMG} digits. At ${C.accTest} percent per digit, all ` +
+  `${IMG} are right about ${Math.round(Math.pow(C.accTest / 100, IMG) * 100)} percent of the time, ` +
+  `so one miss in a strip is the measured behaviour of this model, not a fault.`;
 let lastTop3Key = '';
 function buildTop3(){
   const key = `${S.sel}|${S.probs ? S.probs[S.sel * CLS].toFixed(4) : 'x'}|${S.phase}`;
