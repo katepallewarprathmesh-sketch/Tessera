@@ -7,7 +7,9 @@ Tessera is not a diagram of an accelerator. It is the accelerator: 54 multiplier
 network, a zero gate and a requantiser, all modelled cycle by cycle, running a real trained digit
 classifier on real handwritten digits. You can draw a digit and watch it flow through the silicon.
 
-Live: **https://tessera-psk12.vercel.app** (deployed from this repo, `main` branch)
+Live: **https://tessera-psk12.vercel.app** (production) and **https://tessera-git-main-psk12.vercel.app** (always the tip of `main`)
+
+> Deployment Protection: if the URL asks you to log in to Vercel, turn off Vercel Authentication under Project Settings, Deployment Protection. The site is static, there is nothing to protect.
 
 ---
 
