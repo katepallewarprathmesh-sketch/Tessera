@@ -1302,9 +1302,6 @@ function paintReadout(){
                                        : `${IMG - S.wrong}/${IMG} correct`;
   } else lbl.textContent = (S.phase === 'idle' ? 'waiting' : 'running…');
 }
-el('stripHint').innerHTML = `A strip is ${IMG} digits. At ${C.accTest} percent per digit, all ` +
-  `${IMG} are right about ${Math.round(Math.pow(C.accTest / 100, IMG) * 100)} percent of the time, ` +
-  `so one miss in a strip is the measured behaviour of this model, not a fault.`;
 let lastTop3Key = '';
 function buildTop3(){
   const key = `${S.sel}|${S.probs ? S.probs[S.sel * CLS].toFixed(4) : 'x'}|${S.phase}`;
@@ -1896,6 +1893,11 @@ el('reset').onclick = () => { hardReset(); buildUI(); meshDirty = true; updateUI
 el('shuffle').onclick = () => {
   loadStrip((S.stripIdx + 1) % STRIPS);
   buildUI();
+  startRun();
+  paintFeatmaps();
+  S.playing = true;                    // walk straight into the next strip
+  S.tLast = performance.now();
+  el('play').textContent = '⏸ pause';
   meshDirty = true;
   updateUI(performance.now());
 };
@@ -1970,9 +1972,35 @@ function buildUI(){
   }
 })();
 
+/* Every strip is scored here, once, with the integer datapath, which does two
+   jobs: the page opens on a strip this model actually gets fully right, and the
+   line under the readout can state the strip level tally instead of a claim. */
+function stripRight(i){
+  const out = new Float64Array(CLS);
+  let right = 0;
+  for(let m = 0; m < IMG; m++){
+    const row = new Int32Array(64);
+    for(let p = 0; p < 64; p++) row[p] = PIX[(i * IMG + m) * 64 + p];
+    fastForward(row, out);
+    if(argmax(out, 0, CLS) === NPU_MODEL.labels[i][m]) right++;
+  }
+  return right;
+}
+const STRIP_RIGHT = Array.from({length: STRIPS}, (_, i) => stripRight(i));
+const STRIP_TOTAL = STRIPS * IMG;
+const STRIP_OK = STRIP_RIGHT.reduce((a, b) => a + b, 0);
+const OPEN_STRIP = Math.max(0, STRIP_RIGHT.findIndex(r => r === IMG));
+el('stripHint').innerHTML = `A strip is ${IMG} digits. Across all ${STRIPS} strips the chip ` +
+  `reads <b>${STRIP_OK} of ${STRIP_TOTAL} digits right</b> ` +
+  `(${(100 * STRIP_OK / STRIP_TOTAL).toFixed(2)} percent), which is the same rate it scores on all ` +
+  `1,797 held out digits, so a miss in some strips is expected: all ${IMG} are right about ` +
+  `${Math.round(Math.pow(C.accTest / 100, IMG) * 100)} percent of the time. This is strip ` +
+  `${OPEN_STRIP + 1} of ${STRIPS}, one of the ${STRIP_RIGHT.filter(r => r === IMG).length} that are ` +
+  `fully correct. Use the arrows or shuffle to walk the rest.`;
+
 layoutMesh();
 layoutKernels();
-loadStrip(0);
+loadStrip(OPEN_STRIP);
 layoutFeatmaps();
 buildUI();
 paintFeatmaps();
