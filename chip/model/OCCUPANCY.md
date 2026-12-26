@@ -61,6 +61,12 @@ with the one 4 frames back, and skip the whole network when the change is under 
 At 0.30 C the array runs 36 percent of the frames, and an empty room runs almost never. Average
 cycles per frame falls from 2,482 to about 890, and the whole system still answers at 10 Hz.
 
+The gate can be computed from the digitised frame the array already holds, not from
+raw millivolts: reconstructing the motion signal from the 16 level quantised frames
+correlates at 0.966 with the raw degree version, and at a 0.30 C threshold both skip
+60.1 percent of the frames in the same session. Above the threshold the gate is
+therefore free, which is what makes it a hardware block rather than an extra sensor.
+
 Also worth stating plainly: the gate **cannot** work on single frames. Per pixel noise is about
 0.3 C, the same size as a person's motion, so single frame gating skips 0 percent at any useful
 threshold. Frame averaging in the readout is what makes the gate work, and that is a hardware
