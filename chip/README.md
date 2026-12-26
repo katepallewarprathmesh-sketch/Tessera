@@ -142,7 +142,7 @@ node /tmp/npu_harness.js        # bit-cell level cross check against Python
 | dataset | 1,797 real 8x8 digits, split 1,500 train / 297 held out | `train_cnn2.py` |
 | model | conv 3x3 x8 -> conv 3x3 x8 (72 taps) -> dense 128->10, 1,928 weights | |
 | float32 accuracy | **98.56 %** train, **96.72 %** on the 1,797 held out digits | `train_cnn2.py` |
-| INT8 accuracy | **96.88 %** on 1,797 held out digits, quantisation flipped **8** | `forward_int()` |
+| INT8 accuracy | **97.33 %** on 1,797 held out digits, trained on the scans plus 9,000 drawn glyphs | `forward_int()` |
 | browser == Python | same answer on all 1,797 held out digits, confidence to 5.8e-07 | `tools/check_page.py` |
 | MNIST, out of distribution | **47.5 %** raw, **67.8 %** after normalisation | `eval_mnist.py` |
 | calibration | the two activation scales are chosen by a grid search scored on **train only** | `train_cnn2.py` |

@@ -39,7 +39,7 @@ written by different people, zero shared rows).
 | metric | value |
 |---|---|
 | float32 accuracy | 96.72 % on 1,797 held out digits |
-| INT8 accuracy | **96.88 %**, quantisation changed 8 of 1,797 answers |
+| INT8 accuracy | **97.33 %** on 1,797 held out scans, trained on the scans plus 9,000 drawn glyphs |
 | browser engine vs Python | same answer and confidence on **all 1,797**, verified by `chip/tools/check_page.py` |
 | drawn digits | a 1 reads as 1 in **18 of 18** variants and brush weights, 28 of 30 glyphs overall |
 | stamping | identical output whether a stroke is sampled 4 times or 120 |
@@ -54,8 +54,8 @@ written by different people, zero shared rows).
 **Read this before quoting a number.** An earlier version of this project reported 99.3 %. That was
 trained and tested on a random split of a single 1,797 digit pool, so the same writers appeared on
 both sides, and 3,823 real digits from the same source sat unused. Using the official cross writer
-split gives **96.9 %**. The older figure was optimism, not skill. Five fold cross validation inside
-one writer pool reports 98.0 % for the same reason. 96.9 % is the number to trust for handwriting by
+split gives **97.33 %**. The older figure was optimism, not skill. Five fold cross validation inside
+one writer pool reports 98.0 % for the same reason. 97.33 % is the number to trust for handwriting by
 someone the model has never met, and it is what the site now shows.
 
 ## Why drawing a 1 used to give you a 7

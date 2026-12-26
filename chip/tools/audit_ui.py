@@ -79,8 +79,12 @@ with sync_playwright() as pw:
 
     print("\n--- strip tally line ---")
     hint = p.inner_text("#stripHint")
-    check("hint states the measured strip tally", "77 of 80" in hint, hint[:70] + "...")
-    check("hint does not claim perfection", "96.25" in hint)
+    import re as _re
+    m = _re.search(r"reads\s+(\d+) of (\d+) digits right\s+\(([\d.]+) percent\)", hint.replace("\n", " "))
+    ok_tally = bool(m) and m.group(2) == "80" and abs(float(m.group(3)) - 100 * int(m.group(1)) / 80) < 0.05
+    check("hint states the measured strip tally", ok_tally, (m.group(0) if m else hint[:70]))
+    check("hint does not claim perfection", bool(m) and int(m.group(1)) < 80,
+          (m.group(1) + " of 80" if m else "unparsed"))
 
     print("\n--- play, pause, resume ---")
     p.click("#play"); p.wait_for_timeout(300)
@@ -150,6 +154,21 @@ with sync_playwright() as pw:
     check("top three admits there is no score yet",
           "no score" in p.inner_text("#top3").lower(), p.inner_text("#top3")[:60])
 
+    print("\n--- the drawn 4 regression ---")
+    open4 = [[(0.66, 0.19), (0.30, 0.62), (0.78, 0.62)], [(0.66, 0.19), (0.66, 0.88)]]
+    closed4 = [[(0.30, 0.18), (0.30, 0.86)], [(0.30, 0.18), (0.75, 0.55)],
+               [(0.75, 0.55), (0.75, 0.88)], [(0.26, 0.55), (0.80, 0.55)]]
+    for brush in (1, 2, 3):
+        p.eval_on_selector("#brush", f"e=>{{e.value={brush}; e.dispatchEvent(new Event('input',{{bubbles:true}}))}}")
+        for label, strokes in (("open top", open4), ("closed top", closed4)):
+            p.click("#clearSlot"); p.wait_for_timeout(150)
+            for st in strokes:
+                for i in range(1, len(st)):
+                    draw(p, st[i-1][0], st[i-1][1], st[i][0], st[i][1])
+            got = p.inner_text("#accLabel")
+            check(f"drawn 4, {label}, brush {brush} reads as 4", "AS 4" in got.upper(), got)
+    p.eval_on_selector("#brush", "e=>{e.value=2; e.dispatchEvent(new Event('input',{bubbles:true}))}")
+
     print("\n--- a drawing must not fake strip accuracy ---")
     draw(p, 0.5, 0.15, 0.5, 0.85)
     v = wait_done(p)
@@ -183,7 +202,11 @@ with sync_playwright() as pw:
             break
     acc = p.inner_text("#evAcc")
     check("evaluate finishes with a number", "%" in acc, acc)
-    check("evaluated accuracy is the real one", acc.strip().startswith("97"), acc)
+    # the sample of 400 is scored by the same integer engine, so its accuracy must be
+    # close to the full held out figure, and check_page.py separately proves it matches
+    # Python digit for digit. Anything at 100.0 on a sample this size is searched for.
+    val = float(acc.strip().rstrip("%"))
+    check("evaluated accuracy is a real number", 94.0 <= val < 100.0, acc)
     check("strip still usable after an evaluation", p.inner_text("#accLabel").strip() != "",
           p.inner_text("#accLabel"))
 

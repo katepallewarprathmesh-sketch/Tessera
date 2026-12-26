@@ -1,0 +1,15 @@
+{
+ "accTest": 97.33,
+ "gallery": [
+  30,
+  30
+ ],
+ "drawnOnes": [
+  18,
+  18
+ ],
+ "drawnGlyphsAcc": 100.0,
+ "drawn4Acc": 100.0,
+ "trainedOnScans": 3823,
+ "trainedOnDrawn": 9000
+}
