@@ -570,6 +570,7 @@ const S = {
   labels: [],
   sel: 0,
   inkSlot: -1,          // slot whose pixels came from the pad and were scored in place
+  scored: new Uint8Array(IMG),   // 1 where the row in probs is a real result
   layer: 0,             // index into LAYERS
   tile: 0,              // tile inside the current layer
   lc: 0,                // cycle inside the current tile
@@ -717,6 +718,7 @@ function softmaxise(){
     let sum = 0;
     for(let c = 0; c < CLS; c++){ z[c] = Math.exp(z[c] - mx); sum += z[c]; }
     for(let c = 0; c < CLS; c++) S.probs[m * CLS + c] = z[c] / sum;
+    S.scored[m] = 1;
   }
   S.wrong = 0; S.judged = 0;
   for(let m = 0; m < IMG; m++){
@@ -756,7 +758,7 @@ function hardReset(){
   S.acc.fill(0);
   S.outs.forEach(o => o.fill(0));
   S.maps = []; S.probs = null; S.logits = null;
-  S.wrong = 0; S.playing = false; S.inkSlot = -1;
+  S.wrong = 0; S.playing = false; S.inkSlot = -1; S.scored.fill(0);
   el('play').textContent = '▶ run inference';
 }
 
@@ -1164,6 +1166,7 @@ function liveScore(){
   const out = new Float64Array(CLS);
   fastForward(S.strip[S.sel], out);
   for(let c = 0; c < CLS; c++) S.probs[S.sel * CLS + c] = out[c];
+  S.scored[S.sel] = 1;
   S.inkSlot = S.sel;
   updateUI(performance.now());
 }
@@ -1172,6 +1175,7 @@ function clearInkScore(){
   if(S.probs){
     for(let c = 0; c < CLS; c++) S.probs[S.sel * CLS + c] = 0;
   }
+  S.scored[S.sel] = 0;
   if(S.inkSlot === S.sel) S.inkSlot = -1;
   updateUI(performance.now());
 }
@@ -1265,7 +1269,7 @@ function buildConf(){
 function paintConf(){
   for(const d of confGrid.querySelectorAll('.cg')){
     const m = +d.dataset.m, c = +d.dataset.c;
-    if(!S.probs){ d.style.background = '#101820'; d.classList.remove('top'); continue; }
+    if(!S.probs || !S.scored[m]){ d.style.background = '#101820'; d.classList.remove('top'); continue; }
     const p = S.probs[m * CLS + c], a = Math.pow(p, 0.7);
     d.style.background = `rgba(177,149,255,${(0.06 + a * 0.94).toFixed(3)})`;
     d.classList.toggle('top', argmax(S.probs, m * CLS, CLS) === c);
@@ -1290,7 +1294,7 @@ function paintReadout(){
   for(let m = 0; m < IMG; m++){
     const d = ro[m];
     d.classList.toggle('sel', m === S.sel);
-    if(!S.probs){
+    if(!S.probs || !S.scored[m]){
       d.querySelector('.d').textContent = '·';
       d.querySelector('.c').textContent = 'slot';
       d.classList.remove('fill', 'good', 'bad');
@@ -1305,10 +1309,10 @@ function paintReadout(){
     d.classList.toggle('bad', ok === false);
   }
   const lbl = el('accLabel');
-  if(S.probs && S.inkSlot === S.sel){
+  if(S.probs && S.inkSlot === S.sel && S.scored[S.sel]){
     const k = argmax(S.probs, S.sel * CLS, CLS);
     lbl.textContent = `ink read as ${k} · ${(S.probs[S.sel * CLS + k] * 100).toFixed(0)}%`;
-  } else if(S.probs){
+  } else if(S.probs && S.judged > 0){
     lbl.textContent = (S.judged < IMG) ? `${S.judged - S.wrong}/${S.judged} correct`
                                        : `${IMG - S.wrong}/${IMG} correct`;
   } else lbl.textContent = (S.phase === 'idle' ? 'waiting' : 'running…');
@@ -1321,8 +1325,9 @@ function buildTop3(){
   el('selNum').textContent = S.sel;
   const host = el('top3');
   host.innerHTML = '';
-  if(!S.probs){
-    host.innerHTML = '<div class="hint" style="padding:0">Scores appear when softmax runs.</div>';
+  if(!S.probs || !S.scored[S.sel]){
+    host.innerHTML = '<div class="hint" style="padding:0">No score for this slot yet. Draw in the ' +
+      'pad and it is scored on lift, or press run inference for the whole strip.</div>';
     return;
   }
   const m = S.sel;
