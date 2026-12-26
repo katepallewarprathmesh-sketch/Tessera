@@ -108,6 +108,9 @@ chip/
 ├── model/train_cnn2.py       trains conv-conv-dense, quantises, calibrates, evaluates, exports
 ├── model/calib.py            sweeps the two activation scales (used during development)
 ├── model/crossval.py         5 fold cross validation with the shipped recipe
+├── tools/check_page.py       verifies the shipped page: 1,797 digits, strips, drawing
+├── model/reference.json      Python answers for all 1,797 held out digits
+├── model/eval_full.json      the full held out scorecard
 ├── model/eval_mnist.py       out of distribution check on MNIST
 ├── model/npu_model.js        generated: INT8 weights + scales + 10 strips + the 297 digit eval set
 ├── model/npu-1.template.html the page source (with a //__NPU_MODEL__ slot)
@@ -138,9 +141,9 @@ node /tmp/npu_harness.js        # bit-cell level cross check against Python
 |---|---|---|
 | dataset | 1,797 real 8x8 digits, split 1,500 train / 297 held out | `train_cnn2.py` |
 | model | conv 3x3 x8 -> conv 3x3 x8 (72 taps) -> dense 128->10, 1,928 weights | |
-| float32 accuracy | **99.40 %** train, **99.33 %** on the 297 held out digits | printed during training |
-| INT8 accuracy | **99.33 %**, quantisation flipped **0** of 297 answers | `forward_int()` |
-| 5 fold cross validation | **98.00 % mean, sd 0.81, worst fold 96.66** (INT8) | `crossval.py` |
+| float32 accuracy | **98.56 %** train, **96.72 %** on the 1,797 held out digits | `train_cnn2.py` |
+| INT8 accuracy | **96.88 %** on 1,797 held out digits, quantisation flipped **8** | `forward_int()` |
+| browser == Python | same answer on all 1,797 held out digits, confidence to 5.8e-07 | `tools/check_page.py` |
 | MNIST, out of distribution | **47.5 %** raw, **67.8 %** after normalisation | `eval_mnist.py` |
 | calibration | the two activation scales are chosen by a grid search scored on **train only** | `train_cnn2.py` |
 | inference | 54 tiles, **2,482 cycles**, 104,704 multiplies, **65.9 %** utilisation | `npu_harness` |

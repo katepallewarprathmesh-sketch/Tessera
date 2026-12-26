@@ -12,7 +12,7 @@ kinds of distortion a real sensor produces (shift, rotation, noise, thin strokes
 import base64, json
 import numpy as np
 from numpy.lib.stride_tricks import sliding_window_view
-from sklearn.datasets import load_digits
+from sklearn.datasets import load_digits   # kept only for its preprocessing reference
 
 SX = 1 / 16.0
 rnd = lambda a: np.floor(a + 0.5)
@@ -53,7 +53,7 @@ def forward(X, P):
 
 
 def train(X, y, epochs=3000, lr=0.003, wd=3e-4, seed=0, nf=8, drop=0.0, rotaug=False,
-          inkw=False, log=False):
+          inkw=False, scaleaug=False, log=False):
     n = len(X)
     rng = np.random.default_rng(seed)
     W1 = rng.normal(0, np.sqrt(2 / 9), (9, nf))
@@ -68,6 +68,7 @@ def train(X, y, epochs=3000, lr=0.003, wd=3e-4, seed=0, nf=8, drop=0.0, rotaug=F
     pad = np.zeros((n, 10, 10))
     XR = np.stack([X, np.clip(rotate(X, -6), 0, 1), np.clip(rotate(X, 6), 0, 1)]) if rotaug else None
     ink = np.array([0.55, 0.75, 1.0, 1.0, 1.0, 1.35]) if inkw else None
+    sc = np.array([0.82, 0.9, 1.0, 1.0, 1.0, 1.12, 1.22]) if scaleaug else None
     for t in range(1, epochs + 1):
         pad[:, 1:9, 1:9] = X
         dy = rng.integers(0, 3, n); dx = rng.integers(0, 3, n)
@@ -75,6 +76,8 @@ def train(X, y, epochs=3000, lr=0.003, wd=3e-4, seed=0, nf=8, drop=0.0, rotaug=F
         if ink is not None:
             fac = ink[rng.integers(0, ink.shape[0], n)][:, None, None]
             base = np.clip(base * fac, 0, 1)
+        if sc is not None:
+            base = np.clip(zoom(base, sc[rng.integers(0, sc.shape[0], n)]), 0, 1)
         pad[:, 1:9, 1:9] = base
         xa = np.empty_like(X)
         for a in range(3):
@@ -160,6 +163,26 @@ def rotate(x, deg):
             x[:, y1, x0] * (1 - fx) * fy + x[:, y1, x1] * fx * fy)
 
 
+def zoom(x, factors):
+    """Bilinear zoom about the digit centre, one factor per sample.
+
+    Writer style differs mostly in size, so this is the augmentation aimed at the
+    cross writer gap between optdigits.tra and optdigits.tes.
+    """
+    n = x.shape[0]
+    yy, xx = np.mgrid[0:8, 0:8].astype(np.float64) - 3.5
+    f = np.asarray(factors, np.float64)
+    sx = np.clip(xx[None] / f[:, None, None] + 3.5, 0, 7)
+    sy = np.clip(yy[None] / f[:, None, None] + 3.5, 0, 7)
+    x0 = np.floor(sx).astype(int); x1 = np.minimum(x0 + 1, 7)
+    y0 = np.floor(sy).astype(int); y1 = np.minimum(y0 + 1, 7)
+    fx = sx - x0; fy = sy - y0
+    return (x[np.arange(n)[:, None, None], y0, x0] * (1 - fx) * (1 - fy) +
+            x[np.arange(n)[:, None, None], y0, x1] * fx * (1 - fy) +
+            x[np.arange(n)[:, None, None], y1, x0] * (1 - fx) * fy +
+            x[np.arange(n)[:, None, None], y1, x1] * fx * fy)
+
+
 def thin(x, k=0.45):
     return x * k
 
@@ -179,13 +202,37 @@ def report(name, p, y):
     return acc
 
 
+def load_uci():
+    """The official UCI optical digits split, all 5,620 digits.
+
+    optdigits.tra is 3,823 digits, optdigits.tes is 1,797. They share no rows, so
+    the held out set was never trained on. `load_digits()` from scikit-learn is
+    exactly optdigits.tes, which is why training on it alone used to leave 3,823
+    real digits unused.
+    """
+    def read(path):
+        a = np.loadtxt(path, delimiter=",", dtype=np.int64)
+        return a[:, :64], a[:, 64]
+
+    xtr, ytr = read("data/optdigits.tra")
+    xte, yte = read("data/optdigits.tes")
+
+    class D:
+        data = np.vstack([xtr, xte])                 # (5620, 64), values 0..16
+        target = np.concatenate([ytr, yte])
+        images = data.reshape(-1, 8, 8)
+
+    tr = np.arange(len(xtr))
+    te = np.arange(len(xtr), len(xtr) + len(xte))
+    return D, tr, te
+
+
 def main():
-    d = load_digits()
+    d, tr, te = load_uci()
     Xf = d.data.astype(np.float64).reshape(-1, 8, 8) / 16.0
     y = d.target.astype(int)
-    idx = RNG.permutation(len(Xf))
-    tr, te = idx[:1500], idx[1500:]
-    print(f"training conv(3x3,8) -> conv(3x3,8) -> dense(128->10) on {len(tr)} digits ...")
+    print(f"training conv(3x3,8) -> conv(3x3,8) -> dense(128->10) on {len(tr)} digits,")
+    print(f"holding out the official {len(te)} test digits ...")
     P = train(Xf[tr], y[tr], drop=0.3, rotaug=True, inkw=True)
     np.savez("model/_params.npz", tr=tr, te=te, **{n: v for n, v in
              zip(("W1", "b1", "W2", "b2", "W3", "b3"), P)})
@@ -232,7 +279,7 @@ def main():
 
     # where we stand: per class + biggest confusions + robustness
     pred = p_i.argmax(1)
-    print("\nper class accuracy on the 297 held out digits:")
+    print(f"\nper class accuracy on the {len(te)} held out digits:")
     for c in range(10):
         m = y[te] == c
         print(f"  digit {c}: {m.sum():3d} samples  {(pred[m]==c).mean()*100:6.2f}%")
@@ -243,7 +290,7 @@ def main():
                    reverse=True)[:5]
     print("biggest confusions (true -> predicted):", [(int(t), int(q), int(c)) for c, t, q in pairs])
 
-    print("\nrobustness, same INT8 engine, 297 digits:")
+    print(f"\nrobustness, same INT8 engine, {len(te)} digits:")
     xte = d.data.astype(np.int64).reshape(-1, 8, 8)[te]
     variants = {
         "as given": xte.astype(np.float64) / 16,
@@ -269,6 +316,10 @@ def main():
 
     # ---------------------------------------------------------------- exports
     NSTRIP = 10
+    # The live evaluation lab runs a fixed random sample of the held out set so the
+    # page stays small and finishes in a sensible time. The full set is scored here.
+    EVAL_N_MAX = 400
+    EVAL_PICK = np.sort(np.random.default_rng(7).choice(len(te), min(EVAL_N_MAX, len(te)), replace=False))
     picks = te[:NSTRIP * 8]
     pixels = d.data[picks].astype(np.uint8)                # (80, 64)
     labels = [[int(v) for v in y[r * 8:(r + 1) * 8]] for r in range(NSTRIP)] if False else \
@@ -285,7 +336,7 @@ def main():
                   b3=[round(float(v), 6) for v in b3],
                   accTest=round(float((p_i.argmax(1) == y[te]).mean() * 100), 2),
                   accFloat=round(float((lo_te.argmax(1) == y[te]).mean() * 100), 2),
-                  strips=NSTRIP, tested=len(te), trained=len(tr),
+                  strips=NSTRIP, tested=len(EVAL_PICK), testedFull=len(te), trained=len(tr),
                   weights=int(9 * 8 + 72 * 8 + 128 * 10))
     js = ("// generated by chip/model/train_cnn2.py, do not edit\n"
           "const NPU_MODEL = {\n"
@@ -294,8 +345,8 @@ def main():
           f'  wc2: "{b64(wc2)}",   // 72x8  conv2, 9 taps x 8 channels\n'
           f'  wd:  "{b64(wd)}",    // 128x16 dense, 10 classes + 6 pad lanes\n'
           f'  pixels: "{b64(pixels)}",  // 10 strips x 8 digits x 8x8, values 0..16\n'
-          f'  evalPixels: "{b64(d.data[te].astype(np.uint8))}",  // the 297 held out digits\n'
-          f'  evalLabel: "{b64(y[te].astype(np.uint8))}",\n'
+          f'  evalPixels: "{b64(d.data[te][EVAL_PICK].astype(np.uint8))}",  // fixed sample of held out digits\n'
+          f'  evalLabel: "{b64(y[te][EVAL_PICK].astype(np.uint8))}",\n'
           f'  labels: {json.dumps(labels)},\n'
           "};\n")
     open("model/npu_model.js", "w").write(js)
@@ -317,8 +368,28 @@ def main():
         accTest=round(float((p_i.argmax(1) == y[te]).mean() * 100), 2),
         scales=dict(sH1=sH1, sH2=sH2),
     )
+    # Everything the checker needs to verify the browser engine on ALL held out
+    # digits, not just the sample the page embeds.
+    ref.update(
+        fullArgmax=[int(v) for v in p_i.argmax(1)],
+        fullConf=[round(float(v), 6) for v in p_i.max(1)],
+        evalPick=[int(v) for v in EVAL_PICK],
+        fullN=int(len(te)),
+        evalN=int(len(EVAL_PICK)),
+        floats=[round(float(v), 6) for v in lo_te.max(1)],
+    )
     json.dump(ref, open("/tmp/ref_cnn2.json", "w"))
-    print("wrote /tmp/ref_cnn2.json")
+    json.dump(ref, open("model/reference.json", "w"))
+    print("wrote /tmp/ref_cnn2.json and model/reference.json")
+
+    summary = dict(trainN=int(len(tr)), testN=int(len(te)), evalN=int(len(EVAL_PICK)),
+                   accFloat=round(float((lo_te.argmax(1) == y[te]).mean() * 100), 2),
+                   accInt8=round(float((p_i.argmax(1) == y[te]).mean() * 100), 2),
+                   quantFlips=int(flips), perClass=ref["perClass"],
+                   confMat=conf_mat.tolist(), robust={k: round(float(v), 2) for k, v in rob.items()},
+                   scales=dict(sH1=round(float(sH1), 8), sH2=round(float(sH2), 8)))
+    json.dump(summary, open("model/eval_full.json", "w"), indent=1)
+    print("wrote model/eval_full.json")
     ev = dict(consts_hint="run the same integer engine in the browser",
               pixels=b64(d.data[te].astype(np.uint8)),
               labels=[int(v) for v in y[te]],

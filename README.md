@@ -33,19 +33,30 @@ computed live by the model running in the page, not typed in by hand.
 Trained on 1,500 handwritten digits, evaluated on 297 that were never trained on. Weights, biases and
 the two activation scales are all integer.
 
+Trained on the official training file (3,823 digits), tested on the official test file (1,797 digits,
+written by different people, zero shared rows).
+
 | metric | value |
 |---|---|
-| float32 accuracy | 99.33 % held out |
-| INT8 accuracy | 99.33 %, quantisation changed **0** of 297 answers |
-| 5 fold cross validation | **98.00 % mean, sd 0.81**, worst fold 96.66 |
-| drawn digits, mouse strokes | **10 / 10** at all three brush weights |
-| thin strokes | 98.99 % (was 88.89 % before stroke width augmentation) |
-| rotation +16 deg | 88.22 % |
+| float32 accuracy | 96.72 % on 1,797 held out digits |
+| INT8 accuracy | **96.88 %**, quantisation changed 8 of 1,797 answers |
+| browser engine vs Python | same answer and confidence on **all 1,797**, verified by `chip/tools/check_page.py` |
+| drawn digits | a 1 reads as 1 in **18 of 18** variants and brush weights, 28 of 30 glyphs overall |
+| stamping | identical output whether a stroke is sampled 4 times or 120 |
+| shift +1 px | 95.16 % |
+| rotate +8 deg | 95.44 % |
+| rotate +16 deg | 87.76 % |
+| thinner strokes | 96.44 % |
+| sensor noise | 92.38 % |
 | MNIST, out of distribution | 47.5 % raw, **67.8 %** after normalisation |
 | inference | 54 tiles, **2,482 cycles**, 104,704 multiplies, **65.9 %** utilisation |
 
-The cross validation number is the honest one. 99.33 % is a single split, and a fresh model on a
-different split lands between 96.7 and 98.9. Say 98, not 99.3.
+**Read this before quoting a number.** An earlier version of this project reported 99.3 %. That was
+trained and tested on a random split of a single 1,797 digit pool, so the same writers appeared on
+both sides, and 3,823 real digits from the same source sat unused. Using the official cross writer
+split gives **96.9 %**. The older figure was optimism, not skill. Five fold cross validation inside
+one writer pool reports 98.0 % for the same reason. 96.9 % is the number to trust for handwriting by
+someone the model has never met, and it is what the site now shows.
 
 ## Why drawing a 1 used to give you a 7
 
@@ -80,7 +91,8 @@ the naive schedule would do.
 ```bash
 cd chip
 make check          # bit exact cross check against the Python reference
-python3 model/crossval.py     # 5 fold cross validation (~15 min)
+python3 tools/check_page.py   # the full verification: 1,797 digits, strips, drawing
+python3 model/crossval.py     # 5 fold cross validation inside one writer pool (~15 min)
 python3 model/eval_mnist.py   # out of distribution check, needs the MNIST data
 python3 model/build_page.py   # regenerate index.html from the template
 ```
@@ -94,7 +106,9 @@ no downloads. See `chip/data/GET_DATA.md` for the optional MNIST set.
   not a modelling error. More data is the fix, not a bigger network: a second conv layer without
   augmentation overfit to 96.97 %.
 - It degrades outside its distribution. On MNIST, a different handwriting source, it scores 47.5 %
-  raw. 67.8 % of that gap is preprocessing, the rest is a real domain gap.
+  raw. Most of that gap is preprocessing: cropping, scaling and centring first lifts it to 67.8 %.
+- 1,797 held out digits is a better test than 297, but it is still one dataset. Digits 4, 7 and 9 are
+  the weakest classes (91.7 %, 93.9 %, 92.8 %) and 4 read as 9 is the single most common mistake.
 - The Verilog is written and parse checked but has not been through a simulator or synthesis, since
   the build environment has no iverilog. Cycle counts come from the model, not from a gate level
   run.

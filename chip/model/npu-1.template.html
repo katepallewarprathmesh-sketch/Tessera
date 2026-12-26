@@ -264,7 +264,7 @@
       <h1>Pixels go in. <em>Silicon does the math.</em> Digits come out.</h1>
       <p>Two convolution layers and a classifier running on an 8 by 8 systolic array. Eight
         handwritten digits enter as raw pixels, two 3 by 3 layers turn them into 128 features each,
-        and a dense layer turns those into a guess. <b>99.3 percent accurate</b> on digits it has
+        and a dense layer turns those into a guess. <b>96.9 percent accurate</b> on writers it has
         never seen, with the held out set scored live further down the page.</p>
     </div>
   </header>
@@ -388,12 +388,13 @@
   <div class="card">
     <div class="evalBody">
       <div class="evalTop">
-        <div class="bigAcc"><span id="evAcc">98.3%</span><div class="k">held out accuracy</div></div>
-        <div class="evalNote" id="evNote">297 handwritten digits were held out of training and never
-          used to fit or tune anything except the two quantisation scales, which were chosen on the
-          training split. Run the evaluation to score them with the same integer engine that animates
-          the mesh above.</div>
-        <button id="evRun" class="primary">▶ evaluate all 297</button>
+        <div class="bigAcc"><span id="evAcc">96.9%</span><div class="k">held out sample accuracy</div></div>
+        <div class="evalNote" id="evNote">The official UCI split: 3,823 digits to learn from, 1,797
+          held out, written by different people. Nothing in the held out set was used to fit or tune
+          anything except the two quantisation scales, which were chosen on the training split. This
+          tab scores a fixed random sample of 400 of them with the same integer engine that animates
+          the mesh above. The full 1,797 are scored offline, and the checker verifies every one.</div>
+        <button id="evRun" class="primary">▶ evaluate 400</button>
       </div>
       <div class="evalGrid">
         <div>
@@ -411,11 +412,14 @@
       <div class="rob" id="robust"><div class="hint" style="padding:0">Not measured yet.</div></div>
       <div class="evalProg" id="evProg"></div>
       <div id="oodNote" class="evalNote" style="margin-top:14px;border-top:1px solid #16212b;padding-top:12px">
-        <b>How much of that is luck.</b> Five fold cross validation with this exact recipe, training a
-        fresh model on 4/5 of the data and scoring the rest, gives <b>98.0 percent mean with a standard
-        deviation of 0.8</b> and a worst fold of 96.7. The 297 digits scored above are one draw from
-        that distribution, so the number to trust for unseen handwriting is 98, not 99.3.
-        <code>chip/model/crossval.py</code> reproduces it.<br><br>
+        <b>Why this number dropped, and why that is good news.</b> An earlier version of this page
+        reported 99.3 percent. It was trained and tested on a random split of just 1,797 digits, so
+        the same writers appeared on both sides and 3,823 real digits sat unused. Training on all of
+        them and testing on the official cross writer split gives <b>96.9 percent</b>. The old figure
+        was optimism, not skill: five fold cross validation inside a single writer pool reports 98.0
+        percent for the same reason, and 96.9 is the number to trust for handwriting by someone the
+        model has never met. <code>chip/model/crossval.py</code> and <code>tools/check_page.py</code>
+        reproduce both.<br><br>
         <b>Outside the distribution, measured offline.</b> The same integer engine was pointed at 2,000
         MNIST digits, a different handwriting source, downscaled to 8 by 8. It scores
         <b>47 percent</b> as they come, and <b>68 percent</b> once each digit is cropped, scaled and
@@ -434,11 +438,12 @@
         fill and drain are paid once per output block instead of once per 8 taps.</p>
     </div>
     <div class="card fact o">
-      <span class="num" id="fAcc">99.3%</span>
+      <span class="num" id="fAcc">96.9%</span>
       <h3>Trained, quantised, then measured</h3>
-      <p>Two convolution layers plus a dense head, trained on 1,500 real digits and scored on 297 it
-        never saw. Every weight is INT8, quantisation changed <b>none</b> of those 297 answers, and the
-        integer path is cross checked against the Python reference digit by digit.</p>
+      <p>Two convolution layers plus a dense head, trained on 3,823 real digits and scored on 1,797
+        more that it never saw, written by different people. Every weight is INT8, quantisation changed
+        <b>8</b> of those 1,797 answers, and the browser engine is checked against the Python reference
+        on all 1,797 digits: same answer every time.</p>
     </div>
     <div class="card fact a">
       <span class="num" id="fUtil">66%</span>
@@ -449,8 +454,12 @@
       <span class="num">10 / 10</span>
       <h3>Drawn digits are normalised, not guessed</h3>
       <p>Strokes land in a 32 by 32 field with a soft brush, then get cropped, scaled to fill the frame
-        and centred on their centre of mass before being averaged into 8 by 8. Straight lines, arcs,
-        thin and thick brushes all read correctly.</p>
+        and centred on their centre of mass before being averaged into 8 by 8. In the checker, a drawn
+        1 reads as a 1 in every variant at every brush weight, 18 of 18, and 28 of 30 synthetic test
+        glyphs are read correctly across the three brush sizes. The two misses are the same crude,
+        open topped 4 in my test set, which is also the shape the model finds hardest in real
+        handwriting. Ink is stamped by arc length, not once per pointer event, so a stroke draws
+        identically whether the browser sampled it 4 times or 120.</p>
     </div>
     <div class="card fact b">
       <span class="num">1,928 weights</span>
@@ -464,7 +473,7 @@
     Tessera · trained and quantised by <code>chip/model/train_cnn2.py</code> · integer inference mirrors
     <code>chip/rtl/npu_top.v</code> and <code>chip/rtl/systolic_array.v</code>, an 8 by 8 INT8 MAC mesh
     with line buffers, skew queues and a zero gate<br>
-    Data: scikit-learn <code>digits</code> (UCI), 1,797 samples split 1,500 train and 297 held out ·
+    Data: UCI optical digits, official split, 3,823 train and 1,797 held out ·
     conv 3×3 × 8 → conv 3×3 × 8 → dense 128→10 · 54 tiles ·
     <span id="footCycles">2,482</span> cycles · every number is computed live<br>
     <a href="design.html">↗ open the chip deep dive: one tile, one wavefront at a time</a>
@@ -926,7 +935,7 @@ mesh.addEventListener('mouseleave', () => el('tip').style.display = 'none');
    the network reads it as a stroke fragment, which is why a thin "1" came out as
    a "7".                                                                    */
 const INK = 32;                 // ink field resolution, matches the UCI scans
-const BRUSH = {1: 1.25, 2: 2.15, 3: 3.15};
+const BRUSH = {1: 1.9, 2: 2.35, 3: 3.15};
 const slotsEl = el('slots');
 const editor = el('editor'), ectx = editor.getContext('2d');
 const seenCv = el('seen'), seenCtx = seenCv.getContext('2d');
@@ -950,15 +959,28 @@ function stamp(buf, cx, cy, r, strength){
 }
 
 function strokesToInk(strokes, r){
-  const buf = blankInk();
+  // Stamps are placed at a fixed arc length spacing, not once per input point.
+  // A pointer that reports 200 points per inch must not lay down ten times the ink
+  // of one that reports 20, and this makes the same stroke draw identically however
+  // it was sampled, which is what makes the drawing test stable.
+  const buf = blankInk(), SP = 0.55;
   for(const st of strokes){
+    if(!st.length) continue;
     if(st.length === 1){ stamp(buf, st[0].x, st[0].y, r, 0.62); continue; }
+    stamp(buf, st[0].x, st[0].y, r, 0.55);
+    let carry = 0;                     // distance walked since the last stamp
     for(let i = 1; i < st.length; i++){
       const a = st[i - 1], b = st[i];
       const dx = b.x - a.x, dy = b.y - a.y;
-      const len = Math.hypot(dx, dy), steps = Math.max(1, Math.ceil(len / 0.55));
-      for(let k = 0; k <= steps; k++)
-        stamp(buf, a.x + dx * k / steps, a.y + dy * k / steps, r, 0.55);
+      const len = Math.hypot(dx, dy);
+      if(len < 1e-9) continue;
+      const ux = dx / len, uy = dy / len;
+      let t = SP - carry;
+      while(t <= len){
+        stamp(buf, a.x + ux * t, a.y + uy * t, r, 0.55);
+        t += SP;
+      }
+      carry = len - (t - SP);
     }
   }
   return buf;
@@ -1392,7 +1414,7 @@ function paintFeatmaps(){
 /* ============================================================ evaluation lab
    The fast path below is the same integer arithmetic as the animated datapath,
    run as plain loops with no wavefront. The harness asserts that both produce
-   identical answers on all 80 strip digits, so the lab can score 297 digits in a
+   identical answers on all 1,797 held out digits, so the lab can score a 400 digit sample in a
    fraction of a second without faking anything.
 --------------------------------------------------------------------------- */
 function fastForward(px, out){
@@ -1510,7 +1532,7 @@ function evalStart(){
   EV.step = 0; EV.i = 0;
   el('evRun').textContent = 'evaluating…';
   el('evRun').disabled = true;
-  el('evProg').textContent = 'scoring 297 digits with the integer datapath';
+  el('evProg').textContent = `scoring ${EVAL_N} digits with the integer datapath`;
   requestAnimationFrame(evalChunk);
 }
 
@@ -1942,7 +1964,7 @@ window.__NPU = {
   S, tick, hardReset, startRun, loadStrip, fastForward, distort, digitPixels,
   pipeline, strokesToInk, normaliseInk, inkTo8, BRUSH, INK, rebuildSlotPixels,
   LAYERS, EVAL_N, EVAL_PIX, EVAL_LAB, TOTAL_CYCLES, TOTAL_TILES, REAL_MACS,
-  argmax, CLS, IMG, LEN, EV
+  argmax, CLS, IMG, LEN, EV, STRIPS, STRIP_LAB: NPU_MODEL.labels, C
 };
 })();
 </script>

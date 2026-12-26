@@ -1,7 +1,19 @@
 # Getting the data
 
-The 1,500 training digits and 297 held out digits are embedded inside
-`model/npu_model.js`, so the demo and the regression harness need no download.
+The model itself needs nothing downloaded: `data/optdigits.tra` and `data/optdigits.tes` are
+committed, and a 400 digit sample of the held out set is embedded inside `model/npu_model.js`
+for the in page evaluation lab.
+
+Those two files are the official UCI optical digits split, 3,823 training digits and 1,797 test
+digits, 64 features in 0..16 plus a label, no shared rows:
+
+```bash
+curl -O https://archive.ics.uci.edu/ml/machine-learning-databases/optdigits/optdigits.tra
+curl -O https://archive.ics.uci.edu/ml/machine-learning-databases/optdigits/optdigits.tes
+```
+
+`scikit-learn`'s `load_digits()` is exactly `optdigits.tes`, which is why training on it alone
+used to leave the other 3,823 real digits unused.
 
 Two optional datasets are not committed:
 
