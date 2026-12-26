@@ -1,0 +1,778 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tessera Deep · the systolic array, one wavefront at a time</title>
+<style>
+  :root{
+    --bg:#080b10; --panel:#0f151d; --panel2:#131b25; --line:#1f2a37;
+    --ink:#e8eef6; --dim:#8fa1b6; --dim2:#5f7387;
+    --a:#ffb454;  /* operand A: flows east  */
+    --b:#4fd1ff;  /* operand B: flows south */
+    --acc:#6dfaa8;/* accumulator / result    */
+    --hot:#fff3c4;
+    --mono: ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;
+    --sans: system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  }
+  *{box-sizing:border-box}
+  html,body{overflow-x:hidden;max-width:100%}
+  html,body{margin:0;padding:0}
+  body{
+    background:
+      radial-gradient(1100px 600px at 15% -10%, #16243a 0%, transparent 60%),
+      radial-gradient(900px 500px at 95% 0%, #1a2a1f 0%, transparent 55%),
+      var(--bg);
+    color:var(--ink); font-family:var(--sans);
+    -webkit-font-smoothing:antialiased; padding:26px 18px 60px;
+  }
+  .wrap{max-width:1180px;margin:0 auto}
+
+  /* ---------------------------------------------------------------- header */
+  header{display:flex;flex-wrap:wrap;align-items:flex-end;gap:14px;margin-bottom:20px}
+  .brand{font-family:var(--mono);font-size:12px;letter-spacing:.22em;color:var(--dim2);
+         text-transform:uppercase}
+  h1{font-size:clamp(26px,4.4vw,42px);line-height:1.04;margin:6px 0 0;letter-spacing:-.02em;font-weight:700}
+  h1 em{font-style:normal;color:var(--a)}
+  .lede{color:var(--dim);font-size:14.5px;line-height:1.55;max-width:62ch;margin:0}
+  .pill{font-family:var(--mono);font-size:11px;color:var(--dim);
+        border:1px solid var(--line);border-radius:999px;padding:5px 11px;white-space:nowrap}
+  .pill b{color:var(--acc);font-weight:600}
+
+  /* ----------------------------------------------------------------- cards */
+  .card{background:linear-gradient(180deg,var(--panel),#0c1219);
+        border:1px solid var(--line);border-radius:16px}
+  .stage-grid{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:16px;align-items:start}
+  @media (max-width:900px){.stage-grid{grid-template-columns:minmax(0,1fr)}}
+
+  /* -------------------------------------------------------------- controls */
+  .bar{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:12px;margin-bottom:12px}
+  button{
+    font-family:var(--mono);font-size:12.5px;color:var(--ink);cursor:pointer;
+    background:#16202c;border:1px solid #26333f;border-radius:10px;padding:9px 13px;
+    display:inline-flex;align-items:center;gap:7px;transition:.15s;line-height:1
+  }
+  button:hover{background:#1c2836;border-color:#33465a}
+  button:active{transform:translateY(1px)}
+  button.primary{background:linear-gradient(180deg,#2a3a1e,#1b2715);border-color:#41592b;color:#d8ffbc}
+  button.primary:hover{background:linear-gradient(180deg,#33471f,#202d18)}
+  .seg{display:inline-flex;background:#0c131b;border:1px solid #1e2937;border-radius:10px;overflow:hidden}
+  .seg button{border:0;border-radius:0;background:transparent;padding:9px 11px;color:var(--dim)}
+  .seg button.on{background:#20303f;color:var(--ink)}
+  .lbl{font-family:var(--mono);font-size:10.5px;letter-spacing:.14em;color:var(--dim2);text-transform:uppercase}
+  input[type=range]{-webkit-appearance:none;appearance:none;height:4px;border-radius:4px;
+    background:#243140;outline:none;width:110px}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:15px;height:15px;border-radius:50%;
+    background:var(--a);border:2px solid #0a0f16;cursor:pointer}
+  input[type=range]::-moz-range-thumb{width:15px;height:15px;border-radius:50%;background:var(--a);
+    border:2px solid #0a0f16;cursor:pointer}
+
+  /* ---------------------------------------------------------------- canvas */
+  #stageWrap{padding:8px;display:flex;justify-content:center;position:relative;
+             overflow:hidden;min-width:0}
+  #stage{display:block;border-radius:10px;max-width:100%}
+  .legend{display:flex;flex-wrap:wrap;gap:14px;padding:0 14px 12px;font-family:var(--mono);
+          font-size:11px;color:var(--dim)}
+  .legend i{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:6px;
+            vertical-align:middle}
+
+  /* ----------------------------------------------------------------- stats */
+  .stats{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .stat{padding:12px 13px}
+  .stat .k{font-family:var(--mono);font-size:10px;letter-spacing:.13em;color:var(--dim2);
+           text-transform:uppercase;margin-bottom:5px}
+  .stat .v{font-family:var(--mono);font-size:21px;font-weight:600;letter-spacing:-.02em}
+  .stat .s{font-family:var(--mono);font-size:11px;color:var(--dim);margin-top:3px}
+  .wide{grid-column:1 / -1}
+  .narration{padding:13px 14px;font-size:13px;line-height:1.5;color:#c6d4e4;min-height:76px}
+  .narration b{color:var(--hot);font-weight:600}
+  .narration .tag{font-family:var(--mono);font-size:10px;letter-spacing:.16em;text-transform:uppercase;
+    color:var(--a);display:block;margin-bottom:6px}
+  .meter{height:6px;border-radius:6px;background:#1b2632;overflow:hidden;margin-top:8px}
+  .meter>i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--b),var(--acc));
+    transition:width .12s linear}
+
+  /* --------------------------------------------------------------- section */
+  section{margin-top:26px}
+  h2{font-size:15px;letter-spacing:.02em;margin:0 0 12px;color:#cfdcea;font-weight:600}
+  h2 span{font-family:var(--mono);font-size:11px;color:var(--dim2);letter-spacing:.16em;
+          text-transform:uppercase;margin-right:10px}
+  .facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px}
+  .fact{padding:15px 16px}
+  .fact h3{margin:0 0 7px;font-size:13.5px;color:var(--ink)}
+  .fact p{margin:0;font-size:12.8px;line-height:1.55;color:var(--dim)}
+  .fact .num{font-family:var(--mono);font-size:24px;color:var(--a);display:block;margin-bottom:6px;
+             letter-spacing:-.02em}
+  .fact.cy .num{color:var(--b)} .fact.gr .num{color:var(--acc)}
+
+  table{width:100%;border-collapse:collapse;font-family:var(--mono);font-size:12.2px}
+  th,td{text-align:right;padding:7px 8px;border-bottom:1px solid #16202b}
+  .v2tbl{width:100%;table-layout:fixed;border-collapse:collapse;font-family:var(--mono);font-size:11.5px;
+         margin:12px 0}
+  .v2tbl col.a{width:19%} .v2tbl col.b{width:66%} .v2tbl col.c{width:15%}
+  .v2tbl th{text-align:left;color:var(--dim2);font-weight:600;letter-spacing:.08em;text-transform:uppercase;
+            font-size:9.5px;padding:8px 10px;border-bottom:1px solid var(--line)}
+  .v2tbl td{padding:10px;border-bottom:1px solid #131d26;color:#a9bccc;vertical-align:top;line-height:1.6;
+            text-align:left}
+  .v2tbl tr:last-child td{border-bottom:0}
+  .v2tbl td:last-child,.v2tbl th:last-child{text-align:right;color:#6f8598}
+  @media (max-width:640px){.v2tbl{font-size:10.5px}.v2tbl td{padding:8px 6px}}
+  .tbl{width:100%;border-collapse:collapse;font-family:var(--mono);font-size:11.5px;margin:10px 0}
+  .tbl th{text-align:left;color:var(--dim2);font-weight:600;letter-spacing:.08em;text-transform:uppercase;
+            font-size:9.5px;padding:8px 10px;border-bottom:1px solid var(--line)}
+  .tbl td{padding:9px 10px;border-bottom:1px solid #131d26;color:#a9bccc;vertical-align:top;line-height:1.55}
+  .tbl tr:last-child td{border-bottom:0}
+  .tblScroll{overflow-x:hidden}
+  @media (max-width:720px){
+    table{font-size:11px}
+    th,td{padding:6px 4px}
+    .c1,.c3{display:none}
+  }
+  @media (max-width:460px){
+    table{font-size:9.6px}
+    th,td{padding:5px 3px}
+    .c5{display:none}
+  }
+  th{color:var(--dim2);font-weight:500;font-size:10.5px;letter-spacing:.1em;text-transform:uppercase}
+  td:first-child,th:first-child{text-align:left;color:var(--ink)}
+  tr.now td{background:#182533;color:#fff}
+  tr.now td:first-child{color:var(--a)}
+  .tbl{padding:14px}
+  .callout{margin-top:12px;padding:13px 15px;border-left:2px solid var(--acc);
+           background:#0d1a14;border-radius:0 10px 10px 0;font-size:12.8px;line-height:1.55;color:#b9d8c6}
+  .callout b{color:#eafff2}
+  pre{margin:0;padding:16px;overflow:auto;font-family:var(--mono);font-size:11.8px;line-height:1.6;
+      color:#c2d2e2;background:#0a1017;border-radius:0 0 16px 16px}
+  .codehead{display:flex;justify-content:space-between;align-items:center;padding:11px 14px;
+    border-bottom:1px solid var(--line);font-family:var(--mono);font-size:11px;color:var(--dim)}
+  .k{color:#ff9d6b} .t{color:#7fd1ff} .c{color:#4d6070;font-style:italic} .n{color:#b5e890}
+  footer{margin-top:30px;color:var(--dim2);font-size:11.5px;line-height:1.7;font-family:var(--mono)}
+  .tip{position:absolute;display:none;z-index:6;pointer-events:none;background:#0b131b;
+    border:1px solid #2a3a4c;border-radius:10px;padding:9px 11px;font-family:var(--mono);
+    font-size:11.5px;line-height:1.55;color:#cfe0f0;box-shadow:0 12px 34px rgba(0,0,0,.6);
+    max-width:260px;white-space:normal}
+  .tip b{color:var(--a)} .tip .f{color:var(--acc)} .tip .d{color:var(--dim)}
+  .tip .s{color:var(--dim2)} .tip sub{font-size:9px}
+  .done{display:none;margin:0 12px 10px;padding:10px 14px;border-radius:10px;
+    background:#0f2418;border:1px solid #2c5c3f;color:#a9f5c6;font-family:var(--mono);font-size:12px}
+  .done.on{display:block}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div style="flex:1 1 460px">
+      <div class="brand">Tessera Deep &nbsp;/&nbsp; int8 mac array</div>
+      <h1>A chip that runs AI,<br><em>one wavefront at a time.</em></h1>
+    </div>
+    <div style="flex:1 1 320px">
+      <p class="lede">This is the machine under every tensor core: an <b>N×N grid of multiply-accumulate
+        units</b> where data slides cell-to-cell like a heartbeat. Operand&nbsp;A flows east,
+        operand&nbsp;B flows south, and the answer is already sitting in the grid when the wave exits.
+        Press play and follow a single value across the silicon.</p>
+      <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap">
+        <span class="pill">RTL: <b>Verilog</b></span>
+        <span class="pill">verified dataflow: <b>C = A×B</b></span>
+        <span class="pill">latency: <b>3N−2</b> cycles</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- ============================== stage ============================== -->
+  <section style="margin-top:6px">
+    <div class="card bar">
+      <button id="play" class="primary">▶ play</button>
+      <button id="step">⏭ step</button>
+      <button id="reset">⟲ reset</button>
+      <div class="seg" id="sizeSeg">
+        <button data-n="4">4×4</button><button data-n="8" class="on">8×8</button><button data-n="16">16×16</button>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px;margin-left:auto">
+        <span class="lbl">clock</span>
+        <input id="speed" type="range" min="1" max="10" value="5">
+        <span class="lbl" id="speedTxt" style="text-transform:none">0.4 cyc/s</span>
+      </div>
+    </div>
+
+    <div class="stage-grid">
+      <div class="card" style="position:relative">
+        <div id="stageWrap"><canvas id="stage"></canvas></div>
+        <div class="done" id="doneBanner"></div>
+        <div class="legend">
+          <span><i style="background:var(--a)"></i>A · enters west, flows east</span>
+          <span><i style="background:var(--b)"></i>B · enters north, flows south</span>
+          <span><i style="background:var(--acc)"></i>accumulator C[i][j] (never leaves the cell)</span>
+          <span style="color:var(--dim2);margin-left:auto">hover any PE to inspect its algebra →</span>
+        </div>
+        <div class="tip" id="tip"></div>
+      </div>
+
+      <div style="display:grid;gap:10px">
+        <div class="stats">
+          <div class="card stat">
+            <div class="k">cycle</div>
+            <div class="v" id="sCycle">1</div>
+            <div class="s" id="sPhase">fill</div>
+          </div>
+          <div class="card stat">
+            <div class="k">macs done</div>
+            <div class="v" id="sMacs">0</div>
+            <div class="s" id="sActive">1 PE firing</div>
+          </div>
+          <div class="card stat">
+            <div class="k">tops @ 1 ghz</div>
+            <div class="v" id="sTops">0</div>
+            <div class="s" id="sTopsSub">effective</div>
+          </div>
+          <div class="card stat">
+            <div class="k">vs 1-core cpu</div>
+            <div class="v" id="sSpeed">1.0×</div>
+            <div class="s" id="sSpeedSub">same tile, same clock</div>
+          </div>
+          <div class="card stat wide">
+            <div class="k">PE utilisation</div>
+            <div class="v" id="sUtil">0%</div>
+            <div class="meter"><i id="utilBar"></i></div>
+            <div class="s" id="sUtilSub">of all multiply slots used so far</div>
+          </div>
+        </div>
+        <div class="card narration" id="narr">
+          <span class="tag">what's happening</span>
+          <span id="narrBody">Press ▶ play to start the clock.</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================== facts ============================== -->
+  <section>
+    <h2><span>why this is fast</span>Three things the silicon does that a CPU can't</h2>
+    <div class="facts">
+      <div class="card fact">
+        <span class="num" id="fReuse">16×</span>
+        <h3>Every value is reused N times</h3>
+        <p>Each operand is read from memory once per tile and then handed cell-to-cell, so this grid
+           makes <b id="fReuse2">2N×</b> fewer memory touches than a core that re-reads both operands
+           for every MAC.</p>
+      </div>
+      <div class="card fact cy">
+        <span class="num">2·N</span>
+        <h3>No long wires</h3>
+        <p>Every connection is one cell long, so neighbours only. No global buses, no register-file port
+           contention, no arbitration. That's what lets it clock at the speed of a single multiplier.</p>
+      </div>
+      <div class="card fact gr">
+        <span class="num" id="fBand">22 cycles</span>
+        <h3>The clock is the schedule</h3>
+        <p>No fetch, no decode, no branch prediction. A whole tile lands in exactly <b>3N−2</b> cycles,
+           known before the first clock edge. That is <b id="fSpeed">23×</b> faster than one MAC at a time.</p>
+      </div>
+      <div class="card fact" style="border-color:#3a2a1e">
+        <span class="num" style="color:#ff9d6b">20,000×</span>
+        <h3>The real enemy is data movement</h3>
+        <p>An INT8 multiply costs roughly <b>0.03 pJ</b>; reading one word from DRAM costs roughly
+           <b>640 pJ</b>. Arithmetic is nearly free, so the winning move is keeping data on-chip and
+           reusing it, which is exactly what a systolic grid is for.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================== scaling ============================== -->
+  <section>
+    <h2><span>scale</span>What happens when you make the grid bigger</h2>
+    <div class="card tbl">
+      <table id="scaleTbl">
+        <thead><tr>
+          <th>array</th><th class="c1">MAC units</th><th>cycles / tile</th><th class="c3">MACs</th>
+          <th>peak @1GHz</th><th class="c5">vs 1-core</th><th>traffic cut</th>
+        </tr></thead>
+        <tbody></tbody>
+      </table>
+      <div class="callout" id="tpuCallout"></div>
+    </div>
+  </section>
+
+  <!-- ============================== rtl ============================== -->
+  <section>
+    <h2><span>the actual hardware</span>Processing element · <code style="font-family:var(--mono);font-size:12px;color:var(--dim)">chip/rtl/mac_pe.v</code></h2>
+    <div class="card" style="overflow:hidden">
+      <div class="codehead">
+        <span>output-stationary MAC · 1 cycle / operation</span>
+        <span>synthesizable Verilog-2001</span>
+      </div>
+<pre><span class="k">always</span> @(<span class="k">posedge</span> clk <span class="k">or</span> <span class="k">negedge</span> rst_n) <span class="k">begin</span>
+  <span class="k">if</span> (!rst_n) <span class="k">begin</span>
+      a_out &lt;= 0;  b_out &lt;= 0;  acc &lt;= 0;
+  <span class="k">end else if</span> (en) <span class="k">begin</span>
+      a_out &lt;= a_in;                       <span class="c">// 1-cycle hop east</span>
+      b_out &lt;= b_in;                       <span class="c">// 1-cycle hop south</span>
+      acc   &lt;= clear ? (a_in * b_in)       <span class="c">// frame start</span>
+                     : (acc + a_in * b_in); <span class="c">// accumulate</span>
+  <span class="k">end</span>
+<span class="k">end</span></pre>
+    </div>
+  </section>
+
+
+  <section class="card" style="padding:22px 24px;margin-top:22px">
+    <h2><span>what changed in v2</span>From one tile to a full convolution datapath</h2>
+    <p>The mesh on this page is the compute core. A working accelerator around it needs four more
+      blocks, and each one removes a specific waste that the first version of NPU-1 lived with.</p>
+    <table class="v2tbl"><colgroup><col class="a"><col class="b"><col class="c"></colgroup>
+      <thead><tr><th>block</th><th>what it removes</th><th>file</th></tr></thead>
+      <tbody>
+        <tr><td>line buffers and a 3 tap ring</td>
+            <td>materialising nine copies of every pixel. Three row buffers slide a 3 by 3 window, so
+                a pixel is read once and reused nine times</td>
+            <td><code>rtl/conv_window.v</code></td></tr>
+        <tr><td>skew queues</td>
+            <td>idle mesh cycles while operands arrive. Row i and column j are delayed by their own
+                index, and the queue lets the loader run a tile ahead</td>
+            <td><code>rtl/skew_fifo.v</code></td></tr>
+        <tr><td>deep accumulator frame</td>
+            <td>padding K to a whole tile. A 9 tap kernel was costing two 22 cycle tiles because it
+                was padded to 16. Streaming all K behind one accumulator costs
+                (rows + K + cols - 2) cycles in total</td>
+            <td><code>rtl/deep_acc.v</code></td></tr>
+        <tr><td>zero gate</td>
+            <td>wasted power, not wasted time. 48 percent of activations are exactly zero after ReLU,
+                so those multipliers are clock gated. The counter is reported on the demo page</td>
+            <td><code>rtl/zero_gate.v</code></td></tr>
+        <tr><td>requant unit</td>
+            <td>a wide accumulator leaking into an 8 bit pipeline. Dequantise, bias, ReLU, requantise,
+                saturate, one stage per output element</td>
+            <td><code>rtl/requant_unit.v</code></td></tr>
+      </tbody>
+    </table>
+    <p style="margin-top:14px">The effect on the shipped network, which is two 3 by 3 convolution
+      layers and a 128 to 10 classifier running 8 digits at a time:</p>
+    <table class="v2tbl"><colgroup><col style="width:40%"><col style="width:20%"><col style="width:20%"><col style="width:20%"></colgroup>
+      <thead><tr><th>schedule</th><th>tiles</th><th>cycles</th><th>utilisation</th></tr></thead>
+      <tbody>
+        <tr><td>padded K, one tile per 8 taps</td><td>144</td><td>3,168</td><td>22%</td></tr>
+        <tr><td>deep K, one pass per output block</td><td>54</td><td>2,482</td><td>66%</td></tr>
+      </tbody>
+    </table>
+    <p style="margin-top:14px">Utilisation is real multiplies divided by the multiplies the mesh could
+      have done. The remaining loss is structural: a 9 tap convolution pays a mesh fill and drain for
+      every output block, and a 10 class output does not divide into an 8 wide mesh. Closing that gap
+      needs either a 3 by 3 specific datapath that keeps the wavefront full, or an output width that
+      matches the mesh.</p>
+    <p><a href="index.html">↗ see it run on the Tessera demo page, with the whole datapath animated</a></p>
+  </section>
+
+  <footer>
+    Tessera · output-stationary INT8 MAC mesh<br>
+    RTL: chip/rtl/{mac_pe,systolic_array}.v · self-checking testbench: chip/tb/tb_systolic_array.v
+    (<code>make sim</code> with Icarus Verilog) · <code>python3 chip/model/probe.py</code> re-derives every number on this page<br>
+    Numbers are cycle-accurate for the RTL above. Throughput is compute-only at 1 GHz; real parts give up a
+    large fraction of it to DRAM traffic and control. That gap is the actual frontier of AI chip design.
+  </footer>
+</div>
+
+<script>
+(() => {
+"use strict";
+
+/* ------------------------------------------------------------------ model */
+const S = {
+  N: 8,
+  cycle: 0,        // current cycle index, 0-based
+  playing: false,
+  speed: 420,      // ms per cycle
+  pFrozen: 1,
+  tLast: 0,
+  A: [], B: [], C: [],
+  tokA: [], tokB: [],
+  running: false
+};
+
+// deterministic PRNG so every reload shows the same problem
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+
+function buildTile(N){
+  const rnd = mulberry32(0xBEEF + N*7919);
+  const A = [], B = [];
+  for(let i=0;i<N;i++){ A.push([]); for(let k=0;k<N;k++) A[i].push(Math.floor(rnd()*19)-9); }
+  for(let k=0;k<N;k++){ B.push([]); for(let j=0;j<N;j++) B[k].push(Math.floor(rnd()*19)-9); }
+  const C = [];
+  for(let i=0;i<N;i++){ C.push([]); for(let j=0;j<N;j++){
+    let s=0; for(let k=0;k<N;k++) s += A[i][k]*B[k][j];
+    C[i].push(s);
+  }}
+  const tokA=[], tokB=[];
+  for(let i=0;i<N;i++) for(let k=0;k<N;k++) tokA.push({i,k,v:A[i][k]});
+  for(let k=0;k<N;k++) for(let j=0;j<N;j++) tokB.push({k,j,v:B[k][j]});
+  S.N=N; S.A=A; S.B=B; S.C=C; S.tokA=tokA; S.tokB=tokB;
+  S.cycle=0; S.pFrozen=1; layout();
+}
+
+const lastCycle = N => 3*N - 3;         // index of the final MAC
+const totalCycles = N => 3*N - 2;       // incl. the readout cycle
+
+// number of PEs that fire on cycle c:  #{(i,j) : 0 <= c-i-j <= N-1}
+function activeCount(c, N){
+  let n = 0;
+  for(let s = Math.max(0, c-N+1); s <= Math.min(c, 2*N-2); s++)
+    n += (s < N) ? (s+1) : (2*N-1-s);
+  return n;
+}
+function macsThrough(c, N){            // MACs completed in cycles 0..c
+  let t = 0;
+  for(let x=0; x<=Math.min(c, lastCycle(N)); x++) t += activeCount(x, N);
+  return t;
+}
+// partial accumulator of cell (i,j) after cycle c
+function accAt(i, j, c, N){
+  let s = 0;
+  for(let k=0; k<N; k++) if(k + i + j <= c) s += S.A[i][k]*S.B[k][j];
+  return s;
+}
+
+/* ----------------------------------------------------------------- canvas */
+const MONO = 'ui-monospace, Menlo, Consolas, monospace';
+const cv = document.getElementById('stage');
+const ctx = cv.getContext('2d');
+let geo = {cell:60, pad:16, w:600, h:600};
+
+function layout(){
+  const N = S.N;
+  const wrapW = Math.max(260, document.getElementById('stageWrap').clientWidth - 16);
+  const pad = 16;
+  const maxH = Math.max(320, Math.min(660, window.innerHeight*0.66));
+  let cell = Math.floor((wrapW - 2*pad) / N);
+  cell = Math.min(cell, Math.floor((maxH - 2*pad) / N), 104);
+  cell = Math.max(cell, 22);
+  const w = cell*N + 2*pad, h = cell*N + 2*pad;
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  cv.style.width = w+'px'; cv.style.height = h+'px';
+  cv.width  = Math.round(w*dpr); cv.height = Math.round(h*dpr);
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  geo = {cell, pad, w, h, N};
+}
+
+function rr(x,y,w,h,r){
+  ctx.beginPath();
+  ctx.moveTo(x+r,y);
+  ctx.arcTo(x+w,y,x+w,y+h,r);
+  ctx.arcTo(x+w,y+h,x,y+h,r);
+  ctx.arcTo(x,y+h,x,y,r);
+  ctx.arcTo(x,y,x+w,y,r);
+  ctx.closePath();
+}
+
+function fmt(v){
+  const a = Math.abs(v);
+  if(a >= 10000) return (v/1000).toFixed(1)+'k';
+  return String(v);
+}
+
+function draw(now){
+  const N = geo.N || S.N;
+  const {cell, pad, w, h} = geo;
+  const c = S.cycle;
+  const p = S.playing ? Math.min(1, (now - S.tLast)/S.speed) : S.pFrozen;
+  const gap = Math.max(3, Math.round(cell*0.07));
+  const inner = cell - gap;
+
+  ctx.clearRect(0,0,w,h);
+  // faint substrate
+  ctx.fillStyle = '#0a1017';
+  rr(0,0,w,h,12); ctx.fill();
+
+  /* ---- cells ------------------------------------------------------------ */
+  for(let i=0;i<N;i++){
+    for(let j=0;j<N;j++){
+      const x = pad + j*cell + gap/2;
+      const y = pad + i*cell + gap/2;
+      const k = c - i - j;
+      const fires = (k >= 0 && k < N);
+      const glow = fires ? (1 - p*0.8) : 0;         // brightest right as data lands
+
+      ctx.save();
+      rr(x,y,inner,inner, Math.max(4, inner*0.13));
+      if(fires){
+        const g = ctx.createLinearGradient(x,y,x,y+inner);
+        g.addColorStop(0, `rgba(109,250,168,${0.20 + 0.30*glow})`);
+        g.addColorStop(1, `rgba(79,209,255,${0.08 + 0.14*glow})`);
+        ctx.fillStyle = g;
+      } else {
+        ctx.fillStyle = '#121a24';
+      }
+      ctx.fill();
+      ctx.lineWidth = fires ? 1.6 : 1;
+      ctx.strokeStyle = fires
+        ? `rgba(109,250,168,${0.45 + 0.5*glow})`
+        : '#1e2a38';
+      ctx.stroke();
+      ctx.restore();
+
+      // PE index label
+      if(cell >= 46){
+        ctx.fillStyle = fires ? 'rgba(9,20,14,.85)' : '#31465c';
+        ctx.font = `600 ${Math.max(8, Math.round(cell*0.13))}px ${MONO}`;
+        ctx.textAlign = 'left'; ctx.textBaseline = 'top';
+        ctx.fillText(`${i},${j}`, x+inner*0.09, y+inner*0.08);
+      }
+
+      // accumulator value
+      const seen = (c - i - j) >= 0;
+      if(seen){
+        const v = accAt(i,j,Math.min(c,lastCycle(N)),N);
+        ctx.fillStyle = fires ? '#06220f' : '#6dfaa8';
+        if(!fires) ctx.fillStyle = '#3f7f5e';
+        const fs = Math.max(9, Math.round(inner*(N<=8 ? 0.30 : 0.26)));
+        ctx.font = `700 ${fs}px ${MONO}`;
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText(fmt(v), x+inner/2, y+inner*(cell>=46?0.56:0.5));
+      }
+    }
+  }
+
+  /* ---- operand tokens -------------------------------------------------- */
+  const showVals = cell >= 54;
+  const r = Math.max(5, Math.min(13, inner*0.15));
+  const fsT = Math.max(7, Math.min(11, Math.round(r*0.95)));
+
+  function badge(cx, cy, val, color, alpha){
+    if(alpha <= 0.02) return;
+    ctx.globalAlpha = alpha;
+    ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI*2);
+    ctx.fillStyle = color; ctx.fill();
+    if(showVals){
+      ctx.fillStyle = '#08111a';
+      ctx.font = `700 ${fsT}px ${MONO}`;
+      ctx.textAlign='center'; ctx.textBaseline='middle';
+      ctx.fillText(String(val), cx, cy + 0.5);
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  // A tokens: A[i][k] enters row i at cycle k+i, walks east; at cell (i, c-k-i)
+  for(const t of S.tokA){
+    const x = c - t.k - t.i;                     // float cell index
+    const xr = x - (1-p);
+    if(xr < -0.6 || xr > N-0.4) continue;
+    const cx = pad + (xr + 0.5)*cell;
+    const cy = pad + t.i*cell + gap/2;                 // on the A lane
+    badge(cx, cy, t.v, 'rgba(255,180,84,.95)', (xr < 0 ? Math.max(0,(xr+0.6)/0.6) : 1) * 0.95);
+  }
+  // B tokens: B[k][j] enters column j at cycle k+j, walks south
+  for(const t of S.tokB){
+    const y = c - t.k - t.j;
+    const yr = y - (1-p);
+    if(yr < -0.6 || yr > N-0.4) continue;
+    const cy = pad + (yr + 0.5)*cell;
+    const cx = pad + t.j*cell + gap/2;                 // on the B lane
+    badge(cx, cy, t.v, 'rgba(79,209,255,.95)', (yr < 0 ? Math.max(0,(yr+0.6)/0.6) : 1) * 0.95);
+  }
+
+  /* ---- edge ticks: where the operands come in ------------------------- */
+  ctx.strokeStyle = 'rgba(255,180,84,.35)'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(pad, pad-7); ctx.lineTo(pad+N*cell-gap, pad-7); ctx.stroke();
+  ctx.strokeStyle = 'rgba(79,209,255,.35)';
+  ctx.beginPath(); ctx.moveTo(pad-7, pad); ctx.lineTo(pad-7, pad+N*cell-gap); ctx.stroke();
+}
+
+/* -------------------------------------------------------- hover inspector */
+cv.addEventListener('mousemove', e => {
+  const tip = el('tip');
+  const card = cv.closest('.card').getBoundingClientRect();
+  const rect = cv.getBoundingClientRect();
+  const {cell, pad} = geo, N = S.N;
+  const mx = e.clientX - rect.left, my = e.clientY - rect.top;
+  const j = Math.floor((mx - pad)/cell), i = Math.floor((my - pad)/cell);
+  if(i < 0 || j < 0 || i >= N || j >= N){ tip.style.display = 'none'; return; }
+
+  const c = Math.min(S.cycle, lastCycle(N));
+  const kdone = Math.min(N-1, c - i - j);
+  const val = accAt(i, j, c, N);
+  let terms = [];
+  for(let k = 0; k <= kdone; k++) terms.push(`${S.A[i][k]}·${S.B[k][j]}`);
+  const line = terms.length > 4 ? terms.slice(0,4).join(' + ') + ' + …' : terms.join(' + ');
+  const ox = rect.left - card.left, oy = rect.top - card.top;
+  tip.innerHTML = `<b>PE(${i},${j})</b> &nbsp;owns C[${i}][${j}]<br>
+    <span class="f">Σ<sub>k</sub> A[${i}][k] · B[k][${j}]</span><br>
+    <span class="d">${kdone >= 0 ? '= ' + line : 'no operands have arrived yet'}</span><br>
+    <span class="s">${kdone >= 0 ? `running sum = ${val} · k = 0…${kdone}` : `wakes on cycle ${i+j+1}`}</span>`;
+  tip.style.display = 'block';
+  // keep the tooltip inside the panel
+  const cw = card.width;
+  let left = ox + pad + (j + 1)*cell + 10;
+  const tw = tip.offsetWidth;
+  if(left + tw > cw - 8) left = ox + pad + j*cell - tw - 10;
+  if(left < 8) left = 8;
+  tip.style.left = left + 'px';
+  tip.style.top  = Math.max(8, oy + pad + i*cell - 4) + 'px';
+});
+cv.addEventListener('mouseleave', () => { el('tip').style.display = 'none'; });
+
+/* ------------------------------------------------------------------- HUD */
+const el = id => document.getElementById(id);
+
+function updateHUD(){
+  const N = S.N, c = S.cycle, L = lastCycle(N), T = totalCycles(N);
+  const act = activeCount(c, N);
+  const macs = macsThrough(c, N);
+  const totalMACs = N*N*N;
+  const done = (c >= L);
+  const util = macs / (N*N*(c+1));
+
+  el('sCycle').textContent = `${c+1} / ${T}`;
+  el('sPhase').textContent = done ? 'tile complete'
+      : (c < N-1 ? 'fill (wavefront entering)'
+      : (c > 2*N-3 ? 'drain (wavefront leaving)' : 'steady state'));
+  el('sMacs').textContent = `${macs.toLocaleString()} / ${totalMACs.toLocaleString()}`;
+  el('sActive').textContent = `${act} of ${N*N} PEs firing`;
+  const peakTOPS = N*N*2*1e-3;
+  el('sTops').textContent = peakTOPS < 1 ? peakTOPS.toFixed(3) : peakTOPS.toFixed(1);
+  el('sTopsSub').textContent = `${(peakTOPS*util).toFixed(3)} effective (fill+drain)`;
+  el('sUtil').textContent = (util*100).toFixed(0) + '%';
+  el('utilBar').style.width = Math.min(100, util*100).toFixed(1) + '%';
+  el('sSpeed').textContent = (macs/(c+1)).toFixed(1) + '×';
+  el('sSpeedSub').textContent = `${macs.toLocaleString()} MACs in ${c+1} clocks`;
+
+  // live "speedup vs the same tile on a 1-MAC/cycle core"
+  el('fReuse').textContent = N + '×';
+  el('fReuse2').textContent = (2*N) + '×';
+  el('fBand').textContent = T + ' cycles';
+  el('fSpeed').textContent = (totalMACs/T).toFixed(0) + '×';
+
+  // narration
+  let txt;
+  if(done){
+    txt = `<b>Tile complete.</b> ${totalMACs.toLocaleString()} multiply-accumulates in ${T} clocks.
+           Every C[i][j] was finished where it was born. The grid was read out, never written back
+           mid-flight. A core doing one MAC per clock would have needed ${totalMACs.toLocaleString()} clocks.`;
+  } else if(c < N-1){
+    txt = `<b>Fill.</b> Cycle ${c+1}: operand A is entering the west edge (row <i>i</i> is delayed <i>i</i>
+           clocks) and B the north edge (column <i>j</i> delayed <i>j</i> clocks). The skew is what makes
+           A[<i>i</i>][<i>k</i>] and B[<i>k</i>][<i>j</i>] land on the same cell at the same instant.
+           Only ${act} PE${act===1?'':'s'} ha${act===1?'s':'ve'} both operands yet.`;
+  } else if(c > 2*N-3){
+    txt = `<b>Drain.</b> Cycle ${c+1}: the wavefront is leaving the mesh. ${act} PE${act===1?'':'s'} still
+           firing; finished accumulators already hold their final C[i][j] and simply wait to be read out.`;
+  } else {
+    txt = `<b>Steady state.</b> Cycle ${c+1}: ${act} of ${N*N} PEs multiply in the same clock.
+           Reduction index <i>k</i> = ${Math.max(0,c-N+1)}…${Math.min(N-1,c)}. Every cell keeps its own
+           running sum, so no partial result ever crosses the chip.`;
+  }
+  el('narrBody').innerHTML = txt;
+
+  // banner
+  const banner = el('doneBanner');
+  if(done){
+    banner.textContent = `TILE DONE · ${totalMACs.toLocaleString()} MACs / ${T} cycles · ${(totalMACs/T).toFixed(1)}× a scalar core`;
+    banner.classList.add('on');
+  } else banner.classList.remove('on');
+}
+
+/* --------------------------------------------------------------- scaling */
+function scaleRows(){
+  const tb = document.querySelector('#scaleTbl tbody');
+  tb.innerHTML = '';
+  const sizes = [4,8,16,32,64,128,256];
+  for(const N of sizes){
+    const T = totalCycles(N), macs = N*N*N;
+    const tops = N*N*2*1e-3;                        // peak TOPS at 1 GHz
+    const sp = macs/T;
+    const tr = 2*N;
+    const tr_ = document.createElement('tr');
+    if(N === S.N) tr_.className = 'now';
+    tr_.innerHTML = `<td>${N}×${N}</td><td class="c1">${(N*N).toLocaleString()}</td><td>${T}</td>
+      <td class="c3">${macs.toLocaleString()}</td>
+      <td>${tops < 1 ? tops.toFixed(3) : tops.toFixed(1)} TOPS</td>
+      <td class="c5">${sp < 10 ? sp.toFixed(1) : Math.round(sp).toLocaleString()}×</td><td>${tr}×</td>`;
+    tb.appendChild(tr_);
+  }
+  // careful real-world anchor: 256×256 INT8 @ 700 MHz
+  const tops = 256*256*2*0.7e-3;
+  el('tpuCallout').innerHTML =
+    `<b>Sanity check against real silicon:</b> this model says a 256×256 INT8 array at 700 MHz peaks at
+     <b>${tops.toFixed(1)} TOPS</b>. Google's first TPU was specified at <b>92 TOPS</b> INT8, same array,
+     same arithmetic, announced years apart from this formula. Peak maths is the easy part; feeding it is not.`;
+}
+
+/* ------------------------------------------------------------- interaction */
+function setPlaying(on){
+  S.playing = on;
+  el('play').textContent = on ? '⏸ pause' : '▶ play';
+  if(on){ S.tLast = performance.now(); S.running = true; }
+  else {
+    S.pFrozen = (S.cycle >= totalCycles(S.N)-1)
+      ? 1 : Math.min(1, (performance.now() - S.tLast)/S.speed);
+  }
+}
+
+function stepOne(){
+  const L = totalCycles(S.N) - 1;
+  S.pFrozen = 1;
+  S.tLast = performance.now();
+  S.cycle = Math.min(L, S.cycle + 1);
+  if(S.cycle === L) setPlaying(false);
+  updateHUD();
+}
+
+function reset(){
+  setPlaying(false);
+  el('tip').style.display = 'none';
+  S.cycle = 0; S.pFrozen = 1; S.tLast = performance.now();
+  updateHUD();
+}
+
+el('play').onclick  = () => {
+  if(S.cycle >= totalCycles(S.N)-1) { S.cycle = 0; S.pFrozen = 1; }
+  setPlaying(!S.playing);
+  S.tLast = performance.now();
+};
+el('step').onclick  = stepOne;
+el('reset').onclick = reset;
+el('speed').oninput = e => {
+  const k = +e.target.value;                 // 1..10
+  S.speed = Math.round(1000 * Math.pow(0.68, k-1));  // ~1000ms .. ~40ms
+  el('speedTxt').textContent = (1000/S.speed).toFixed(1) + ' cyc/s';
+  S.tLast = performance.now();
+};
+document.getElementById('sizeSeg').addEventListener('click', e => {
+  const b = e.target.closest('button'); if(!b) return;
+  for(const x of e.currentTarget.querySelectorAll('button')) x.classList.remove('on');
+  b.classList.add('on');
+  buildTile(+b.dataset.n);
+  reset(); updateHUD(); scaleRows();
+});
+window.addEventListener('keydown', e => {
+  if(e.code === 'Space'){ e.preventDefault(); el('play').click(); }
+  if(e.code === 'ArrowRight'){ e.preventDefault(); stepOne(); }
+});
+window.addEventListener('resize', () => { layout(); });
+
+/* ------------------------------------------------------------------ loop */
+function frame(now){
+  if(S.playing){
+    const L = totalCycles(S.N) - 1;
+    let guard = 0;
+    while(now - S.tLast >= S.speed && guard++ < 8){
+      S.tLast += S.speed;
+      if(S.cycle >= L){ setPlaying(false); break; }
+      S.cycle++;
+      updateHUD();
+      if(S.cycle >= L) setPlaying(false);
+    }
+  }
+  draw(now);
+  requestAnimationFrame(frame);
+}
+
+/* ------------------------------------------------------------------ boot */
+buildTile(8);
+el('speedTxt').textContent = (1000/S.speed).toFixed(1) + ' cyc/s';
+scaleRows();
+updateHUD();
+requestAnimationFrame(frame);
+// small courtesy: start the show
+setTimeout(() => { if(!S.playing){ el('play').click(); } }, 900);
+})();
+</script>
+</body>
+</html>
