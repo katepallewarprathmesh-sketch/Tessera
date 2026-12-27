@@ -203,6 +203,48 @@ slower. Every frequency in this repository carries that sentence.
 
 ---
 
+## Place and route
+
+The timing section above says plainly that there is no place and route behind it. There is now.
+An OpenROAD and a sky130A PDK were installed outside the repository, `physical/synth.tcl` maps each
+block with yosys, `physical/pnr.tcl` runs floorplan, placement, clock tree, global route and
+detailed route in two processes, and `make pnr` writes `reports/phase16_pnr.json`. Seven blocks
+placed, clocked and routed; every route has **zero TritonRoute violations**.
+
+| block | cells | area µm² | HPWL µm | critical path | closes at | power mW |
+| --- | --- | --- | --- | --- | --- | --- |
+| zero_gate | 145 | 1,459 | 1,961 | 3.75 ns | **267 MHz** | 0.52 |
+| deep_acc | 196 | 1,839 | 2,753 | 4.26 ns | 235 MHz | 0.61 |
+| skew_fifo | 177 | 2,893 | 4,284 | 3.81 ns | 263 MHz | 1.13 |
+| mac_pe | 607 | 5,060 | 9,076 | 9.81 ns | 102 MHz | 2.06 |
+| conv_window | 932 | 13,070 | 24,802 | 5.12 ns | 195 MHz | 4.67 |
+| requant_unit | 4,379 | 27,967 | 68,919 | 18.46 ns | 54 MHz | 14.6 |
+| dma_ctrl | 2,624 | 31,667 | 61,067 | 10.00 ns | **100 MHz** | 10.4 |
+
+The clock is the finding. The controller was estimated at 305.8 MHz pre-layout and closes at
+**100.0 MHz** once the wires and the clock tree exist: same source, same library, three times
+slower, because the estimate had no wire delay and no clock tree. The single multiply-accumulate
+that the whole array is built from closes at 102 MHz, which is also about where the analytical
+122.8 MHz system clock lands once anything is real. Three of the seven blocks meet the 5 ns target
+they were run at and four do not; each row's "closes at" is the reciprocal of its routed critical
+path, which is the period that block needs, not a target it was given.
+
+**What these numbers are.** Post-route static timing with global-route RC estimates — this
+OpenROAD build has no OpenRCX, so the parasitics are estimated, not extracted, and nothing here is
+signoff. Power is vectorless OpenSTA with default activity: the clock tree is real, the switching
+is assumed. There is no power distribution network and no tap cells, so the DEFs are signal
+routing results and not tapeout candidates. The memory blocks are absent: no macro LEF, no LIB, no
+compiler. `systolic_array` synthesises to 43,351 cells, reports 265 congested global-route GCells
+and is killed by the out of memory killer before detailed routing, so the mesh has no routed
+number at all and its 128.1 MHz stays an estimate.
+
+**The netlists are still the RTL.** `physical/gate_equiv.py` puts the behavioural sky130 models
+of the standard cells and the RTL in one simulation, drives both with the same random stimulus and
+compares every output on every edge: 7 of 7 routed netlists, 7,000 cycles, zero mismatches. Place
+and route changed where the logic sits, not what it computes.
+
+---
+
 ## Accuracy
 
 The network has two conv layers of eight 3 by 3 kernels and a 128 to 10 classifier, trained on
@@ -288,14 +330,18 @@ exact error this milestone exists to prevent.
 
 Kept in one place, deliberately, so a reader can check any number against its basis.
 
-- **Frequency, slack and critical path** come from a static timing pass over mapped logic with
-  ideal clock, zero wire delay, no parasitics, no crosstalk and one typical corner. They are not
-  signoff, and no number in this repository has ever been extracted from silicon.
+- **Frequency, slack and critical path** come from two different places and are labelled
+  separately. The pre-layout figures are a static timing pass over mapped logic with ideal clock
+  and zero wire delay; the post-route figures in the place and route section come from the same
+  kind of pass over a routed design with an estimated global-route RC and a real clock tree. Both
+  are static timing, neither is signoff, and no number in this repository has ever been extracted
+  from silicon.
 - **Area** is the sum of mapped standard cell areas with no placement, no routing and no IO. It
   is a lower bound on the real thing.
 - **SRAM macro area, access time and power** are not measured: there is no memory compiler on
-  the machine this was built on. Buffer storage is counted in bits; what a foundry macro would
-  cost in area and access time is a physical design question.
+  the machine this was built on, and no macro LEF or LIB either, which is why the memory blocks
+  have no placeholders in the routed table. Buffer storage is counted in bits; what a foundry
+  macro would cost in area and access time is still open.
 - **Power** is not measured anywhere. The energy numbers in the mapping engine are modelled
   from published 45 nm switching figures, and they are labelled analytical for that reason.
 - **Gate level** cycle counts do not exist; every cycle count here is register-transfer level.

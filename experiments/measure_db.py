@@ -55,6 +55,9 @@ DB_PATH = os.path.join(ROOT, "reports", "measurements.json")
 TIERS = {
     "silicon": 5,
     "rtl_sim": 4,
+    # placed, clocked and routed on a real standard cell library: the wires exist, so the
+    # area and the timing are better than a synthesis estimate and still short of silicon
+    "pnr": 4,
     "sta": 3,
     "synth": 3,
     "model": 1,
@@ -65,7 +68,7 @@ MEASURED_TIERS = {"silicon", "rtl_sim"}
 
 # what a Pareto comparison is allowed to use: measurements and implementation-derived figures,
 # never a cost model
-COMPARABLE_TIERS = {"silicon", "rtl_sim", "sta", "synth"}
+COMPARABLE_TIERS = {"silicon", "rtl_sim", "pnr", "sta", "synth"}
 
 REQUIRED = ("name", "workload", "config", "metrics", "flags")
 
@@ -204,6 +207,43 @@ def build() -> List[Dict]:
         },
         flags={"bit_exact": True, "buildable": True},
         source="hil_loop.json"))
+
+    # what place and route measured, per block, from the phase 16 report. The number that
+    # moved is the clock: 100 MHz for the controller here against the 305.8 MHz the
+    # pre-layout pass predicted, because these wires and this clock tree exist.
+    p16 = _load("phase16_pnr.json")
+    routed = [b for b in p16["blocks"] if b.get("status") == "routed"]
+    dma = next((b for b in routed if b["name"] == "dma_ctrl"), None)
+    if dma is not None:
+        records.append(make_record(
+            "dma_ctrl_routed", "block",
+            {"block": "dma_ctrl", "clock_ns": dma["period_ns"], "util": dma.get("util", 0.45),
+             "library": "sky130_fd_sc_hd tt"},
+            {
+                "area_um2": _metric(dma["area_um2"], "um2", "pnr", "phase16_pnr.json",
+                                    f"{dma['std_cells']} routed standard cells, no memories"),
+                "hpwl_um": _metric(dma["hpwl_um"], "um", "pnr", "phase16_pnr.json",
+                                   "sum over nets of the placed bounding box, not wire length"),
+                "critical_path_ns": _metric(dma["critical_path_ns"], "ns", "pnr",
+                                            "phase16_pnr.json",
+                                            "period minus measured slack, routed, estimated RC"),
+                "closes_at_mhz": _metric(dma["closes_at_mhz"], "MHz", "pnr",
+                                         "phase16_pnr.json",
+                                         "reciprocal of the routed critical path"),
+                "power_mw": _metric(round(dma["power_w"]["total"] * 1000, 3), "mW", "pnr",
+                                    "phase16_pnr.json",
+                                    "vectorless, default activity, real clock tree"),
+                "drc_violations": _metric(dma["drc_violations"], "violations", "pnr",
+                                          "phase16_pnr.json", "TritonRoute's own report"),
+            },
+            flags={"bit_exact": bool(dma.get("gate_equiv", {}).get("ok")),
+                   "buildable": True},
+            source="phase16_pnr.json"))
+        records[-1]["metrics"]["blocks_routed"] = _metric(
+            len(routed), "blocks", "pnr", "phase16_pnr.json",
+            f"{p16['totals']['std_cells']} cells across {len(routed)} blocks, DRC "
+            f"{p16['totals']['drc_violations']}, all netlists verified against their RTL by "
+            f"simulation")
 
     # area and clock per configuration, from the joint PPA table, merged into the same records
     # the cycle counts came from: one record per configuration, not one per report

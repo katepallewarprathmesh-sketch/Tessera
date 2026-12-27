@@ -868,6 +868,83 @@
   },
   {
    "config": {
+    "block": "dma_ctrl",
+    "clock_ns": 5.0,
+    "library": "sky130_fd_sc_hd tt",
+    "util": 0.45
+   },
+   "flags": {
+    "bit_exact": true,
+    "buildable": true
+   },
+   "id": "e3d9424e76ac",
+   "metrics": {
+    "area_um2": {
+     "note": "2624 routed standard cells, no memories",
+     "scope": "design",
+     "source": "phase16_pnr.json",
+     "tier": "pnr",
+     "unit": "um2",
+     "value": 31667.0
+    },
+    "blocks_routed": {
+     "note": "9060 cells across 7 blocks, DRC 0, all netlists verified against their RTL by simulation",
+     "scope": "design",
+     "source": "phase16_pnr.json",
+     "tier": "pnr",
+     "unit": "blocks",
+     "value": 7
+    },
+    "closes_at_mhz": {
+     "note": "reciprocal of the routed critical path",
+     "scope": "design",
+     "source": "phase16_pnr.json",
+     "tier": "pnr",
+     "unit": "MHz",
+     "value": 100.0
+    },
+    "critical_path_ns": {
+     "note": "period minus measured slack, routed, estimated RC",
+     "scope": "design",
+     "source": "phase16_pnr.json",
+     "tier": "pnr",
+     "unit": "ns",
+     "value": 10.002
+    },
+    "drc_violations": {
+     "note": "TritonRoute's own report",
+     "scope": "design",
+     "source": "phase16_pnr.json",
+     "tier": "pnr",
+     "unit": "violations",
+     "value": 0
+    },
+    "hpwl_um": {
+     "note": "sum over nets of the placed bounding box, not wire length",
+     "scope": "design",
+     "source": "phase16_pnr.json",
+     "tier": "pnr",
+     "unit": "um",
+     "value": 61067.2
+    },
+    "power_mw": {
+     "note": "vectorless, default activity, real clock tree",
+     "scope": "design",
+     "source": "phase16_pnr.json",
+     "tier": "pnr",
+     "unit": "mW",
+     "value": 10.4
+    }
+   },
+   "name": "dma_ctrl_routed",
+   "source": "phase16_pnr.json",
+   "sources": [
+    "phase16_pnr.json"
+   ],
+   "workload": "block"
+  },
+  {
+   "config": {
     "BANKED": 1,
     "BANKS": 8,
     "DBUF": 1,
@@ -981,6 +1058,7 @@
  "schema": 1,
  "tiers": {
   "model": 1,
+  "pnr": 4,
   "rtl_sim": 4,
   "silicon": 5,
   "sta": 3,

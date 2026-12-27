@@ -39,7 +39,7 @@ Each row is one question and the command that answers it. Runtimes are on a four
 | Which memory can actually be built? | `make p7` | ~20 min | six architectures, 400 digits each, one bit exact winner |
 | Does the cost model agree with the machine? | `make p7-cal` | 2 min | model against simulation, stage by stage |
 | What does the memory logic cost? | `make p7-synth` | ~10 min | cells and area of the new buffers |
-| Are the two buffer builds equivalent? | `make memequiv` | 2 min | 235 reads, 0 errors, lane by lane |
+| Are the two buffer builds equivalent? | `make memequiv` | 2 min | **open defect**: 235 mismatches; see below |
 | How fast is it? | `make p9` | ~10 min | static timing on both mappings |
 | Where does the idle time come from? | `make p10` | 3 min | 206 cycles, located to two tiles |
 | What is the best build overall? | `make p11` | 5 min | one Pareto point: 3,406 cycles, 0.530 mm² |
@@ -51,6 +51,7 @@ Each row is one question and the command that answers it. Runtimes are on a four
 | What does a wider fill buy? | `make p13` | 8 min | 254 fewer fill cycles, 0 fewer cycles, 206 stalls either way |
 | Does a surrogate earn its keep? | `make hil` | 3 min | 3 of 3 seeds reach 3,406 cycles, and 13 of 48 builds tie there |
 | What is physical, and what is not? | `make p15` | 1 s | the measured list, and the five things no tool here can produce |
+| Did it place, route and time? | `make pnr` | ~40 min | 7 blocks routed, 0 DRC, 55 to 267 MHz measured, and one block killed by the OOM killer |
 
 `make repro` runs `p71`, `p10` and `p11` together and takes about ten minutes; that is the quick
 evidence run when you want to see the machine's own numbers without sitting through everything.
@@ -96,3 +97,48 @@ A check that cannot run says so in words and continues; it never passes by defau
 
 So a green run on a machine without the toolchain means "everything that could be checked
 passed", and the printed tier list at the top tells you what that covered.
+
+---
+
+## What place and route needs, and where it lives
+
+`make pnr` is not reproducible from a fresh clone alone: it needs two tools that are not in this
+repository and are not installed by `requirements.txt`.
+
+```sh
+micromamba create -p ~/.cache/mamba/envs/pnr -c litex-hub -c conda-forge openroad open_pdks.sky130a
+export PATH=~/.cache/mamba/envs/pnr/bin:$PATH
+make pnr
+```
+
+`experiments/phase16_pnr.py` finds the tools itself, and `TESSERA_OPENROAD`, `TESSERA_PDK` and
+`TESSERA_YOSYS` override the search. Every stage's log, DEF and DRC report is left in
+`~/.cache/pnr/<block>/`, and `make pnr-plans` redraws `docs/plan_<block>.svg` from the routed DEFs.
+
+Two things had to be learned the hard way and are worth knowing before touching the flow:
+
+- **The flow runs as two processes, not one.** Detailed routing inherits the placement and clock
+  tree memory already held by the process, and on a 2 GB machine the OOM killer ends the run
+  (`exit 137`) on every block, including a 145 cell one. `MODE=place` writes a DEF, `MODE=route`
+  reads it back.
+- **abc may not map logic into the `lpflow` cells.** They are in the sky130 library, they are
+  cheap in area, and `lpflow_isobufsrc_1` used as an ordinary buffer carries a floating `SLEEP`
+  pin and a four nanosecond delay. That single cell is what made a 2,500 cell controller report a
+  23 ns critical path. `physical/filter_liberty.py` builds a library without them, and the same
+  filtered library is given to both synthesis and timing.
+
+## Known open failures
+
+- **`make memequiv` does not pass.** The macro-backed buffer and the behavioural one disagree on
+  every lane, and the bench as committed cannot prove otherwise: it was written before phase 13A
+  added the second fill port and leaves `f2_we`, `f2_line` and `f2_data` floating. Driving those
+  inputs in a scratch copy takes the count from 235 to 230. The remaining cause is localised: the
+  macro writes land, the bank data bus `bank_rdata` carries the right line, and the lane mux output
+  `r_data` is still unknown, so the defect is the `always @(*)` block that muxes bytes out of the
+  unpacked array of nets `bank_rdata` — the RTL comment above it already warns that simulators
+  disagree about variable part selects out of arrays, and this one evidently is not re-evaluated.
+  The fix is to move that byte mux into the generate block as per-instance `assign`s. The published
+  network numbers do not depend on this bench — `make p14net` runs the macro-backed buffer over 400 images, bit exact, zero dropped
+  writes — but the lane by lane claim is withdrawn from the public page until it is fixed.
+- **CI cannot see it.** The check only runs where a simulator is on `PATH`; on the CI runner it
+  skips. That is exactly how a wrong claim survived, and the skip is now stated on the page.

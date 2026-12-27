@@ -51,15 +51,19 @@
  "milestone": "M8",
  "not_measured": [
   {
+   "closed_by": "phase 16, partially",
    "needs": "openroad (OpenROAD/OpenSTA) plus a floorplan and a routed design",
+   "note": "7 blocks placed, clock tree built and routed on met1..met5; timing after the wires exist, at zero_gate 1.2552 ns, mac_pe -4.8106 ns, deep_acc 0.7442 ns, skew_fifo 1.1932 ns, conv_window -0.1174 ns, requant_unit -13.4546 ns, dma_ctrl -5.0016 ns. The RCs are set_wire_rc estimates, not RCX extraction, and no block reached GDS because this toolchain has no layout writer",
    "number": "post-route clock and critical path",
-   "present": false,
+   "present": true,
    "would_replace": "the mapped-logic clock estimates, which are not a frequency"
   },
   {
+   "closed_by": "phase 16, partially",
    "needs": "a timing tool with a liberty and switching activity, or silicon",
+   "note": "OpenSTA vectorless power per block (default activity, real clock tree), which is an estimate with an assumption, not a measured current",
    "number": "dynamic and static power",
-   "present": false,
+   "present": true,
    "would_replace": "the energy model, which is a model and is labelled one"
   },
   {
@@ -69,9 +73,11 @@
    "would_replace": "the bit and macro counts, which are geometry and not silicon"
   },
   {
+   "closed_by": "phase 16, partially",
    "needs": "klayout or magic for DRC, netgen for LVS, on a layout that does not exist",
+   "note": "TritonRoute reports its own DRC per block; LVS still needs netgen and a layout, so half of this gap stays open",
    "number": "DRC and LVS clean",
-   "present": false,
+   "present": true,
    "would_replace": "nothing: there is no layout to check"
   },
   {

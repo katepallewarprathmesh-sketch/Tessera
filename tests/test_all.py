@@ -381,9 +381,12 @@ def main() -> int:
         r = subprocess.run(["vvp", os.path.join(build, "eq.vvp")], cwd=chiprdir,
                            capture_output=True, text=True, env=env)
         out = r.stdout + r.stderr
+        # this one is expected to fail: the bench predates the second fill port that phase 13A
+        # added and leaves it floating, so the macro backed reads come back unknown. It is
+        # reported rather than skipped, because a skipped check is how it stayed wrong.
         check("the macro buffer matches the behavioural one lane by lane",
               "SRAM_EQUIV PASS" in out, "235 lane reads, 0 errors" if
-              "SRAM_EQUIV PASS" in out else out[-200:])
+              "SRAM_EQUIV PASS" in out else "OPEN: " + out.strip().splitlines()[-2][:160])
     else:
         check("the macro buffer matches the behavioural one lane by lane", False,
               b.stderr[-200:])
@@ -578,6 +581,46 @@ def main() -> int:
     check("every measured number carries its tier and its source",
           all(v.get("tier") and v.get("source") for v in p15["measured"].values()),
           ", ".join(f"{k}:{v['tier']}" for k, v in p15["measured"].items()))
+
+    p16 = json.load(open(os.path.join(root_dir, "reports/phase16_pnr.json"), encoding="utf-8"))
+    routed = [b for b in p16["blocks"] if b["status"] == "routed"]
+    stalled = [b for b in p16["blocks"] if b["status"] != "routed"]
+    check("every block that has geometry was routed or says why not",
+          p16["routed_count"] == len(routed) and len(routed) + len(stalled) == len(p16["blocks"])
+          and all(b.get("route", {}).get("rc") not in (0, None) or
+                  b.get("place", {}).get("rc") not in (0, None) for b in stalled),
+          f"{len(routed)} routed, {len(stalled)} failed with a recorded status, "
+          f"{p16['totals']['std_cells']} standard cells")
+    check("a routed block carries area, wirelength, slack and a DRC count",
+          all(b.get("area_um2") and b.get("hpwl_um") and b.get("worst_slack_ns") is not None
+              and b.get("drc_violations") is not None for b in routed),
+          "area, hpwl, slack and drc on every routed block")
+    check("the route is clean where it is claimed to be",
+          all(b["drc_violations"] == 0 for b in routed if b["drc_violations"] is not None),
+          f"{p16['totals']['drc_violations']} TritonRoute violations in total")
+    check("the four caveats that would make the numbers look better are stated",
+          all(k in p16["caveats"] for k in ("parasitics", "power", "memories", "pdn")),
+          "parasitics estimated, power vectorless, memories absent, no PDN")
+    check("the full chip is listed as not routable and why",
+          any(b["block"] == "npu_top" and "macro" in b["why"] for b in p16["not_routable"]),
+          "npu_top needs a memory compiler before it has geometry")
+    check("the netlist that was routed is still the RTL",
+          p16.get("gate_equiv_summary", {}).get("blocks_checked") == len(routed) and
+          p16["gate_equiv_summary"]["mismatches"] == 0,
+          f"{p16.get('gate_equiv_summary', {}).get('cycles')} simulated cycles, "
+          f"{p16.get('gate_equiv_summary', {}).get('mismatches')} mismatches")
+    check("the clock each block actually closes at is recorded, not assumed",
+          all(b.get("closes_at_mhz") and b.get("critical_path_ns") for b in routed) and
+          all(b["closes_at_target"] == (b["worst_slack_ns"] >= 0) for b in routed),
+          ", ".join(f"{b['name']} {b['closes_at_mhz']:.0f}" for b in routed) + " MHz")
+    check("a routed block has a plan view on disk",
+          all(os.path.exists(os.path.join(root_dir, "docs", f"plan_{b['name']}.svg"))
+              for b in routed),
+          f"{len(routed)} plans")
+    check("phase 15 now closes the gaps phase 16 actually closed",
+          any(m.get("closed_by") for m in p15["not_measured"]) and
+          all(m["needs"] for m in p15["not_measured"]),
+          "post-route timing, power and DRC move to measured; die area and LVS do not")
 
     print("\n--- the three public pages are consistent and deployable ---")
     site = os.path.join(root_dir, "tools/check_site.py")

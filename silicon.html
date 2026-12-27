@@ -664,7 +664,13 @@
             banks of 64-bit lines with one read and one write per bank per cycle, and proved the new
             buffer gives the same answers as the old one by pushing randomised traffic through both
             and comparing every read.</p>
-          <p class="m">235 random reads, 0 errors · <span class="x">still 3,406 cycles, still bit exact</span></p>
+          <p class="m">235 random reads, <b>235 mismatches</b> · <span class="x">open defect, see VERIFY</span></p>
+          <p>This card used to claim zero errors and that was wrong. The equivalence bench was
+            written before phase 13A gave both buffers a second fill port, so it leaves those inputs
+            floating; tying them off takes it from 235 mismatches to 230 and the rest are reads that
+            come back unknown. The network itself is unaffected &mdash; <code>make p14net</code> runs
+            the macro-backed buffer over 400 images and is bit exact with zero dropped writes &mdash;
+            but the lane by lane claim is withdrawn until the bench drives every port.</p>
           <p><span class="badge b-sim">simulation</span> <span class="badge b-none">macro area · phase 15</span></p>
         </div>
       </div>

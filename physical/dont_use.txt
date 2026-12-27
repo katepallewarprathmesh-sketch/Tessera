@@ -1,0 +1,51 @@
+# Cells abc is not allowed to map logic into.
+#
+# The lpflow cells are level shifters, isolation buffers and power switch helpers. They are
+# in the liberty and they are cheap in area, so abc picks lpflow_isobufsrc_1 as a plain
+# buffer; its SLEEP pin then floats and the timing pass charges it 4 ns of delay with a
+# 5.5 ns output slew, which is what a 2,500 cell controller reported as a 23 ns critical
+# path. OpenLane excludes the same cells for the same reason.
+#
+# Decap, diode, tap and fill have no logic function at all.
+dont_use sky130_fd_sc_hd__decap_12
+dont_use sky130_fd_sc_hd__decap_3
+dont_use sky130_fd_sc_hd__decap_4
+dont_use sky130_fd_sc_hd__decap_6
+dont_use sky130_fd_sc_hd__decap_8
+dont_use sky130_fd_sc_hd__diode_2
+dont_use sky130_fd_sc_hd__lpflow_bleeder_1
+dont_use sky130_fd_sc_hd__lpflow_clkbufkapwr_1
+dont_use sky130_fd_sc_hd__lpflow_clkbufkapwr_16
+dont_use sky130_fd_sc_hd__lpflow_clkbufkapwr_2
+dont_use sky130_fd_sc_hd__lpflow_clkbufkapwr_4
+dont_use sky130_fd_sc_hd__lpflow_clkbufkapwr_8
+dont_use sky130_fd_sc_hd__lpflow_clkinvkapwr_1
+dont_use sky130_fd_sc_hd__lpflow_clkinvkapwr_16
+dont_use sky130_fd_sc_hd__lpflow_clkinvkapwr_2
+dont_use sky130_fd_sc_hd__lpflow_clkinvkapwr_4
+dont_use sky130_fd_sc_hd__lpflow_clkinvkapwr_8
+dont_use sky130_fd_sc_hd__lpflow_decapkapwr_12
+dont_use sky130_fd_sc_hd__lpflow_decapkapwr_3
+dont_use sky130_fd_sc_hd__lpflow_decapkapwr_4
+dont_use sky130_fd_sc_hd__lpflow_decapkapwr_6
+dont_use sky130_fd_sc_hd__lpflow_decapkapwr_8
+dont_use sky130_fd_sc_hd__lpflow_inputiso0n_1
+dont_use sky130_fd_sc_hd__lpflow_inputiso0p_1
+dont_use sky130_fd_sc_hd__lpflow_inputiso1n_1
+dont_use sky130_fd_sc_hd__lpflow_inputiso1p_1
+dont_use sky130_fd_sc_hd__lpflow_inputisolatch_1
+dont_use sky130_fd_sc_hd__lpflow_isobufsrc_1
+dont_use sky130_fd_sc_hd__lpflow_isobufsrc_16
+dont_use sky130_fd_sc_hd__lpflow_isobufsrc_2
+dont_use sky130_fd_sc_hd__lpflow_isobufsrc_4
+dont_use sky130_fd_sc_hd__lpflow_isobufsrc_8
+dont_use sky130_fd_sc_hd__lpflow_isobufsrckapwr_16
+dont_use sky130_fd_sc_hd__lpflow_lsbuf_lh_hl_isowell_tap_1
+dont_use sky130_fd_sc_hd__lpflow_lsbuf_lh_hl_isowell_tap_2
+dont_use sky130_fd_sc_hd__lpflow_lsbuf_lh_hl_isowell_tap_4
+dont_use sky130_fd_sc_hd__lpflow_lsbuf_lh_isowell_4
+dont_use sky130_fd_sc_hd__lpflow_lsbuf_lh_isowell_tap_1
+dont_use sky130_fd_sc_hd__lpflow_lsbuf_lh_isowell_tap_2
+dont_use sky130_fd_sc_hd__lpflow_lsbuf_lh_isowell_tap_4
+dont_use sky130_fd_sc_hd__probe_p_8
+dont_use sky130_fd_sc_hd__probec_p_8

@@ -1,0 +1,734 @@
+{
+ "blocks": [
+  {
+   "area_um2": 1459.0,
+   "async_group_slack_ns": null,
+   "cell_area_um2": 1390.0832,
+   "closes_at_mhz": 267.0,
+   "closes_at_target": true,
+   "critical_path_ns": 3.745,
+   "die_um": [
+    75.58,
+    75.58
+   ],
+   "drc_violations": 0,
+   "fmax_mhz_estimate": 200.0,
+   "gate_equiv": {
+    "block": "zero_gate",
+    "cycles": 1000,
+    "errors": 0,
+    "inputs": [
+     "clk",
+     "rst_n",
+     "clr",
+     "a_in",
+     "b_in",
+     "en"
+    ],
+    "note": "sky130 behavioural cell models, random stimulus, both modules in one simulation, every output compared on every edge",
+    "ok": true,
+    "outputs": [
+     "a_zero",
+     "mul_en",
+     "gated"
+    ]
+   },
+   "hpwl_um": 1961.0,
+   "name": "zero_gate",
+   "nets": 170,
+   "period_ns": 5.0,
+   "place": {
+    "rc": 0,
+    "seconds": 49.7
+   },
+   "placed_cells": 407,
+   "power_w": {
+    "internal": 0.000362,
+    "leakage": 5.47e-10,
+    "switching": 0.000157,
+    "total": 0.000519
+   },
+   "route": {
+    "rc": 0,
+    "seconds": 29.1
+   },
+   "routed": true,
+   "seconds_total": 79.3,
+   "slack_by_group_ns": {
+    "core_clock": 1.2552
+   },
+   "sources": [
+    "chip/rtl/zero_gate.v"
+   ],
+   "stages": {
+    "finish": {
+     "done_ms": 12,
+     "error": null
+    },
+    "route": {
+     "done_ms": 28391,
+     "error": null
+    },
+    "timing": {
+     "done_ms": 36,
+     "error": null
+    },
+    "write": {
+     "done_ms": 12,
+     "error": null
+    }
+   },
+   "status": "routed",
+   "std_cells": 145,
+   "synth": {
+    "rc": 0,
+    "seconds": 0.5
+   },
+   "timed": true,
+   "util_target": 0.45,
+   "utilization_pct": 49,
+   "worst_slack_ns": 1.2552
+  },
+  {
+   "area_um2": 5060.0,
+   "async_group_slack_ns": null,
+   "cell_area_um2": 4991.0368,
+   "closes_at_mhz": 101.9,
+   "closes_at_target": false,
+   "critical_path_ns": 9.811,
+   "die_um": [
+    125.31,
+    125.31
+   ],
+   "drc_violations": 0,
+   "fmax_mhz_estimate": 101.9,
+   "gate_equiv": {
+    "block": "mac_pe",
+    "cycles": 1000,
+    "errors": 0,
+    "inputs": [
+     "clk",
+     "rst_n",
+     "en",
+     "acc_en",
+     "clear",
+     "a_in",
+     "b_in"
+    ],
+    "note": "sky130 behavioural cell models, random stimulus, both modules in one simulation, every output compared on every edge",
+    "ok": true,
+    "outputs": [
+     "a_out",
+     "b_out",
+     "acc"
+    ]
+   },
+   "hpwl_um": 9076.4,
+   "name": "mac_pe",
+   "nets": 633,
+   "period_ns": 5.0,
+   "place": {
+    "rc": 0,
+    "seconds": 48.6
+   },
+   "placed_cells": 1514,
+   "power_w": {
+    "internal": 0.00105,
+    "leakage": 1.85e-09,
+    "switching": 0.00101,
+    "total": 0.00206
+   },
+   "route": {
+    "rc": 0,
+    "seconds": 126.0
+   },
+   "routed": true,
+   "seconds_total": 175.5,
+   "slack_by_group_ns": {
+    "core_clock": -4.8106
+   },
+   "sources": [
+    "chip/rtl/mac_pe.v"
+   ],
+   "stages": {
+    "finish": {
+     "done_ms": 9,
+     "error": null
+    },
+    "route": {
+     "done_ms": 125172,
+     "error": null
+    },
+    "timing": {
+     "done_ms": 94,
+     "error": null
+    },
+    "write": {
+     "done_ms": 15,
+     "error": null
+    }
+   },
+   "status": "routed",
+   "std_cells": 607,
+   "synth": {
+    "rc": 0,
+    "seconds": 0.9
+   },
+   "timed": true,
+   "util_target": 0.45,
+   "utilization_pct": 47,
+   "worst_slack_ns": -4.8106
+  },
+  {
+   "area_um2": 1839.0,
+   "async_group_slack_ns": null,
+   "cell_area_um2": 1770.448,
+   "closes_at_mhz": 235.0,
+   "closes_at_target": true,
+   "critical_path_ns": 4.256,
+   "die_um": [
+    82.72,
+    82.72
+   ],
+   "drc_violations": 0,
+   "fmax_mhz_estimate": 200.0,
+   "gate_equiv": {
+    "block": "deep_acc",
+    "cycles": 1000,
+    "errors": 0,
+    "inputs": [
+     "clk",
+     "rst_n",
+     "start",
+     "rows",
+     "cols",
+     "klen"
+    ],
+    "note": "sky130 behavioural cell models, random stimulus, both modules in one simulation, every output compared on every edge",
+    "ok": true,
+    "outputs": [
+     "cyc",
+     "busy",
+     "done",
+     "total_len"
+    ]
+   },
+   "hpwl_um": 2752.6,
+   "name": "deep_acc",
+   "nets": 252,
+   "period_ns": 5.0,
+   "place": {
+    "rc": 0,
+    "seconds": 49.7
+   },
+   "placed_cells": 507,
+   "power_w": {
+    "internal": 0.000401,
+    "leakage": 6.93e-10,
+    "switching": 0.000204,
+    "total": 0.000605
+   },
+   "route": {
+    "rc": 0,
+    "seconds": 37.6
+   },
+   "routed": true,
+   "seconds_total": 87.9,
+   "slack_by_group_ns": {
+    "core_clock": 0.7442
+   },
+   "sources": [
+    "chip/rtl/deep_acc.v"
+   ],
+   "stages": {
+    "finish": {
+     "done_ms": 11,
+     "error": null
+    },
+    "route": {
+     "done_ms": 36912,
+     "error": null
+    },
+    "timing": {
+     "done_ms": 41,
+     "error": null
+    },
+    "write": {
+     "done_ms": 6,
+     "error": null
+    }
+   },
+   "status": "routed",
+   "std_cells": 196,
+   "synth": {
+    "rc": 0,
+    "seconds": 0.6
+   },
+   "timed": true,
+   "util_target": 0.45,
+   "utilization_pct": 49,
+   "worst_slack_ns": 0.7442
+  },
+  {
+   "area_um2": 2893.0,
+   "async_group_slack_ns": null,
+   "cell_area_um2": 2768.9056,
+   "closes_at_mhz": 262.7,
+   "closes_at_target": true,
+   "critical_path_ns": 3.807,
+   "die_um": [
+    98.44,
+    98.44
+   ],
+   "drc_violations": 0,
+   "fmax_mhz_estimate": 200.0,
+   "gate_equiv": {
+    "block": "skew_fifo",
+    "cycles": 1000,
+    "errors": 0,
+    "inputs": [
+     "clk",
+     "rst_n",
+     "flush",
+     "push",
+     "pop",
+     "din"
+    ],
+    "note": "sky130 behavioural cell models, random stimulus, both modules in one simulation, every output compared on every edge",
+    "ok": true,
+    "outputs": [
+     "dout",
+     "empty",
+     "full",
+     "level"
+    ]
+   },
+   "hpwl_um": 4283.9,
+   "name": "skew_fifo",
+   "nets": 199,
+   "period_ns": 5.0,
+   "place": {
+    "rc": 0,
+    "seconds": 49.8
+   },
+   "placed_cells": 616,
+   "power_w": {
+    "internal": 0.000873,
+    "leakage": 1.01e-09,
+    "switching": 0.000258,
+    "total": 0.00113
+   },
+   "route": {
+    "rc": 0,
+    "seconds": 63.5
+   },
+   "routed": true,
+   "seconds_total": 113.9,
+   "slack_by_group_ns": {
+    "core_clock": 1.1932
+   },
+   "sources": [
+    "chip/rtl/skew_fifo.v"
+   ],
+   "stages": {
+    "finish": {
+     "done_ms": 10,
+     "error": null
+    },
+    "route": {
+     "done_ms": 62805,
+     "error": null
+    },
+    "timing": {
+     "done_ms": 40,
+     "error": null
+    },
+    "write": {
+     "done_ms": 7,
+     "error": null
+    }
+   },
+   "status": "routed",
+   "std_cells": 177,
+   "synth": {
+    "rc": 0,
+    "seconds": 0.6
+   },
+   "timed": true,
+   "util_target": 0.45,
+   "utilization_pct": 49,
+   "worst_slack_ns": 1.1932
+  },
+  {
+   "area_um2": 13070.0,
+   "async_group_slack_ns": null,
+   "cell_area_um2": 12876.0992,
+   "closes_at_mhz": 195.4,
+   "closes_at_target": false,
+   "critical_path_ns": 5.117,
+   "die_um": [
+    189.16,
+    189.16
+   ],
+   "drc_violations": 0,
+   "fmax_mhz_estimate": 195.4,
+   "gate_equiv": {
+    "block": "conv_window",
+    "cycles": 1000,
+    "errors": 0,
+    "inputs": [
+     "clk",
+     "rst_n",
+     "load",
+     "in_valid",
+     "din"
+    ],
+    "note": "sky130 behavioural cell models, random stimulus, both modules in one simulation, every output compared on every edge",
+    "ok": true,
+    "outputs": [
+     "win_valid",
+     "win_flat"
+    ]
+   },
+   "hpwl_um": 24802.2,
+   "name": "conv_window",
+   "nets": 993,
+   "period_ns": 5.0,
+   "place": {
+    "rc": 0,
+    "seconds": 51.0
+   },
+   "placed_cells": 3197,
+   "power_w": {
+    "internal": 0.00343,
+    "leakage": 4.72e-09,
+    "switching": 0.00123,
+    "total": 0.00467
+   },
+   "route": {
+    "rc": 0,
+    "seconds": 185.3
+   },
+   "routed": true,
+   "seconds_total": 237.1,
+   "slack_by_group_ns": {
+    "core_clock": -0.1174
+   },
+   "sources": [
+    "chip/rtl/conv_window.v"
+   ],
+   "stages": {
+    "finish": {
+     "done_ms": 23,
+     "error": null
+    },
+    "route": {
+     "done_ms": 184455,
+     "error": null
+    },
+    "timing": {
+     "done_ms": 121,
+     "error": null
+    },
+    "write": {
+     "done_ms": 24,
+     "error": null
+    }
+   },
+   "status": "routed",
+   "std_cells": 932,
+   "synth": {
+    "rc": 0,
+    "seconds": 0.8
+   },
+   "timed": true,
+   "util_target": 0.45,
+   "utilization_pct": 47,
+   "worst_slack_ns": -0.1174
+  },
+  {
+   "area_um2": 27967.0,
+   "async_group_slack_ns": null,
+   "cell_area_um2": 27925.5328,
+   "closes_at_mhz": 54.2,
+   "closes_at_target": false,
+   "critical_path_ns": 18.455,
+   "die_um": [
+    269.11,
+    269.11
+   ],
+   "drc_violations": 0,
+   "fmax_mhz_estimate": 54.2,
+   "gate_equiv": {
+    "block": "requant_unit",
+    "cycles": 1000,
+    "errors": 0,
+    "inputs": [
+     "clk",
+     "rst_n",
+     "en",
+     "relu",
+     "no_shift",
+     "acc",
+     "bias",
+     "scale_q",
+     "scale_shift",
+     "sat"
+    ],
+    "note": "sky130 behavioural cell models, random stimulus, both modules in one simulation, every output compared on every edge",
+    "ok": true,
+    "outputs": [
+     "q"
+    ]
+   },
+   "hpwl_um": 68919.1,
+   "name": "requant_unit",
+   "nets": 4485,
+   "period_ns": 5.0,
+   "place": {
+    "rc": 0,
+    "seconds": 51.9
+   },
+   "placed_cells": 10216,
+   "power_w": {
+    "internal": 0.00619,
+    "leakage": 1.06e-08,
+    "switching": 0.00837,
+    "total": 0.0146
+   },
+   "route": {
+    "rc": 0,
+    "seconds": 456.5
+   },
+   "routed": true,
+   "seconds_total": 513.3,
+   "slack_by_group_ns": {
+    "core_clock": -13.4546
+   },
+   "sources": [
+    "chip/rtl/requant_unit.v"
+   ],
+   "stages": {
+    "finish": {
+     "done_ms": 56,
+     "error": null
+    },
+    "route": {
+     "done_ms": 455044,
+     "error": null
+    },
+    "timing": {
+     "done_ms": 519,
+     "error": null
+    },
+    "write": {
+     "done_ms": 80,
+     "error": null
+    }
+   },
+   "status": "routed",
+   "std_cells": 4379,
+   "synth": {
+    "rc": 0,
+    "seconds": 4.9
+   },
+   "timed": true,
+   "util_target": 0.45,
+   "utilization_pct": 45,
+   "worst_slack_ns": -13.4546
+  },
+  {
+   "cell_area_um2": 326892.2656,
+   "drc_violations": null,
+   "name": "systolic_array",
+   "period_ns": 8.0,
+   "place": {
+    "rc": 0,
+    "seconds": 71.6
+   },
+   "route": {
+    "rc": -9,
+    "seconds": 56.8
+   },
+   "routed": false,
+   "seconds_total": 150.7,
+   "sources": [
+    "chip/rtl/skew_fifo.v",
+    "chip/rtl/mac_pe.v",
+    "chip/rtl/systolic_array.v"
+   ],
+   "stages": {},
+   "status": "route failed",
+   "std_cells": 43351,
+   "synth": {
+    "rc": 0,
+    "seconds": 22.3
+   },
+   "timed": false,
+   "util_target": 0.45
+  },
+  {
+   "area_um2": 31667.0,
+   "async_group_slack_ns": null,
+   "cell_area_um2": 31232.4544,
+   "closes_at_mhz": 100.0,
+   "closes_at_target": false,
+   "critical_path_ns": 10.002,
+   "die_um": [
+    283.45,
+    283.45
+   ],
+   "drc_violations": 0,
+   "fmax_mhz_estimate": 100.0,
+   "gate_equiv": {
+    "block": "dma_ctrl",
+    "cycles": 1000,
+    "errors": 0,
+    "inputs": [
+     "a_shift",
+     "clk",
+     "rst_n",
+     "seq_start",
+     "seq_tile_done",
+     "win_base",
+     "win_len",
+     "w_base",
+     "w_len",
+     "nxt_win_base",
+     "nxt_win_len",
+     "nxt_w_base",
+     "nxt_w_len",
+     "nxt_valid",
+     "nxt_dep",
+     "mesh_busy"
+    ],
+    "note": "sky130 behavioural cell models, random stimulus, both modules in one simulation, every output compared on every edge",
+    "ok": true,
+    "outputs": [
+     "a_swap",
+     "w_swap",
+     "a_prime",
+     "w_prime",
+     "a_fill_we",
+     "w_fill_we",
+     "a_fill_line",
+     "w_fill_line",
+     "a_fill_we2",
+     "a_fill_line2",
+     "a_fill_done",
+     "w_fill_done",
+     "g_addr",
+     "g_addr2",
+     "gw_addr",
+     "mesh_start",
+     "have_data",
+     "promote",
+     "fill_settled",
+     "wait_prime_o",
+     "starve_cycles",
+     "prime_cycles",
+     "fill_cycles",
+     "fill2_cycles",
+     "overlap_cycles",
+     "defer_cycles"
+    ]
+   },
+   "hpwl_um": 61067.2,
+   "name": "dma_ctrl",
+   "nets": 2876,
+   "period_ns": 5.0,
+   "place": {
+    "rc": 0,
+    "seconds": 52.1
+   },
+   "placed_cells": 8028,
+   "power_w": {
+    "internal": 0.0076,
+    "leakage": 1.13e-08,
+    "switching": 0.00285,
+    "total": 0.0104
+   },
+   "route": {
+    "rc": 0,
+    "seconds": 401.6
+   },
+   "routed": true,
+   "seconds_total": 455.7,
+   "slack_by_group_ns": {
+    "core_clock": -5.0016
+   },
+   "sources": [
+    "chip/rtl/dma_ctrl.v"
+   ],
+   "stages": {
+    "finish": {
+     "done_ms": 52,
+     "error": null
+    },
+    "route": {
+     "done_ms": 400350,
+     "error": null
+    },
+    "timing": {
+     "done_ms": 305,
+     "error": null
+    },
+    "write": {
+     "done_ms": 58,
+     "error": null
+    }
+   },
+   "status": "routed",
+   "std_cells": 2624,
+   "synth": {
+    "rc": 0,
+    "seconds": 2.0
+   },
+   "timed": true,
+   "util_target": 0.45,
+   "utilization_pct": 46,
+   "worst_slack_ns": -5.0016
+  }
+ ],
+ "caveats": {
+  "memories": "no macro LEF/LIB, so the memory blocks and npu_top are not here",
+  "parasitics": "set_wire_rc against the routed topology, not RCX: this OpenROAD build has no OpenRCX, so the timing is post route but the RCs are estimated rather than extracted",
+  "pdn": "no power distribution network and no tap cells: rails would need a PDN grid and this flow does not place one, so the DEF is a signal routing result and not a tapeout candidate",
+  "power": "OpenSTA vectorless with the default activity assumption; the clock network is real, the switching activity is not annotated from a VCD"
+ },
+ "flow": "yosys synth -> openroad place+cts -> openroad route, two processes because the router is OOM killed when it inherits placement memory",
+ "gate_equiv_summary": {
+  "blocks_checked": 7,
+  "blocks_routed": 7,
+  "cycles": 7000,
+  "mismatches": 0
+ },
+ "generated": "2026-12-27T15:55:04Z",
+ "milestone": "M8",
+ "not_routable": [
+  {
+   "block": "npu_top",
+   "why": "the SRAM macros have no LEF or LIB: no memory compiler, so the full chip has no geometry to place"
+  },
+  {
+   "block": "bank_buf_sram",
+   "why": "same: macro based memory"
+  },
+  {
+   "block": "act_mem_sram",
+   "why": "same: macro based memory"
+  }
+ ],
+ "phase": 16,
+ "routed_count": 7,
+ "tool": {
+  "openroad": "/home/user/.cache/mamba/envs/pnr/bin/openroad",
+  "pdk": "/home/user/.cache/mamba/envs/pnr/share/pdk/sky130A"
+ },
+ "totals": {
+  "area_um2": 83955.0,
+  "drc_violations": 0,
+  "std_cells": 9060
+ },
+ "what": "real place and route: DEF with legal placement, clock tree, routed wires"
+}

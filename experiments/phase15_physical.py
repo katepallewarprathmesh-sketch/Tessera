@@ -43,6 +43,10 @@ def main() -> int:
     p11 = load("phase11_ppa.json")
     p8 = load("phase11_buffers.json")
     p14 = load("phase14_network.json")
+    try:
+        p16 = load("phase16_pnr.json")
+    except OSError:
+        p16 = None
 
     # the timing pass reports every design under two mappings of the same source; the
     # two numbers for the same block are kept apart instead of being averaged
@@ -112,6 +116,30 @@ def main() -> int:
          "would_replace": "nothing: none of it is modelled here and none is claimed",
          "present": False},
     ]
+
+    # phase 16 puts real place and route behind four of these gaps. A gap is only
+    # closed to the extent the routed run closes it, so each entry keeps its caveat.
+    if p16 and p16.get("routed_count"):
+        routed = [b for b in p16["blocks"] if b.get("status") == "routed"]
+        covered = {
+            "post-route clock and critical path": (
+                f"{len(routed)} blocks placed, clock tree built and routed on met1..met5; "
+                "timing after the wires exist, at " +
+                ", ".join(f"{b['name']} {b.get('worst_slack_ns')} ns" for b in routed) +
+                ". The RCs are set_wire_rc estimates, not RCX extraction, and no block "
+                "reached GDS because this toolchain has no layout writer"),
+            "dynamic and static power": (
+                "OpenSTA vectorless power per block (default activity, real clock tree), "
+                "which is an estimate with an assumption, not a measured current"),
+            "DRC and LVS clean": (
+                "TritonRoute reports its own DRC per block; LVS still needs netgen and a "
+                "layout, so half of this gap stays open"),
+        }
+        for m in missing:
+            if m["number"] in covered:
+                m["present"] = True
+                m["closed_by"] = "phase 16, partially"
+                m["note"] = covered[m["number"]]
 
     report = {
         "phase": 15,
