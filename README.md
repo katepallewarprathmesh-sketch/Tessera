@@ -145,7 +145,8 @@ written by different people, zero shared rows).
 | thinner strokes | 96.44 % |
 | sensor noise | 92.38 % |
 | MNIST, out of distribution | 47.5 % raw, **67.8 %** after normalisation |
-| inference | 54 tiles, **2,482 cycles**, 104,704 multiplies, **65.9 %** utilisation |
+| inference | 54 tiles, 104,704 multiplies, **3,082 cycles measured in RTL** (2,482 modelled), **53.1 %** utilisation |
+| RTL against the reference | 400 held out images, conv 1, conv 2 and the logits **bit exact**, 98.75 % — the same as the model |
 
 **Read this before quoting a number.** An earlier version of this project reported 99.3 %. That was
 trained and tested on a random split of a single 1,797 digit pool, so the same writers appeared on
@@ -173,9 +174,10 @@ check is part of the regression harness.
 ## The hardware
 
 Each tile holds a weight and passes the activation to its right neighbour and the partial sum down.
-A layer takes 3N - 2 = 22 cycles instead of 64, and the three layers plus drains fit in 2,482
-cycles. 44,925 of the multiplies are skipped because an operand was zero, which is 43 % of the work
-the naive schedule would do.
+A layer takes 3N - 2 = 22 cycles instead of 64, and the analytical model puts the three layers plus
+drains at 2,482 cycles. The network as actually built in RTL takes **3,082**: the difference is
+requantisation, which the model did not have. `CYCLE_REPORT.md` reconciles the two, cycle by cycle,
+and does not pretend the smaller number is the real one.
 
 | version | cycles | utilisation |
 |---|---|---|

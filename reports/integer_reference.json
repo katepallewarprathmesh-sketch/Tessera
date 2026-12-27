@@ -1,0 +1,81 @@
+{
+ "claim": "integer reference, the arithmetic the RTL performs",
+ "params": [
+  {
+   "layer": "conv1",
+   "relu": 1,
+   "clip_hi": 127,
+   "shift": 23,
+   "no_shift": false,
+   "scale_q": 359091,
+   "bias_q": [
+    309395129,
+    139186985,
+    -21653638,
+    -106245401,
+    122355226,
+    318234179,
+    145578607,
+    87465789
+   ],
+   "mult_exact": 0.04280699182160178,
+   "mult_fixed": 0.04280698299407959,
+   "channels": 8
+  },
+  {
+   "layer": "conv2",
+   "relu": 1,
+   "clip_hi": 127,
+   "shift": 26,
+   "no_shift": false,
+   "scale_q": 188692,
+   "bias_q": [
+    136103585,
+    83971654,
+    494388762,
+    -134914080,
+    575779390,
+    464970429,
+    116252143,
+    220376146
+   ],
+   "mult_exact": 0.0028117282313249612,
+   "mult_fixed": 0.002811729907989502,
+   "channels": 8
+  },
+  {
+   "layer": "dense",
+   "relu": 0,
+   "clip_hi": 32767,
+   "shift": 29,
+   "no_shift": true,
+   "scale_q": 160634,
+   "bias_q": [
+    44275207,
+    545161273,
+    -291014099,
+    -45203457,
+    -229847322,
+    -449793134,
+    -490556132,
+    -101327942,
+    350473626,
+    310825709
+   ],
+   "mult_exact": 0.00029920453346420436,
+   "mult_fixed": 0.00029920414090156555,
+   "channels": 10
+  }
+ ],
+ "acc_float_all": 97.83,
+ "acc_fixed_all": 97.83,
+ "acc_fixed_holdout": 98.75,
+ "argmax_agreement": 100.0,
+ "scale_bits": 20,
+ "bias_bits": 31,
+ "max_activation_delta": {
+  "conv1": 0,
+  "conv2": 1
+ },
+ "note": "the classifier layer is not rounded, it exposes its fixed point value"
+}

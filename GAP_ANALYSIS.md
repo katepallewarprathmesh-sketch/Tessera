@@ -193,10 +193,34 @@ Synthesis puts 16x16 at 1.4 million square micrometres against 87,804 for 4x4.
 against 98.75 on the held out split, with 49.8 percent fewer multiplies in a
 datapath that does not exist. That is the honest state of lever B.
 
-**The policy is not safe on unseen workloads.** Five seeds, 40 episodes: on the
-held out transformer it returns the infeasibility penalty in 4 of 5 seeds. The
-pipeline stays correct because `run_optimizer.py` validates and falls back, which
-means the validator, not the policy, is what carries the legality claim.
+**The policy was not safe on unseen workloads, and now is.** Five seeds, 40
+episodes, and on the held out transformer it returned the infeasibility penalty in
+4 of 5 seeds. The cause was representational rather than a matter of tuning: the
+action space contains schedules the hardware cannot run and nothing told the policy
+which ones they were. `optimizer/safe_policy.py` masks the illegal actions out of
+the distribution, re-validates the finished mapping, and falls back to a legal
+coordinate descent if validation fails. Over five seeds, four scratchpad sizes and
+all eight workloads (`experiments/policy_reliability.py`):
+
+| runtime | feasible at 32 KB | feasible at 2 KB |
+|---|---|---|
+| policy only | 95.0 % | 82.9 % |
+| masked | **100 %** | **100 %** |
+| masked + validator | **100 %** | **100 %** |
+
+The validator took zero fallbacks in 155 runs, so the mask is doing the work and
+the validator is defence in depth. On the held out workloads at 2 KB the masked
+policy is feasible on 15 of 15 runs where the unmasked one manages 9 of 15.
+
+**At 2 KB one layer of cnn3 has no legal mapping at all.** Not "a bad one": 1728
+actions evaluated, none fits. That is reported as an unbuildable layer rather than
+papered over with a substituted action, because a workload that cannot be built is
+a different fact from a workload that was optimised badly.
+
+**The whole network is now bit exact in RTL.** Input to conv 1 to conv 2 to the
+classifier, one simulation, 400 held out images, every intermediate tensor
+compared against the integer reference: zero differences anywhere, 98.75 percent,
+identical to the model. That closes the largest functional gap this document had.
 
 ---
 
@@ -205,17 +229,19 @@ means the validator, not the policy, is what carries the legality claim.
 1. Get a static timing tool into the environment. Everything else on this list is
    smaller. Without OpenSTA there is no frequency, no slack and no critical path,
    and the three array sizes can only be compared on cycles and area.
-2. Run the whole network, conv 1 then conv 2 then the classifier, through
-   `npu_top` in one simulation. Tiles are bit exact and the layer sequence is
-   untested, which is the largest remaining functional gap.
+2. Wire the banked store into `npu_top`. The network runs on a register-file
+   store with eight read and eight write ports, which is not buildable as SRAM.
+   `bank_mem.v` is verified standalone and the model says it costs no cycles, but
+   until it is in the datapath that is a prediction, not a measurement.
 3. Validate the MobileNetV2 shape table against a real ONNX export, since one of
    the two totals is currently wrong.
-4. Make the policy safe on unseen workloads, or stop using it to emit designs at
-   all. At 40 episodes it returns an infeasible mapping on the held out
-   transformer in 4 of 5 seeds.
+4. Re-synthesise the new blocks. `requant_unit`, `act_mem` and `bank_mem` have no
+   area number yet, so the area table in `HARDWARE.md` describes the older RTL.
 5. Tighten the reference wording so no table mixes two different baselines.
 
-Items that were on this list and are now closed: RTL validation of the chosen
-mappings (section 4 of `HARDWARE.md`, twelve tiles bit exact), structured pruning
+Items that were on this list and are now closed: the whole network running in one
+simulation with every layer bit exact against the integer reference, a memory
+subsystem whose model is checked against its hardware, feasible action selection
+on unseen workloads, RTL validation of the chosen mappings (section 4 of `HARDWARE.md`, twelve tiles bit exact), structured pruning
 with retraining and an accuracy cost attached (section 7), five seeds with mean and
 spread (section 8), and synthesis with a named library (section 5).

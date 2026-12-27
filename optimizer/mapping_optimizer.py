@@ -126,6 +126,13 @@ def _as_legal(action: Action, spec: ArraySpec, rows, i: int, graph: Graph) -> Ac
         _cost_for(rows, action)
         return action
     except KeyError:
+        if not rows:
+            # no action fits this layer at this scratchpad size. Falling back to
+            # rows[0] used to raise an IndexError three frames away from the cause;
+            # say what actually happened instead.
+            raise ValueError(
+                f"{graph.name}: layer {graph.nodes[i].tag} has no legal mapping on a "
+                f"{spec.local_bytes} byte scratchpad") from None
         return rows[0][0]
 
 

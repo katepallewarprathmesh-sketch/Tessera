@@ -199,6 +199,91 @@ def main() -> int:
     check("the policy never emits an infeasible mapping",
           all(r["policy_j"] < 1e5 for r in rows), "no 1e6 penalties")
 
+    print("\n--- the whole network in RTL, every layer against the integer reference ---")
+    from hardware.rtl_network import run_batch
+    import chip.model.net_int_ref as NIR
+    cq, qq = NIR.load_model()
+    params = NIR.fixed_params(cq)
+    X, Y, _tr, te = NIR.split()
+    batches = [te[i:i + 8] for i in (0, 8)]      # two simulations, sixteen images
+    agg = dict(conv1=True, conv2=True, logits=True, argmax=True, correct=0, n=0,
+               d1=0, d2=0, d3=0, cycles=[])
+    reason = ""
+    for idx in batches:
+        got = run_batch(NIR, cq, qq, params, X, Y, idx)
+        if not got.get("ok"):
+            reason = str(got.get("reason"))[:60]
+            break
+        agg["conv1"] &= bool(got["conv1_exact"])
+        agg["conv2"] &= bool(got["conv2_exact"])
+        agg["logits"] &= bool(got["logits_exact"])
+        agg["argmax"] &= (got["rtl_argmax"] == got["ref_argmax"])
+        agg["correct"] += int(got["correct"])
+        agg["n"] += int(got["n"])
+        agg["d1"] = max(agg["d1"], int(got["conv1_max_delta"]))
+        agg["d2"] = max(agg["d2"], int(got["conv2_max_delta"]))
+        agg["d3"] = max(agg["d3"], int(got["logits_max_delta"]))
+        agg["cycles"].append(int(got["stats"]["cycles"]))
+    if reason:
+        check("the full network runs in RTL", False, reason)
+    else:
+        nb = len(batches)
+        check("conv1 bit exact in RTL", agg["conv1"],
+              f"{nb} batches, 16 images, max delta {agg['d1']}")
+        check("conv2 bit exact in RTL", agg["conv2"],
+              f"{nb} batches, 16 images, max delta {agg['d2']}")
+        check("classifier logits bit exact in RTL", agg["logits"],
+              f"{nb} batches, 16 images, max delta {agg['d3']}")
+        check("RTL classification equals the reference", agg["argmax"],
+              f"{agg['correct']} of {agg['n']} right")
+        check("the network takes the same number of cycles every run",
+              len(set(agg["cycles"])) == 1, f"{agg['cycles'][0]:,} cycles")
+
+    print("\n--- the banked store: model and hardware have to agree ---")
+    from hardware.memory_arch import ACT_GRAN, W_GRAN, fetch_conflicts, simulate_memory, \
+        shipped_streams, MemConfig
+    # the numbers chip/tb/tb_bank_mem.v produces, four fetches per pattern
+    rtl_conflicts = {("act", 8): 0, ("act", 1): 28, ("w", 1): 0, ("w", 8): 28}
+    bad = []
+    for (store, stride), measured in rtl_conflicts.items():
+        gran = ACT_GRAN if store == "act" else W_GRAN
+        if fetch_conflicts(stride, 8, 8, gran) * 4 != measured:
+            bad.append((store, stride, measured))
+    check("bank conflict model equals the RTL", not bad, f"{len(rtl_conflicts)} patterns")
+    streams = shipped_streams()
+    hidden = simulate_memory(streams, MemConfig(banks=8, double_buffered=True))
+    exposed = simulate_memory(streams, MemConfig(banks=8, double_buffered=False))
+    check("double buffering hides the transfer", hidden.stall_cycles == 0 and exposed.stall_cycles > 0,
+          f"{hidden.cycles:,} vs {exposed.cycles:,} cycles")
+    check("the memory model reproduces the RTL cycle count",
+          hidden.cycles == 3082, f"{hidden.cycles:,} cycles")
+    one = simulate_memory(streams, MemConfig(banks=1, double_buffered=True))
+    check("too few banks starves the mesh", one.compute_cycles > hidden.compute_cycles * 2,
+          f"{one.compute_cycles:,} vs {hidden.compute_cycles:,} compute cycles")
+
+    print("\n--- a policy that cannot choose an illegal mapping ---")
+    from optimizer.safe_policy import MODES, SafePolicy, legal_mask, unbuildable
+    tight = ArraySpec(8, 8, local_bytes=2 * 1024)
+    pol = PolicyNetwork(seed=3)
+    worst_feas = {}
+    for mode in MODES:
+        guard = SafePolicy(pol, tight, w, mode=mode)
+        feas = []
+        for n in ORDER:
+            g = load(n)
+            if unbuildable(g, tight):
+                continue                 # not a policy question, the layer cannot run
+            acts, cost, j, info = guard.act(g, np.random.default_rng(11), greedy=True)
+            feas.append(bool(cost.feasible))
+        worst_feas[mode] = sum(feas) / len(feas)
+    check("masking removes every illegal choice", worst_feas["masked"] == 1.0,
+          f"{100*worst_feas['masked']:.0f} percent feasible at 2 KB")
+    check("the guarded runtime is feasible everywhere",
+          worst_feas["masked_validator"] == 1.0,
+          f"{100*worst_feas['masked_validator']:.0f} percent feasible at 2 KB")
+    check("the unguarded policy is not", worst_feas["policy_only"] < 1.0,
+          f"{100*worst_feas['policy_only']:.1f} percent feasible at 2 KB")
+
     print(f"\n{'ALL CHECKS PASSED' if not FAILS else 'FAILED: ' + ', '.join(FAILS)}"
           f"  ({time.perf_counter() - t_start:.1f} s)")
     return 0 if not FAILS else 1

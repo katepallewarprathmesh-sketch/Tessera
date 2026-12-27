@@ -27,6 +27,39 @@ One tarball, no root, no account, no vendor licence:
 `.eda/` is deliberately not in git: it is 2.1 GB unpacked and it re-fetches in
 about ninety seconds.
 
+## Running the whole network
+
+Beyond the single tile sweep there is now a testbench that executes the entire
+network, and two harnesses that check it against Python:
+
+```bash
+# whole network in one simulation: preload, run, dump activations and logits,
+# then compare every layer against the integer reference. 400 held out images
+# take about a minute in fifty simulations of eight.
+python3 hardware/rtl_network.py --images 400     # writes reports/rtl_network.json
+
+# the banked store on its own, and the conflict counts the architectural model
+# predicts compared against the ones the hardware produces
+python3 hardware/rtl_memory.py                   # writes reports/rtl_memory.json
+
+# everything, including both of the above
+python3 tests/test_all.py
+```
+
+The network testbench is `chip/tb/tb_network.v`. It loads `w.hex`, `a.hex`,
+`pb.hex`, `ps.hex`, `psh.hex`, `prelu.hex`, `pnosh.hex` and `psat.hex` from the
+working directory, pulses `run` once, waits on a sticky done flag, then writes
+`a_dump.txt` (the 3,840 activation words the three layers use), `lo_dump.txt`
+(the 80 classifier logits, full fixed point width) and `stats.txt` (cycles, tiles,
+zero operands, per layer cycles, requantisation cycles).
+
+Two Icarus behaviours shaped that testbench and are worth knowing before writing
+another one. A continuous assign from a memory word, `assign x = mem[addr]`, is
+not reliable: every second address reads back `x`. Hierarchical writes into a
+child module's memory are not reliable either. The dumps therefore read the
+memories hierarchically, and the preload goes through a real host port in
+`act_mem.v`.
+
 ## What the first simulation found
 
 Three defects, all of them invisible to the JavaScript model, all of them fixed

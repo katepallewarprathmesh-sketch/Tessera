@@ -1,0 +1,91 @@
+{
+ "claim": "rtl",
+ "tool": "Icarus Verilog",
+ "note": "banked ping pong store, conflict counts compared against the model",
+ "lanes": 8,
+ "banks": 8,
+ "fetches": 4,
+ "checks": [
+  {
+   "check": "activation layout, stride 8",
+   "model_per_fetch": 0,
+   "model_total": 0,
+   "rtl_total": 0,
+   "agree": true
+  },
+  {
+   "check": "activation layout, stride 1",
+   "model_per_fetch": 7,
+   "model_total": 28,
+   "rtl_total": 28,
+   "agree": true
+  },
+  {
+   "check": "weight layout, stride 1",
+   "model_per_fetch": 0,
+   "model_total": 0,
+   "rtl_total": 0,
+   "agree": true
+  },
+  {
+   "check": "weight layout, stride 8",
+   "model_per_fetch": 7,
+   "model_total": 28,
+   "rtl_total": 28,
+   "agree": true
+  },
+  {
+   "check": "GRAN 8 mismatches",
+   "model_per_fetch": null,
+   "model_total": 0,
+   "rtl_total": 0,
+   "agree": true
+  },
+  {
+   "check": "GRAN 1 mismatches",
+   "model_per_fetch": null,
+   "model_total": 0,
+   "rtl_total": 0,
+   "agree": true
+  }
+ ],
+ "all_agree": true,
+ "subsystem_model": {
+  "best": {
+   "banks": 8,
+   "dma_bw": 8,
+   "double_buffered": true,
+   "prefetch": 1,
+   "weight_kb": 2.0,
+   "act_kb": 4.0,
+   "cycles": 3082,
+   "compute": 3082,
+   "transfer": 2272,
+   "stall": 0,
+   "conflict": 0,
+   "overlap_pct": 100.0,
+   "dram_bytes": 17312,
+   "peak_act_words": 2176,
+   "fits": true,
+   "reason": ""
+  },
+  "worst": {
+   "banks": 1,
+   "dma_bw": 8,
+   "double_buffered": false,
+   "prefetch": 0,
+   "weight_kb": 2.0,
+   "act_kb": 4.0,
+   "cycles": 17262,
+   "compute": 14612,
+   "transfer": 2650,
+   "stall": 2650,
+   "conflict": 378,
+   "overlap_pct": 0.0,
+   "dram_bytes": 17312,
+   "peak_act_words": 1088,
+   "fits": true,
+   "reason": ""
+  }
+ }
+}

@@ -31,6 +31,7 @@ module deep_acc #(
     output reg         done,           // one cycle pulse: tile finished
     output reg  [15:0] total_len
 );
+    reg [15:0] live_rows, live_cols;
     always @(posedge clk or negedge rst_n) begin
         if (!rst_n) begin
             cyc       <= 16'd0;
@@ -38,8 +39,15 @@ module deep_acc #(
             done      <= 1'b0;
             total_len <= 16'd0;
         end else if (start) begin
-            // fill of the first row/column, then K taps, then the drain
-            total_len <= (rows - 16'd1) + (klen - 16'd1) + (cols - 16'd1) + 16'd1;
+            // The mesh fills and drains across all N rows and columns whether or not
+            // the far lanes carry live data, which the RTL sweep in HARDWARE.md
+            // confirms: a 4 by 4 tile costs the same as an 8 by 8 one. Timing the
+            // tile by its live rows and columns instead would retire it early and
+            // read accumulators that are still moving. total_len is therefore one
+            // more than the mesh latency so that done lands on out_valid.
+            total_len <= (N - 16'd1) + (klen - 16'd1) + (N - 16'd1) + 16'd2;
+            live_rows <= rows;
+            live_cols <= cols;
             cyc       <= 16'd0;
             busy      <= 1'b1;
             done      <= 1'b0;

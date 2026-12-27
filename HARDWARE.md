@@ -171,9 +171,12 @@ A layer is only credited as `rtl` when the weight buffer can also stream it.
 Two things fall out of this that the purely analytical engine could not see.
 
 The digits network at 8x8 is **2,542 cycles measured against 2,482 modelled**, a
-2.4 percent difference that is entirely the one cycle start pulse paid once per
-tile: 36 + 16 + 2 tiles. The model was optimistic in a small, specific, now known
-way.
+2.4 percent difference that is the one cycle start pulse paid once per tile. That
+was the per tile comparison. The whole network, run end to end in one simulation,
+takes **3,082 cycles** against the same 2,482 modelled, because the model has no
+requantisation stage in it at all. Section 11 and `CYCLE_REPORT.md` have the
+reconciliation; the short version is that 2,482 is a correct model of the mesh and
+an optimistic model of the network.
 
 The 16x16 array is the fastest option on both workloads and the least trustworthy.
 It wins 1.5x on digits, but 57.5 percent of those cycles belong to layers whose
@@ -245,6 +248,103 @@ gate in `run_optimizer.py` validates and falls back, and because it trains for 1
 episodes rather than 40. The honest reading is that the policy is not safe to emit
 a design on its own, that the validator is what makes the pipeline correct, and
 that a claim of legality at 120 episodes does not transfer to 40.
+
+## 11. Fixed point, requantisation, and the network as one run
+
+`chip/rtl/requant_unit.v` and `chip/model/net_int_ref.py` are the two halves of
+the same arithmetic, and they agree exactly. Every output is
+
+    q = clamp( ((acc * scale_q + bias_q + 2^(shift-1)) >> shift), 0, 127 )
+
+with a per layer scale and shift, a per channel bias, a ReLU that conv1 and conv2
+have and the classifier does not, and a saturating clamp that conv1 and conv2 have
+and the classifier does not. The classifier's ten logits stay at full 48 bit fixed
+point width, because rounding them to integers creates ties between classes and
+costs 0.56 percent on ten images.
+
+Parameters, all of them derived from the trained float weights rather than fitted:
+
+| layer | shift | scale_q | multiply error | bias range |
+|---|---|---|---|---|
+| conv1 | 23 | 359,091 | 2.1e-7 | -106,245,401 to 318,234,179 |
+| conv2 | 26 | 188,692 | 6.0e-7 | -134,914,080 to 575,779,390 |
+| dense | 29 | 160,634 | 1.3e-6 | -490,556,132 to 545,161,273 |
+
+The integer reference reaches **97.83 percent** on all 1,797 digits, the same as
+the float network and the same as the page; **98.75 percent** on the 400 held out
+images; and its argmax agrees with the float argmax on **100.00 percent** of them.
+Conv1 differs from the float path in **0** elements, conv2 in **3 of 230,016**.
+
+`npu_top.v` now runs the whole network in one simulation: host loads the image,
+the sequencer walks conv1 (36 tiles, K of 9), conv2 (16 tiles, K of 72) and the
+classifier (2 tiles, K of 128), the mesh produces a tile, the requantiser
+consumes it eight channels at a time over eight cycles, and the results are
+written back for the next layer to read. **54 tiles, 3,082 cycles, identical on
+every run.**
+
+`hardware/rtl_network.py` pushes 400 held out images through it in fifty
+simulations and compares every intermediate tensor against the integer reference:
+
+| layer | values compared | bit exact batches | largest delta seen |
+|---|---|---|---|
+| conv1 activations | 2,304 per batch | 50 of 50 | 0 |
+| conv2 activations | 1,024 per batch | 50 of 50 | 0 |
+| classifier logits | 80 per batch | 50 of 50 | 0 |
+
+RTL accuracy on those 400 images is **98.75 percent**, exactly the reference's,
+which is the strongest statement available here: the hardware and the model that
+produced the published accuracy are the same function, bit for bit.
+
+Three defects had to be found to get there, and all three were invisible to a
+single tile testbench. The operand bus was not zeroed after the last tap, so the
+mesh kept multiplying the final operand through its entire drain. The write-back
+used the current row index while the requantiser's output register still held the
+previous row, which shifted every tile's pixels by one. And the sequencer computed
+each tile's addresses from the previous tile's index, so every tile after the
+first redid its predecessor's work. None of the three changes the tile-level
+cycle count, which is why the tile validation passed while the network did not.
+
+## 12. The memory subsystem
+
+Written up in `MEMORY.md`; the short version is here because it changes what the
+optimiser is allowed to assume.
+
+`chip/rtl/bank_mem.v` is a banked, double buffered store with a DMA fill port, a
+front/back swap and an occupancy counter. The bank function is
+`(addr / GRAN) % BANKS`, and `GRAN` is what decides whether an eight lane fetch
+takes one cycle or eight. Activations want `GRAN` equal to the channel count
+(eight pixels of one channel land in eight banks); weights want `GRAN` of one.
+`chip/tb/tb_bank_mem.v` proves both, and `hardware/rtl_memory.py` compares the
+conflict counts against the model: **0 and 28 conflicts on the correct and the
+incorrect layout respectively, model and RTL agreeing on all four patterns, zero
+data mismatches.**
+
+At 8 banks the network is compute bound: the model puts the whole three layer run
+at **3,082 cycles with 0 stall cycles**, which is exactly what the RTL reports.
+Single buffered, the same model says **5,354**, and with one bank **14,612**. The
+banked store is verified standalone and is **not yet wired into `npu_top`**, so
+those two numbers are analytical and the network still runs on the register-file
+store.
+
+## 13. Joint allocation over mapping and memory
+
+`optimizer/memory_optimizer.py` puts banks, buffer copies and weight residency
+into the same search as the tiles, and reports five design points per workload so
+the gain can be attributed rather than asserted. Two bandwidths, eight workloads,
+all analytical:
+
+| bytes per cycle off chip | joint search is the best of the five |
+|---|---|
+| 8 | 2 of 8 workloads |
+| 2 | **5 of 8 workloads** |
+
+At 8 bytes per cycle the answer is that it does not matter: the network is compute
+bound, every memory configuration that fits has zero stalls, and the extra
+dimension earns nothing. At 2 bytes per cycle it does matter, and the largest gain
+is **+9.74 percent on cnn3** over the strongest baseline, because a mapping chosen
+for compute alone issues transfers that cannot hide behind it. Both rows are
+reported. A co-optimisation that only wins when the constraint binds is worth
+having, but claiming it always wins would be false on the evidence collected here.
 
 ## 9. What is still not validated
 

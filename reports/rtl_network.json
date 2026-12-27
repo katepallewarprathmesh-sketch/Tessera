@@ -1,0 +1,62 @@
+{
+ "claim": "rtl",
+ "tool": "Icarus Verilog",
+ "network": "input, conv1, conv2, dense, output in one run of npu_top",
+ "images": 400,
+ "batches": 50,
+ "bit_exact_every_layer": true,
+ "batches_exact": {
+  "conv1": 50,
+  "conv2": 50,
+  "logits": 50,
+  "of": 50
+ },
+ "max_delta": {
+  "conv1": 0,
+  "conv2": 0,
+  "logits": 0
+ },
+ "rtl_accuracy": 98.75,
+ "reference_accuracy": 98.75,
+ "correct": 395,
+ "checked": 400,
+ "cycles_min": 3082,
+ "cycles_max": 3082,
+ "cycles_mean": 3082.0,
+ "failed_batches": 0,
+ "params": [
+  {
+   "layer": "conv1",
+   "relu": 1,
+   "clip_hi": 127,
+   "shift": 23,
+   "no_shift": false,
+   "scale_q": 359091,
+   "mult_exact": 0.04280699182160178,
+   "mult_fixed": 0.04280698299407959,
+   "channels": 8
+  },
+  {
+   "layer": "conv2",
+   "relu": 1,
+   "clip_hi": 127,
+   "shift": 26,
+   "no_shift": false,
+   "scale_q": 188692,
+   "mult_exact": 0.0028117282313249612,
+   "mult_fixed": 0.002811729907989502,
+   "channels": 8
+  },
+  {
+   "layer": "dense",
+   "relu": 0,
+   "clip_hi": 32767,
+   "shift": 29,
+   "no_shift": true,
+   "scale_q": 160634,
+   "mult_exact": 0.00029920453346420436,
+   "mult_fixed": 0.00029920414090156555,
+   "channels": 10
+  }
+ ]
+}
