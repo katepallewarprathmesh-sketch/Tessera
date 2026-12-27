@@ -2,12 +2,12 @@
  "checks": [
   {
    "check": "history is present",
-   "detail": "29 commits",
+   "detail": "30 commits",
    "ok": true
   },
   {
    "check": "every commit is authored and committed by the owner",
-   "detail": "29 commits, Prathmesh Katepallewar",
+   "detail": "30 commits, Prathmesh Katepallewar",
    "ok": true
   },
   {
@@ -17,12 +17,12 @@
   },
   {
    "check": "working tree is clean",
-   "detail": "nothing to commit",
-   "ok": true
+   "detail": "M hardware/reproducibility.py",
+   "ok": false
   },
   {
    "check": "HEAD is pushed",
-   "detail": "b6f18e5 Reproducibility report, run 1",
+   "detail": "70d366c Reproducibility report, run 2",
    "ok": false
   },
   {
@@ -37,7 +37,7 @@
   },
   {
    "check": "a fresh clone passes the whole test suite",
-   "detail": "ALL CHECKS PASSED  (23.1 s)",
+   "detail": "ALL CHECKS PASSED  (21.1 s)",
    "ok": true
   },
   {
@@ -71,11 +71,12 @@
    "ok": true
   }
  ],
- "commits": 29,
+ "commits": 30,
  "failed": [
+  "working tree is clean",
   "HEAD is pushed"
  ],
- "head": "b6f18e5397c7dad4b96858e914028952127c517a",
+ "head": "70d366cc8a6065c90de438ebc44325ca51ad5dc7",
  "manifest": {
   "CYCLE_REPORT.md": "19985cb261b5436c1073e7ca56229d4727c52578ea134472dfa487b3c94075d6",
   "GAP_ANALYSIS.md": "11126294589fd660b28af512566326abfeca7af82d3632b2b2606e02702b2338",
@@ -172,7 +173,7 @@
   "hardware/phase7_synth.py": "177665e18c0792dcc0d76c3ef0371c7a47414ec93ba4a5cd42ad18c0c912d0ea",
   "hardware/phase9_timing.py": "0a793e5520f8e7810f7aca9e63a048f093ace25db257a2ecb51388634b85f685",
   "hardware/ppa.py": "326dcfc272f05899385e2853fc2c77a5a428c2313ad6c71a931fa10f501cbf9c",
-  "hardware/reproducibility.py": "76c4d7dfdf217411f34c201c1263621cbaa32b61f7d5f9b1267c855cf92cf510",
+  "hardware/reproducibility.py": "6e839b2990d8b4b3dd35c4f537432afdfcf978a8f5fc00cb7b420d0aa510f142",
   "hardware/rtl_memory.py": "5aad26cce741919143a2046744c6877937401c3537513db72f2a1a2033b10d5a",
   "hardware/rtl_network.py": "8cb33b7b838a0ee49ecc4b6c3335de8f0c475fb6330dbd687d02e08f36b24811",
   "hardware/rtl_validate.py": "31d2f9f4f11ae4e80e927e9f8a80d26cf184076cf0ee3fc5332786fa20589bda",
@@ -211,7 +212,7 @@
   "reports/phase9_timing.json": "adef8afe2cc0c83cd419e45d9c6556f56c11eeb37b7b4049882ec6f6c274e93b",
   "reports/policy.json": "714b3144394830cc0d8aee53da49fb6d32af9a0f64c70df01c3be33a5c06f2a0",
   "reports/policy_reliability.json": "3563e0a820e203c7f58f1cf7ff93e88cc381784a280e3a70869d354ffc0cc7fc",
-  "reports/reproducibility.json": "f0c8dff6d5d5cc8986b79ecaffd4b316d99c68b4598e8287253a76679acf428d",
+  "reports/reproducibility.json": "639421822f168d2379366fc8a2ed506bf1f2afa70cb099437ecb91d0727fc589",
   "reports/rtl_latency_cache.json": "79b2cec59976e2738637db7ccc705710d029bccf4a08ddbca83700542e427240",
   "reports/rtl_memory.json": "3fc9346a69a042ea9e6f16af08cf73380e4f4408a3a6205f61e194dacf141190",
   "reports/rtl_network.json": "34c1ec9c159405dd510b29cad7fbd4ea0386702707b75878d42235764e8e7146",
@@ -235,5 +236,5 @@
   "email": "katepallewarprathmesh@gmail.com",
   "name": "Prathmesh Katepallewar"
  },
- "passed": 13
+ "passed": 12
 }

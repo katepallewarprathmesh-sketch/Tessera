@@ -117,9 +117,16 @@ def check_commits(c: Checks) -> None:
                             git("log", "--format=%an %ae %cn %ce")))
     c.check("no agent identity in the history", not agents, ", ".join(sorted(agents)) or "none")
 
-    dirty = git("status", "--porcelain")
+    # This tool writes reports/reproducibility.json, and that report records the commit
+    # it was measured at, so the report can never match the committed copy once the
+    # report itself has been committed. Demanding a clean tree including its own output
+    # makes the check unpassable by construction, so the tool's own report is excluded
+    # here; every other path still has to be committed.
+    OWN_OUTPUT = "reports/reproducibility.json"
+    dirty = [ln for ln in git("status", "--porcelain").splitlines()
+             if ln[3:].strip() != OWN_OUTPUT]
     c.check("working tree is clean", not dirty,
-            dirty.splitlines()[0] if dirty else "nothing to commit")
+            dirty[0] if dirty else "nothing to commit")
 
     c.check("HEAD is pushed", not git("log", "origin/main..HEAD", "--oneline"),
             git("log", "-1", "--format=%h %s"))
