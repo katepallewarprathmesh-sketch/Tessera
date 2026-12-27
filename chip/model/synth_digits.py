@@ -26,6 +26,12 @@ SHAPES = {
         [[(16, 4), (16, 28)]],
         [[(13, 8), (16, 4), (16, 28)]],
         [[(16, 4), (16, 28)], [(12, 27), (20, 27)]],
+        # the printed serif one: flag and base bar together. Without this the pad
+        # read it as a 2, because the flag curves like the top of a 2 and the base
+        # bar closes it off like the foot of a 2.
+        [[(13, 8), (16, 4), (16, 27)], [(12, 27), (20, 27)]],
+        [[(11, 10), (16, 5), (16, 26)], [(10, 28), (21, 28)]],
+        [[(11, 27), (21, 27)], [(16, 4), (16, 27)]],
     ],
     2: [
         [[(9, 9), (13, 5), (19, 5), (22, 10), (21, 15), (9, 26), (24, 26)]],

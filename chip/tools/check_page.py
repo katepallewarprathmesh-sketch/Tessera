@@ -183,6 +183,9 @@ def main():
                     hat: [L(13, 7, 16, 4), L(16, 4, 16, 28)],
                     twostroke: [L(17, 12, 16, 4), L(16, 4, 16, 28)],
                     short: [L(16, 8, 16, 24)],
+                    // the printed serif one: flag and base bar together. This read as a
+                    // 2 until the generator learned the topology.
+                    serifhat: [L(12.5, 8.5, 16, 4.5), L(16, 4.5, 16, 27.5), L(11.5, 27.5, 20.5, 27.5)],
                 };
                 for (const b of [1, 2, 3])
                     for (const [name, strokes] of Object.entries(variants)) {

@@ -63,6 +63,9 @@ ONES = {
     "hat": [L(13, 7, 16, 4), L(16, 4, 16, 28)],
     "twostroke": [L(17, 12, 16, 4), L(16, 4, 16, 28)],
     "short": [L(16, 8, 16, 24)],
+    # the shape a printed 1 has, and the one the pad used to call a 2.
+    # proportions differ from the training templates on purpose.
+    "serifhat": [L(12.5, 8.5, 16, 4.5), L(16, 4.5, 16, 27.5), L(11.5, 27.5, 20.5, 27.5)],
 }
 
 
@@ -145,7 +148,7 @@ def main():
     print(f"official split: {len(tr)} train scans, {len(te)} held out scans\n")
     print(f"{'config':22s} {'scans':>7} {'drawn glyphs':>13} {'drawn 4s':>9} {'gallery':>8} {'drawn 1':>8}")
     results = {}
-    for n_synth in (0, 300, 900):
+    for n_synth in (0, 300, 900, 1400):
         r = run(d, tr, te, n_synth)
         ok, total = r["gallery"][0], r["gallery"][1]
         ones, bad = r["ones"]

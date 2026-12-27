@@ -290,7 +290,7 @@
       <h1>Pixels go in. <em>Silicon does the math.</em> Digits come out.</h1>
       <p>Two convolution layers and a classifier running on an 8 by 8 systolic array. Eight
         handwritten digits enter as raw pixels, two 3 by 3 layers turn them into 128 features each,
-        and a dense layer turns those into a guess. <b id="headAcc">97.3 percent accurate</b> on
+        and a dense layer turns those into a guess. <b id="headAcc">97.8 percent accurate</b> on
         writers it has never seen, with the held out set scored live further down the page. It is
         trained on the real scans <b>and on hand drawn glyphs rendered through this very pad</b>, which
         is what fixed the open topped 4 that used to read as a 9 or a 1.</p>
@@ -445,7 +445,7 @@
         <b>Why this number dropped, and why that is good news.</b> An earlier version of this page
         reported 99.3 percent. It was trained and tested on a random split of just 1,797 digits, so
         the same writers appeared on both sides and 3,823 real digits sat unused. Training on all of
-        them and testing on the official cross writer split gives <b>97.3 percent</b>, and the
+        them and testing on the official cross writer split gives <b id="proseAcc">97.8 percent</b>, and the
         drawing gallery below now scores <b>30 out of 30</b>. The old figure
         was optimism, not skill: five fold cross validation inside a single writer pool reports 98.0
         percent for the same reason, and 96.9 is the number to trust for handwriting by someone the
@@ -2048,6 +2048,7 @@ buildUI();
 paintFeatmaps();
 el('fAcc').textContent = C.accTest.toFixed(1) + '%';
 if(el('headAcc')) el('headAcc').textContent = C.accTest.toFixed(1) + ' percent accurate';
+if(el('proseAcc')) el('proseAcc').textContent = C.accTest.toFixed(1) + ' percent';
 el('evAcc').textContent = C.accTest.toFixed(1) + '%';
 el('footCycles').textContent = TOTAL_CYCLES.toLocaleString();
 el('speedTxt').textContent = S.cps + ' cyc/s';
