@@ -2,12 +2,12 @@
  "checks": [
   {
    "check": "history is present",
-   "detail": "25 commits",
+   "detail": "26 commits",
    "ok": true
   },
   {
    "check": "every commit is authored and committed by the owner",
-   "detail": "25 commits, Prathmesh Katepallewar",
+   "detail": "26 commits, Prathmesh Katepallewar",
    "ok": true
   },
   {
@@ -17,13 +17,13 @@
   },
   {
    "check": "working tree is clean",
-   "detail": "nothing to commit",
-   "ok": true
+   "detail": "M .gitignore",
+   "ok": false
   },
   {
    "check": "HEAD is pushed",
-   "detail": "4071a58 Reproducibility guards for the frequency claim",
-   "ok": true
+   "detail": "1497133 Workspace diet: drop stray duplicates, rescue the config runner",
+   "ok": false
   },
   {
    "check": "every published artefact is committed",
@@ -37,7 +37,7 @@
   },
   {
    "check": "a fresh clone passes the whole test suite",
-   "detail": "ALL CHECKS PASSED  (22.1 s)",
+   "detail": "ALL CHECKS PASSED  (21.9 s)",
    "ok": true
   },
   {
@@ -71,9 +71,12 @@
    "ok": true
   }
  ],
- "commits": 25,
- "failed": [],
- "head": "4071a583baed406813979db9a92e843e2afef3d0",
+ "commits": 26,
+ "failed": [
+  "working tree is clean",
+  "HEAD is pushed"
+ ],
+ "head": "14971334b38d441816f5b3de1d450e03a0268eae",
  "manifest": {
   "CYCLE_REPORT.md": "19985cb261b5436c1073e7ca56229d4727c52578ea134472dfa487b3c94075d6",
   "GAP_ANALYSIS.md": "11126294589fd660b28af512566326abfeca7af82d3632b2b2606e02702b2338",
@@ -96,9 +99,7 @@
   "benchmarks/transformer.py": "f87ec0af277baf167c712a1366a6a083a0704de5cd847398d907b72a4b01431d",
   "chip/EDA.md": "41b5c23b21745894ff2a76661c44586f2ca27227b8d6e6eeeeac42a1bfdc31f4",
   "chip/README.md": "6318e14d72ad4c7ada05b3475452e2be3cf6a3510a7aaa0a4aa047fcc5aaf4ce",
-  "chip/a_dump.txt": "7bf0b325c17359d2ae4772816029aeb71afb784362a7ced45c8d10a3aec4b4ea",
   "chip/data/GET_DATA.md": "d04bd042cbe9e23dc37866d39800b1720cc5677edb517d1765a49c7eef8c88e5",
-  "chip/lo_dump.txt": "4fd4e31183baa4cd39722dc28e3e8f9659a67ed922220c33eadcde4e3d238e14",
   "chip/model/OCCUPANCY.md": "5086bbb3c26d214825dfa4e6c9325dc20220ba90b5a6800ad1e9163d2f1a97d8",
   "chip/model/build_page.py": "3b7301c4705c2723dc6f100b552b0e0eb03f16484329bf737cf1790a14d508c2",
   "chip/model/calib.py": "8598432c7102a9ff852d0c2c2ac329c26baba2ff0ba7c73beed6145dcd3a1b06",
@@ -211,7 +212,7 @@
   "reports/phase9_timing.json": "adef8afe2cc0c83cd419e45d9c6556f56c11eeb37b7b4049882ec6f6c274e93b",
   "reports/policy.json": "714b3144394830cc0d8aee53da49fb6d32af9a0f64c70df01c3be33a5c06f2a0",
   "reports/policy_reliability.json": "3563e0a820e203c7f58f1cf7ff93e88cc381784a280e3a70869d354ffc0cc7fc",
-  "reports/reproducibility.json": "d29dcc7ac8058e563db73af83e9783729356609be8664d3af45e16d33a44fda7",
+  "reports/reproducibility.json": "22b7806f7ae6a68bf14a92e19514e220553ae379af74f2ac126800fd8e19c868",
   "reports/rtl_latency_cache.json": "79b2cec59976e2738637db7ccc705710d029bccf4a08ddbca83700542e427240",
   "reports/rtl_memory.json": "3fc9346a69a042ea9e6f16af08cf73380e4f4408a3a6205f61e194dacf141190",
   "reports/rtl_network.json": "34c1ec9c159405dd510b29cad7fbd4ea0386702707b75878d42235764e8e7146",
@@ -223,6 +224,8 @@
   "tests/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
   "tests/test_all.py": "57d7dc3b08c7ca8fcee44ab8f86d6cb6d40b19b229227f683d04f2c6acde1f38",
   "tools/check_toolchain.py": "37abfc889c22bcfcc876d076424315870d20958fa360e170ea931fec5ceac4a5",
+  "tools/run_cfg.py": "355810e8f64eabdb10df026cc35a1181e2f56b6ec36add1898581ef1021468e6",
+  "tools/workspace_report.py": "b2d5cffd58bdad63b881bef66e33f950a0318d2a2fa77ba1edc95382ecf01085",
   "training/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
   "training/dataset_generator.py": "0dff71e0307ec9b244d38636bc387a549b64b6b142b205a1f1cb4974067634ad",
   "training/reward_function.py": "309417e8006b29a540c93625df6fdaf9bec9d1d1f9e5326f0e1ba62e5c000f31",
@@ -233,5 +236,5 @@
   "email": "katepallewarprathmesh@gmail.com",
   "name": "Prathmesh Katepallewar"
  },
- "passed": 14
+ "passed": 12
 }

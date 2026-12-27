@@ -7,7 +7,7 @@ CHIP ?= chip
 PY   ?= python3
 
 .PHONY: help sim net netbanked netsram membuf memequiv mem synth p7 p7-cal p7-synth \
-        p7-policy p71 p8 p9 p10 p11 repro tests all clean
+        p7-policy p71 p8 p9 p10 p11 repro space tests all clean
 
 help:
 	@echo "make sim         mesh self check, 12 tile configurations"
@@ -28,6 +28,7 @@ help:
 	@echo "make p10         where the starvation is (phase 10)"
 	@echo "make p11         joint PPA (phase 11)"
 	@echo "make repro       p71 + p10 + p11, the quick evidence run"
+	@echo "make space       what the workspace costs against its budget"
 	@echo "make tests       the whole test suite"
 	@echo ""
 	@echo "Needs the OSS CAD Suite on PATH:"
@@ -86,6 +87,10 @@ p11:
 	$(PY) hardware/phase11_ppa.py
 
 repro: p71 p10 p11
+
+# the workspace budget, measured the way the snapshot measures it
+space:
+	$(PY) tools/workspace_report.py
 
 tests:
 	$(PY) tests/test_all.py

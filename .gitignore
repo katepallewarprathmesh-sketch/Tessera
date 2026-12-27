@@ -19,3 +19,15 @@ __pycache__/
 
 # duplicate of index.html, built by chip/model/build_page.py
 npu-1.html
+
+# simulation output, never tracked
+*.vvp
+*.vcd
+a_dump.txt
+lo_dump.txt
+stats.txt
+
+# yosys / sta intermediates
+*.blif
+*.scl
+build/
