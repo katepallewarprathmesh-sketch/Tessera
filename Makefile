@@ -7,7 +7,7 @@ CHIP ?= chip
 PY   ?= python3
 
 .PHONY: help sim net netbanked netsram membuf memequiv mem synth p7 p7-cal p7-synth \
-        p7-policy p71 p8 p9 p10 p11 repro space tests all clean
+        p7-policy p71 p8 p9 p10 p11 repro space site sitebrowser tests all clean
 
 help:
 	@echo "make sim         mesh self check, 12 tile configurations"
@@ -28,6 +28,8 @@ help:
 	@echo "make p10         where the starvation is (phase 10)"
 	@echo "make p11         joint PPA (phase 11)"
 	@echo "make repro       p71 + p10 + p11, the quick evidence run"
+	@echo "make site        check the three public pages before a deploy"
+	@echo "make sitebrowser the same, driven through a headless browser"
 	@echo "make space       what the workspace costs against its budget"
 	@echo "make tests       the whole test suite"
 	@echo ""
@@ -87,6 +89,13 @@ p11:
 	$(PY) hardware/phase11_ppa.py
 
 repro: p71 p10 p11
+
+# the public pages: links, numbers, honesty labels, and the deploy that ships them
+site:
+	$(PY) tools/check_site.py
+
+sitebrowser:
+	$(PY) tools/check_site.py --browser
 
 # the workspace budget, measured the way the snapshot measures it
 space:

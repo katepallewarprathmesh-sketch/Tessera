@@ -243,6 +243,41 @@
   .fact .num{font-family:var(--mono);font-size:22px;color:var(--acc);display:block;margin-bottom:6px;
              letter-spacing:-.02em}
   .fact.o .num{color:var(--out)} .fact.a .num{color:var(--a)} .fact.b .num{color:var(--conv)}
+
+  /* ---- cross page nav, shared with design.html and silicon.html ---- */
+  .pageNav{display:flex;gap:4px;flex-wrap:wrap;margin:0 0 18px;align-items:center}
+  .pageNav .mark2{font-family:var(--mono);font-size:10px;letter-spacing:.16em;text-transform:uppercase;
+                  color:var(--dim2);margin-right:6px}
+  .pageNav a{font-family:var(--mono);font-size:11px;letter-spacing:.04em;text-decoration:none;
+             color:var(--dim);padding:6px 10px;border:1px solid var(--line);border-radius:999px;
+             transition:color .15s,border-color .15s,background .15s}
+  .pageNav a:hover{color:var(--ink);border-color:#2b3947;background:#0f1720}
+  .pageNav a[aria-current]{color:var(--a);border-color:#3a2f1d;background:#16110a}
+
+  /* ---- hardware strip ---- */
+  .hwStrip{margin-top:22px}
+  .hwStrip .hd{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+  .hwStrip .hd h2{margin:0;font-size:13px;display:flex;align-items:center;gap:10px}
+  .hwStrip .hd h2 span{font-family:var(--mono);font-size:10px;letter-spacing:.16em;text-transform:uppercase;
+                       color:var(--dim2);border:1px solid var(--line);border-radius:999px;padding:3px 9px;font-weight:400}
+  .hwStrip .hd a{margin-left:auto;font-family:var(--mono);font-size:11px;color:#7fd1ff;text-decoration:none}
+  .hwStrip .hd a:hover{text-decoration:underline}
+  .hwGrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+  @media (max-width:820px){.hwGrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  @media (max-width:460px){.hwGrid{grid-template-columns:minmax(0,1fr)}}
+  .hwCell{background:#0b1219;border:1px solid var(--line);border-radius:var(--r-md);padding:12px 13px}
+  .hwCell .v{font-family:var(--mono);font-size:19px;letter-spacing:-.02em;color:var(--acc);display:block;line-height:1.15}
+  .hwCell .v small{font-size:.55em;color:var(--dim);letter-spacing:0}
+  .hwCell .k{font-family:var(--mono);font-size:9px;letter-spacing:.1em;text-transform:uppercase;color:var(--dim2);margin-top:6px}
+  .hwCell .n{font-size:11px;line-height:1.55;color:var(--dim);margin-top:5px}
+  .hwCell.warn .v{color:var(--bad)}
+  .hwBadge{display:inline-flex;align-items:center;gap:4px;font-family:var(--mono);font-size:8.5px;
+           letter-spacing:.07em;text-transform:uppercase;padding:1px 6px;border-radius:999px;
+           border:1px solid currentColor;white-space:nowrap;margin-top:6px}
+  .hwBadge:before{content:"";width:4px;height:4px;border-radius:50%;background:currentColor}
+  .hw-sim{color:var(--acc)} .hw-sta{color:var(--a)} .hw-syn{color:var(--b)}
+  .hwNote{margin-top:10px;font-size:12px;line-height:1.7;color:var(--dim)}
+  .hwNote b{color:#cfe0ee}
   footer{margin-top:24px;font-family:var(--mono);font-size:11px;line-height:1.8;color:var(--dim2)}
   footer a{color:#7fd1ff}
 
@@ -278,6 +313,13 @@
 </head>
 <body>
 <div class="wrap">
+
+  <div class="pageNav">
+    <span class="mark2">Tessera</span>
+    <a href="index.html" aria-current="page">demo &amp; inference</a>
+    <a href="design.html">chip deep dive</a>
+    <a href="silicon.html">silicon &amp; results</a>
+  </div>
 
   <header>
     <div class="logo"><div class="logoGrid" id="logoGrid"></div></div>
@@ -501,6 +543,53 @@
     </div>
   </div>
 
+  <div class="hwStrip">
+    <div class="hd">
+      <h2><span>the silicon</span>What this page is a view of</h2>
+      <a href="silicon.html">↗ the hardware results, phases 7 to 11</a>
+    </div>
+    <div class="hwGrid">
+      <div class="hwCell">
+        <span class="v">3,406</span>
+        <div class="k">cycles per image</div>
+        <div class="n">The whole network in RTL, banked ping-pong buffers.</div>
+        <span class="hwBadge hw-sim">rtl sim</span>
+      </div>
+      <div class="hwCell">
+        <span class="v">98.75<small> %</small></span>
+        <div class="k">400 held-out images</div>
+        <div class="n">Bit exact against the integer reference, 5 wrong.</div>
+        <span class="hwBadge hw-sim">rtl sim</span>
+      </div>
+      <div class="hwCell">
+        <span class="v">122.8<small> MHz</small></span>
+        <div class="k">estimated clock</div>
+        <div class="n">Ideal clock, zero wire delay. An upper bound, not signoff.</div>
+        <span class="hwBadge hw-sta">timing estimate</span>
+      </div>
+      <div class="hwCell">
+        <span class="v">0.530<small> mm²</small></span>
+        <div class="k">mapped logic area</div>
+        <div class="n">No placement, no routing, no SRAM macro area.</div>
+        <span class="hwBadge hw-syn">synthesis</span>
+      </div>
+    </div>
+    <p class="hwNote">
+      <b>Two different machines, one number.</b> The drawing pad below is scored by an integer engine
+      in JavaScript that mirrors the RTL bit exactly, so the digit you get in the browser is the digit
+      the hardware would produce. The <b>cycle counts</b> come from simulating the Verilog, not from the
+      browser, and the frequency and area are estimates from a timing pass and a synthesis mapping.
+      <a href="silicon.html">The hardware page</a> keeps those four kinds of number apart, and lists
+      what the design still cannot claim.<br><br>
+      <b>Why this page counts 2,482 cycles and the hardware page counts 3,406.</b> The number on this
+      page is a compute model: 54 tiles of mesh time, with no requantisation and no hand-off in it.
+      Simulating the same tiles in Verilog gives 2,542, and simulating the whole network gives 3,082 on
+      the register file memory and <b>3,406 on the SRAM-compatible buffers</b>. The model was 19.5 %
+      optimistic about compute, and the RTL figure is the one to quote. <code>CYCLE_REPORT.md</code>
+      reconciles all four.
+    </p>
+  </div>
+
   <footer>
     Tessera · trained and quantised by <code>chip/model/train_cnn2.py</code> · integer inference mirrors
     <code>chip/rtl/npu_top.v</code> and <code>chip/rtl/systolic_array.v</code>, an 8 by 8 INT8 MAC mesh
@@ -508,7 +597,8 @@
     Data: UCI optical digits, official split, 3,823 train and 1,797 held out ·
     conv 3×3 × 8 → conv 3×3 × 8 → dense 128→10 · 54 tiles ·
     <span id="footCycles">2,482</span> cycles · every number is computed live<br>
-    <a href="design.html">↗ open the chip deep dive: one tile, one wavefront at a time</a>
+    <a href="design.html">↗ open the chip deep dive: one tile, one wavefront at a time</a><br>
+    <a href="silicon.html">↗ the silicon: RTL results, timing, PPA and the limits — phases 7 to 11</a>
   </footer>
 </div>
 

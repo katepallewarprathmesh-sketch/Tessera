@@ -16,6 +16,23 @@
     --mono: ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;
     --sans: system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
   }
+
+  /* ---- cross page nav ---- */
+  .pageNav{display:flex;gap:4px;flex-wrap:wrap;margin:0 0 16px;align-items:center}
+  .pageNav .mark2{font-family:var(--mono);font-size:10px;letter-spacing:.16em;text-transform:uppercase;
+                  color:var(--dim2);margin-right:6px}
+  .pageNav a{font-family:var(--mono);font-size:11px;letter-spacing:.04em;text-decoration:none;
+             color:var(--dim);padding:6px 10px;border:1px solid var(--line);border-radius:999px;
+             transition:color .15s,border-color .15s,background .15s}
+  .pageNav a:hover{color:var(--ink);border-color:#2b3947;background:#0f1720}
+  .pageNav a[aria-current]{color:var(--a);border-color:#3a2f1d;background:#16110a}
+  .nowTbl{width:100%;border-collapse:collapse;font-family:var(--mono);font-size:11.5px;margin-top:12px}
+  .nowTbl th{text-align:left;font-size:9.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--dim2);
+             font-weight:500;padding:7px 9px;border-bottom:1px solid var(--line)}
+  .nowTbl td{padding:8px 9px;border-bottom:1px solid #131d26;color:var(--dim)}
+  .nowTbl td:first-child{color:#e8eef6}
+  .nowTbl .g{color:var(--acc)} .nowTbl .r{color:#ff7b6b}
+  .nowTbl tr:last-child td{border-bottom:0}
   *{box-sizing:border-box}
   html,body{overflow-x:hidden;max-width:100%}
   html,body{margin:0;padding:0}
@@ -161,6 +178,13 @@
 </head>
 <body>
 <div class="wrap">
+  <div class="pageNav">
+    <span class="mark2">Tessera</span>
+    <a href="index.html">demo &amp; inference</a>
+    <a href="design.html" aria-current="page">chip deep dive</a>
+    <a href="silicon.html">silicon &amp; results</a>
+  </div>
+
 
   <header>
     <div style="flex:1 1 460px">
@@ -360,7 +384,32 @@
       every output block, and a 10 class output does not divide into an 8 wide mesh. Closing that gap
       needs either a 3 by 3 specific datapath that keeps the wavefront full, or an output width that
       matches the mesh.</p>
-    <p><a href="index.html">↗ see it run on the Tessera demo page, with the whole datapath animated</a></p>
+    <p><a href="index.html">↗ see it run on the Tessera demo page, with the whole datapath animated</a><br>
+    <a href="silicon.html">↗ the silicon page</a></p>
+  </section>
+
+  <section>
+    <h2><span>where it stands now</span>From one tile to a whole network, measured</h2>
+    <p>This page is the deep dive into a single tile and its wavefront. What sits around that tile is
+      now a complete datapath: an activation store, a DMA controller, banked streaming buffers that a
+      memory compiler could build, a requantiser and a write-back path, all driven from Verilog over
+      400 held-out images. The cycle counts below are simulated RTL. The frequency is an estimate from
+      this project's Liberty timing pass, not signoff.</p>
+    <table class="nowTbl">
+      <thead><tr><th>configuration</th><th>cycles / image</th><th>buildable memory</th><th>basis</th></tr></thead>
+      <tbody>
+        <tr><td>register file, double buffered</td><td>3,082</td><td class="r">no, 8 read / 8 write</td><td>rtl sim</td></tr>
+        <tr><td>banked single buffer, weights refetched</td><td>5,082</td><td class="g">yes</td><td>rtl sim</td></tr>
+        <tr><td>banked ping-pong, weights resident</td><td>3,406</td><td class="g">yes</td><td>rtl sim</td></tr>
+        <tr><td>the same on SRAM macros, 24,576 bits</td><td>3,406</td><td class="g">yes</td><td>rtl sim</td></tr>
+      </tbody>
+    </table>
+    <p style="margin-top:14px">The mesh still owns the arithmetic: 2,542 of the 3,406 cycles are the
+      mesh accumulating, 432 are requantisation and 206 are lost waiting on memory in two tiles out of
+      54. On the timing side the mesh's eight-row accumulate chain is the binding constraint at an
+      estimated 128.1 MHz, which is what phase 12 exists to pipeline. The full dashboard, the
+      development timeline, the limitations and the roadmap live on the hardware page.</p>
+    <p><a href="silicon.html">↗ the silicon: RTL results, timing, PPA, limits and the next four phases</a></p>
   </section>
 
   <footer>

@@ -89,9 +89,9 @@ RESULT: PASS
 
 ---
 
-# NPU-1 · the end-to-end demo (`../npu-1.html`)
+# NPU-1 · the end-to-end demo (`../index.html`)
 
-`npu-1.html` runs a **real trained convolutional network** on the array in your browser:
+`index.html` runs a **real trained convolutional network** on the array in your browser:
 
 ```
 8 digits, 8x8 pixels, INT8
@@ -114,7 +114,7 @@ chip/
 ├── model/eval_mnist.py       out of distribution check on MNIST
 ├── model/npu_model.js        generated: INT8 weights + scales + 10 strips + the 297 digit eval set
 ├── model/npu-1.template.html the page source (with a //__NPU_MODEL__ slot)
-├── model/build_page.py       inlines the model -> ../npu-1.html
+├── model/build_page.py       inlines the model -> ../index.html
 ├── model/train_digits.py     the original 64-32-10 MLP, kept as the first baseline
 ├── model/train_cnn.py        the v1 single conv model (97.98 %), kept for comparison
 ├── rtl/npu_top.v             the whole datapath: window, queues, mesh, gate, requant, buffers
@@ -130,7 +130,7 @@ Reproduce from scratch:
 
 ```bash
 python3 model/train_cnn2.py     # ~2.5 min: trains, quantises, calibrates, evaluates, exports
-python3 model/build_page.py     # regenerate ../npu-1.html
+python3 model/build_page.py     # regenerate ../index.html
 python3 tools/parsecheck.py rtl/*.v          # grammar check, no simulator needed
 node /tmp/npu_harness.js        # bit-cell level cross check against Python
 ```

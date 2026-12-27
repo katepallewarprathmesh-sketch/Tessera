@@ -10,6 +10,11 @@ What each phase asked for, what exists, and — as importantly — what does not
 | 9 | timing closure | very high | **done, with a stated limit: no OpenSTA, so this is this project's own Liberty pass, not signoff** | `PHASE9_TIMING.md`, `reports/phase9_timing.json` |
 | 10 | reduce DMA starvation | high | **located and priced; not implemented** | `PHASE10_STARVATION.md`, `reports/phase10_starvation.json` |
 | 11 | joint PPA aware optimisation | high | **done** | `PHASE11_PPA.md`, `reports/phase11_ppa.json` |
+| — | website sync for phases 7 to 11 | immediate | **done, and verified in production** | `SITE.md`, `silicon.html`, `tools/check_site.py` |
+| 12 | pipeline the systolic mesh | very high | **in progress** | `PHASE12_PIPELINE.md` |
+| 13 | DMA starvation, lever B (two lines per cycle) | high | **planned** | `PHASE10_STARVATION.md` prices it |
+| 14 | SRAM compatible activation store | high | **planned** | `PHASE8_SRAM.md` says why it is not done |
+| 15 | physical PPA validation | very high | **planned** | `PHASE11_PPA.md` says what is missing |
 
 ## Phase 7.1 — reproducibility and commits
 

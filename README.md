@@ -278,6 +278,15 @@ no downloads. See `chip/data/GET_DATA.md` for the optional MNIST set.
 
 Apache 2.0, see LICENSE.
 
+## The website
+
+Three pages: `index.html` (the demo and drawing pad), `design.html` (the chip deep dive) and
+`silicon.html` (the hardware after phase 11 — architecture, results dashboard, phase timeline,
+limits and roadmap). `index.html` is built from `chip/model/npu-1.template.html`; edit the
+template and run `python3 chip/model/build_page.py`. `make site` checks links, the verified
+numbers, the honesty labels and the Vercel build command; `make sitebrowser` does the same
+through a real headless Chromium. `SITE.md` has the details.
+
 ## Workspace
 
 The project is expected to fit in a 128 MB, 10,000 file workspace. `make space` measures

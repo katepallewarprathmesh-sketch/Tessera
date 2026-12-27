@@ -1,0 +1,228 @@
+#!/usr/bin/env python3
+"""Check the three public pages before they are allowed to be deployed.
+
+Two layers, because they catch different things.
+
+Static: every page exists, every internal link points at a file that exists, the demo page is
+the current build of its template, the hardware page still carries the verified numbers and
+labels them by how they were obtained, and the Vercel build command actually produces all
+three pages in dist/.
+
+Browser: headless Chromium loads each page, records every console error and uncaught
+exception, drives the drawing pad and the inference button on the demo page, and checks that
+the architecture diagram on the hardware page drew its 64 PEs. A page that throws is a page
+that is broken even when the HTML looks right.
+
+    python3 tools/check_site.py             # static only, fast
+    python3 tools/check_site.py --browser   # static plus a real Chromium run
+"""
+
+from __future__ import annotations
+
+import argparse
+import importlib.util
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+PAGES = ["index.html", "design.html", "silicon.html"]
+
+# numbers that were measured, and the page that must keep stating them
+VERIFIED = {
+    "3,082": "ideal register file cycles, rtl sim",
+    "3,406": "SRAM compatible ping pong cycles, rtl sim",
+    "98.75": "accuracy over 400 held out images",
+    "122.8": "estimated clock, not signoff",
+    "0.530": "mapped logic area",
+    "24,576": "streaming buffer bits",
+    "400": "held out images",
+    "206": "starvation cycles",
+}
+
+# the honesty requirements: a page that drops one of these is making a claim it cannot support
+HONESTY = {
+    "not signoff": "the frequency must be labelled as an estimate",
+    "ideal clock": "the clock assumption must be stated",
+    "zero wire delay": "the wire assumption must be stated",
+    "not physically realisable": "the register file build must not be sold as buildable",
+    "not SRAM realisable": "the activation store must not be sold as SRAM",
+    "not measured": "power must stay unmeasured rather than guessed",
+}
+
+FAILS: list[str] = []
+
+
+def check(name: str, ok: bool, detail: str = "") -> None:
+    print(f"  {'ok  ' if ok else 'FAIL'} {name:52s} {detail}")
+    if not ok:
+        FAILS.append(name)
+
+
+def read(name: str) -> str:
+    return open(os.path.join(ROOT, name), encoding="utf-8").read()
+
+
+def rebuild_demo() -> str:
+    """index.html is chip/model/npu-1.template.html with the generated model inlined."""
+    tpl = read("chip/model/npu-1.template.html")
+    model = read("chip/model/npu_model.js")
+    return tpl.replace("//__NPU_MODEL__", model)
+
+
+def static_checks() -> None:
+    print("\n--- the pages exist and the demo page is the current build ---")
+    for p in PAGES:
+        check(f"{p} exists", os.path.exists(os.path.join(ROOT, p)),
+              f"{os.path.getsize(os.path.join(ROOT, p)) / 1024:.0f} KB"
+              if os.path.exists(os.path.join(ROOT, p)) else "missing")
+    check("index.html is the current build of its template",
+          read("index.html") == rebuild_demo(), "template + npu_model.js")
+
+    print("\n--- every internal link resolves ---")
+    missing = []
+    anchors = []
+    ids: dict = {}
+    for p in PAGES:
+        html = read(p)
+        ids[p] = set(re.findall(r'id="([^"]+)"', html))
+        for href in re.findall(r'href="([^"]+)"', html):
+            if href.startswith(("http", "data:", "mailto:", "#")):
+                if href.startswith("#") and href[1:] and href[1:] not in ids[p]:
+                    anchors.append(f"{p} -> {href}")
+                continue
+            target, _, frag = href.partition("#")
+            full = os.path.join(ROOT, target)
+            if not os.path.exists(full):
+                missing.append(f"{p} -> {href}")
+            elif frag and frag not in set(re.findall(r'id="([^"]+)"', open(full, encoding="utf-8").read())):
+                anchors.append(f"{p} -> {href}")
+    check("no internal link points at a missing file", not missing, "; ".join(missing[:3]))
+    check("no link points at a missing anchor", not anchors, "; ".join(anchors[:3]))
+
+    print("\n--- the three pages reach each other ---")
+    for p in PAGES:
+        html = read(p)
+        others = [q for q in PAGES if q != p]
+        check(f"{p} links to the other two", all(q in html for q in others),
+              ", ".join(others))
+
+    print("\n--- the hardware page still states the verified numbers ---")
+    hw = read("silicon.html")
+    for num, why in VERIFIED.items():
+        check(f"states {num}", num in hw, why)
+
+    print("\n--- the hardware page keeps the four kinds of number apart ---")
+    for label in ["rtl sim", "synthesis", "timing est", "analytical", "integer ref"]:
+        check(f"carries a {label!r} label", label in hw, "measurement badge")
+    for phrase, why in HONESTY.items():
+        check(f'says "{phrase}"', phrase.lower() in hw.lower(), why)
+
+    print("\n--- the deploy actually ships the pages ---")
+    cfg = json.load(open(os.path.join(ROOT, "vercel.json")))
+    cmd = cfg.get("buildCommand", "")
+    staged = [p for p in PAGES if p in cmd]
+    check("vercel.json copies every page", len(staged) == len(PAGES),
+          f"{len(staged)} of {len(PAGES)} in the build command")
+    tmp = tempfile.mkdtemp(prefix="tessera-site-")
+    try:
+        # Vercel runs the command with the repository as the working directory, so the
+        # sources have to be there: copy the pages in and run it exactly as deployed.
+        for p in PAGES:
+            shutil.copy(os.path.join(ROOT, p), os.path.join(tmp, p))
+        run = subprocess.run(["sh", "-c", cmd], cwd=tmp, capture_output=True, text=True)
+        out = cfg.get("outputDirectory", "dist")
+        built = sorted(os.listdir(os.path.join(tmp, out))) if os.path.isdir(os.path.join(tmp, out)) else []
+        check("the build command runs", run.returncode == 0,
+              run.stderr.strip().splitlines()[-1] if run.returncode else "exit 0")
+        check("the build output holds every page", all(p in built for p in PAGES), ", ".join(built))
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
+def browser_checks() -> None:
+    print("\n--- a real browser loads every page without throwing ---")
+    try:
+        from playwright.sync_api import sync_playwright
+    except Exception as exc:                     # pragma: no cover
+        check("playwright is available", False, str(exc)[:60])
+        return
+
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch()
+        for page_name in PAGES:
+            page = browser.new_page(viewport={"width": 1280, "height": 900})
+            errors: list = []
+            page.on("console", lambda m, e=errors: e.append(m.text) if m.type == "error" else None)
+            page.on("pageerror", lambda exc, e=errors: e.append(str(exc)))
+            page.goto("file://" + os.path.join(ROOT, page_name), wait_until="load")
+            page.wait_for_timeout(700)
+            check(f"{page_name} loads with no console error", not errors,
+                  errors[0][:70] if errors else "clean")
+            page.close()
+
+        # the demo page still infers
+        page = browser.new_page(viewport={"width": 1280, "height": 900})
+        errors: list = []
+        page.on("pageerror", lambda exc: errors.append(str(exc)))
+        page.goto("file://" + os.path.join(ROOT, "index.html"), wait_until="load")
+        page.wait_for_timeout(900)
+        page.click("#play")
+        page.wait_for_timeout(9000)
+        txt = page.inner_text("#readout") if page.query_selector("#readout") else ""
+        check("the drawing pad still runs an inference", len(txt.strip()) > 0,
+              (txt.strip().splitlines()[0][:60] if txt.strip() else "no readout"))
+        check("the demo page throws nothing while running", not errors,
+              errors[0][:70] if errors else "clean")
+
+        # the narrow layout does not scroll sideways
+        page.set_viewport_size({"width": 390, "height": 844})
+        page.wait_for_timeout(400)
+        overflow = page.evaluate("document.documentElement.scrollWidth - window.innerWidth")
+        check("the demo page fits a phone", overflow <= 1, f"{overflow} px of overflow")
+        page.close()
+
+        # the hardware page drew its diagram and its hover notes work
+        page = browser.new_page(viewport={"width": 1280, "height": 900})
+        errors = []
+        page.on("pageerror", lambda exc: errors.append(str(exc)))
+        page.goto("file://" + os.path.join(ROOT, "silicon.html"), wait_until="load")
+        page.wait_for_timeout(500)
+        pes = page.eval_on_selector_all("#peGrid rect", "els => els.length")
+        check("the architecture diagram drew the 8 by 8 mesh", pes == 64, f"{pes} PEs")
+        page.hover("#arch .svgBlocks")
+        page.wait_for_timeout(200)
+        tip = page.inner_text("#archTip")
+        check("hovering a block explains it", len(tip) > 40 and "Hover any block" not in tip,
+              tip[:60])
+        page.set_viewport_size({"width": 390, "height": 844})
+        page.wait_for_timeout(400)
+        overflow = page.evaluate("document.documentElement.scrollWidth - window.innerWidth")
+        check("the hardware page fits a phone", overflow <= 1, f"{overflow} px of overflow")
+        check("the hardware page throws nothing", not errors,
+              errors[0][:70] if errors else "clean")
+        page.close()
+        browser.close()
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--browser", action="store_true", help="also drive a headless Chromium")
+    args = ap.parse_args()
+    static_checks()
+    if args.browser:
+        browser_checks()
+    print()
+    if FAILS:
+        print("FAILED: " + ", ".join(FAILS))
+        return 1
+    print("SITE OK")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

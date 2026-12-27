@@ -399,6 +399,20 @@ def main() -> int:
               "sram" in ppa["pareto"][0], ppa["pareto"][0])
         check("power is not claimed", ppa["power"] == "not measured", ppa["power"])
 
+    print("\n--- the three public pages are consistent and deployable ---")
+    site = os.path.join(root_dir, "tools/check_site.py")
+    if os.path.exists(site):
+        run = subprocess.run([sys.executable, site], cwd=root_dir,
+                             capture_output=True, text=True)
+        tail = [ln for ln in run.stdout.splitlines() if ln.startswith("  ok") or ln.startswith("  FAIL")]
+        fails = [ln.strip() for ln in tail if ln.startswith("  FAIL")]
+        check("the site checks pass", run.returncode == 0,
+              f"{len(tail)} checks" if not fails else fails[0][:60])
+        check("the hardware page states every verified number",
+              run.stdout.count("states ") >= 8, f"{run.stdout.count('states ')} numbers")
+    else:
+        check("the site check exists", False, site)
+
     print(f"\n{'ALL CHECKS PASSED' if not FAILS else 'FAILED: ' + ', '.join(FAILS)}"
           f"  ({time.perf_counter() - t_start:.1f} s)")
     return 0 if not FAILS else 1
