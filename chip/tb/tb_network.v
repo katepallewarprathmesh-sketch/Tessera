@@ -31,6 +31,7 @@ module tb_network;
     parameter integer BANKS  = 16;
     parameter integer WRES   = 0;
     parameter integer SRAM   = 0;
+    parameter integer PIPE   = 0;   // 1 = registered product inside every PE
     localparam integer N = 8, W = 8, ACCW = 32, OW = 48, BIASW = 32, SCW = 20;
     localparam integer AMEM = 4096;
 
@@ -68,7 +69,8 @@ module tb_network;
 
     npu_top #(.N(N), .W(W), .ACCW(ACCW), .OW(OW), .BIASW(BIASW), .SCW(SCW),
               .AMEM(AMEM),
-              .BANKED(BANKED), .DBUF(DBUF), .BANKS(BANKS), .WRES(WRES), .SRAM(SRAM)) dut (
+              .BANKED(BANKED), .DBUF(DBUF), .BANKS(BANKS), .WRES(WRES), .SRAM(SRAM),
+              .PIPE(PIPE)) dut (
         .clk(clk), .rst_n(rst_n),
         .w_load(w_load), .w_din(w_din), .w_addr(w_addr),
         .a_load(a_load), .a_din(a_din), .a_addr(a_addr),

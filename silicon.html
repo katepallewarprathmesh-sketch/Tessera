@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Tessera · the silicon after phase 11</title>
+<title>Tessera · the silicon after phase 12</title>
 <meta name="description" content="Tessera's hardware after phases 7 to 11: a full-network RTL run, SRAM-compatible banked streaming buffers, ping-pong DMA, an analytical timing pass and a joint PPA table, with the limits of each number stated.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23070a0e'/%3E%3Cg fill='%23ffb454'%3E%3Crect x='7' y='7' width='7' height='7' rx='1.6'/%3E%3Crect x='18' y='7' width='7' height='7' rx='1.6' opacity='.5'/%3E%3Crect x='7' y='18' width='7' height='7' rx='1.6' opacity='.5'/%3E%3Crect x='18' y='18' width='7' height='7' rx='1.6'/%3E%3C/g%3E%3C/svg%3E">
 <style>
@@ -179,7 +179,7 @@
       </svg>
       <span>
         <span class="markName">Tessera</span><br>
-        <span class="markSub">the silicon, phase 11</span>
+        <span class="markSub">the silicon, phase 12</span>
       </span>
     </a>
     <nav class="nav">
@@ -190,15 +190,16 @@
   </div>
 
   <header class="hero">
-    <div class="kicker">phases 7 &rarr; 11 &middot; measured, then written down</div>
+    <div class="kicker">phases 7 &rarr; 12 &middot; measured, then written down</div>
     <h1>The whole network, <em>as a circuit</em>, with every number labelled by how it was obtained.</h1>
     <p class="lede">
       The demo page animates one convolution and shows a model running. This page is about the
       hardware underneath it: an 8 by 8 systolic mesh, two convolution layers and a dense layer,
       driven end to end from Verilog, with the activation store, the weight and activation
       streams, the DMA controller, the requantiser and the write-back all in RTL.
-      <b>3,406 cycles per image</b> in the SRAM-compatible configuration, measured on 400 held-out
-      images, bit exact against the integer reference at <b>98.75&nbsp;%</b>.
+      <b>3,406 cycles for a batch of eight digits</b> in the SRAM-compatible configuration — about
+      426 cycles each, 3.47 µs at the estimated clock — measured on 400 held-out images and bit exact
+      against the integer reference at <b>98.75&nbsp;%</b>.
     </p>
     <p class="lede">
       The frequencies and areas on this page are <b>estimates from an analytical timing pass and a
@@ -210,12 +211,13 @@
   </header>
 
   <section>
-    <h2 class="sec"><span>headline</span>Where the design stands after phase 11</h2>
+    <h2 class="sec"><span>headline</span>Where the design stands after phase 12</h2>
     <div class="grid g4">
       <div class="stat">
         <span class="v">3,406</span>
-        <div class="k">cycles per image</div>
-        <div class="n">SRAM-compatible ping-pong build. <span class="badge b-sim">rtl sim</span></div>
+        <div class="k">cycles per batch of 8 digits</div>
+        <div class="n">SRAM-compatible ping-pong build: 426 cycles a digit.
+          <span class="badge b-sim">rtl sim</span></div>
       </div>
       <div class="stat a">
         <span class="v">98.75<small> %</small></span>
@@ -242,7 +244,7 @@
       </div>
       <div class="stat">
         <span class="v">3,082</span>
-        <div class="k">cycles, ideal config</div>
+        <div class="k">cycles a batch, ideal config</div>
         <div class="n">The register file build. Faster, and not physically realisable.</div>
       </div>
       <div class="stat warn">
@@ -252,8 +254,8 @@
       </div>
       <div class="stat">
         <span class="v">3.47<small> µs</small></span>
-        <div class="k">per image at 122.8 MHz</div>
-        <div class="n">Purely arithmetic from the two rows above.</div>
+        <div class="k">per digit at 122.8 MHz</div>
+        <div class="n">426 cycles a digit. Purely arithmetic from the two rows above.</div>
       </div>
     </div>
   </section>
@@ -478,9 +480,11 @@
   <section>
     <h2 class="sec"><span>dashboard</span>The configurations, measured against each other</h2>
     <p class="sub">
-      Five configurations of the same network, each run end to end over 400 held-out images. The
-      cycle counts are RTL simulation. Area is a synthesis mapping of the same RTL. Frequency is the
-      timing estimate and applies to the slowest block, which is the mesh.
+      Five configurations of the same network, each run end to end over 400 held-out images. Every
+      cycle count here is for one <b>batch of eight digits</b> — the mesh is eight lanes wide and one
+      row of it carries one digit, so a run classifies eight at once and a digit costs an eighth of
+      the count. Area is a synthesis mapping of the same RTL, and frequency is the timing estimate,
+      which applies to the slowest block, the mesh.
     </p>
     <div class="tWrap">
       <table>
@@ -561,7 +565,9 @@
         </div>
         <p class="sub" style="margin:10px 0 0;font-size:12px">
           Against a 4.0 ns target the mesh and the buffer miss, which is why the whole design is
-          clocked at the buffer's 122.8 MHz and not at the mesh's 128.1. The binding path in the
+          clocked at the buffer's 122.8 MHz and not at the mesh's 128.1. Phase 12 has since
+          pipelined the mesh to an estimated <b>162.0 MHz</b>, and the design clock did not move:
+          the buffer is the binding block now. The binding path in the
           mesh is an eight-row accumulate chain, which is exactly what phase 12 attacks. Renaming the
           arbitration in the buffer took it from 84 to 122.8 MHz without adding a cycle.
         </p>
@@ -624,6 +630,7 @@
 
   <section>
     <h2 class="sec"><span>bookkeeping</span>Why the demo page says 2,482 and this page says 3,406</h2>
+
     <p class="sub">
       Both numbers are correct and they are not measuring the same thing. This is the sort of gap
       that gets quietly ignored, so it is reconciled here and in <code>CYCLE_REPORT.md</code>.
@@ -633,7 +640,7 @@
         <thead><tr><th>number</th><th>basis</th><th style="text-align:left">what it counts</th></tr></thead>
         <tbody>
           <tr><td class="mono">2,482</td><td><span class="badge b-model">analytical</span></td>
-            <td style="text-align:left">the page's compute model: mesh cycles for 54 tiles, with no requantisation and no hand-off</td></tr>
+            <td style="text-align:left">the page's compute model: mesh cycles for the 54 tiles of one eight-digit batch</td></tr>
           <tr><td class="mono">2,542</td><td><span class="badge b-sim">rtl sim</span></td>
             <td style="text-align:left">54 single-tile RTL runs, each <code>2N + klen − 2</code> plus a start pulse: tile cost, not a network</td></tr>
           <tr><td class="mono">3,082</td><td><span class="badge b-sim">rtl sim</span></td>
@@ -652,7 +659,7 @@
   </section>
 
   <section>
-    <h2 class="sec"><span>timeline</span>Phases 7 to 11, what each one actually changed</h2>
+    <h2 class="sec"><span>timeline</span>Phases 7 to 12, what each one actually changed</h2>
     <div class="time">
       <div class="ev">
         <div class="card">
@@ -708,6 +715,20 @@
             and it wins by moving the storage into macros whose area nobody here can measure.</p>
           <p class="m">Pareto: banked ping-pong, weights resident, SRAM buffers · 0.530 mm² · 288,432 images/s</p>
           <p><span class="badge b-syn">synthesis</span> <span class="badge b-sta">timing est</span> <span class="badge b-none">power unmeasured</span></p>
+        </div>
+      </div>
+      <div class="ev e">
+        <div class="card">
+          <h3><span class="ph">phase 12</span>A clock of its own for the multiplier, and the diagnosis it produced</h3>
+          <p>Every PE multiplied and accumulated inside one clock. Phase 12 puts a register between
+            the multiplier and the accumulator, so the accumulate path is one 32-bit add. Taps still
+            stream one per cycle, so the cost is one cycle of latency per tile, not per tap. The
+            first attempt corrupted 13 tiles out of 400 because the enable that gated the
+            accumulator also gated operand forwarding; a focused testbench with two meshes side by
+            side caught it, and the fix is two enables.</p>
+          <p class="m">mesh 128.1 &rarr; <b>162.0 MHz</b> (1.26&times;, predicted 1.8&times;) · 3,406 &rarr; 3,460 cycles · bit exact · +7.8 % area</p>
+          <p class="m"><span class="x">and no end to end gain: the buffer is the binding block at 122.8 MHz</span></p>
+          <p><span class="badge b-sim">rtl sim</span> <span class="badge b-sta">timing est</span> <span class="badge b-syn">synthesis</span></p>
         </div>
       </div>
     </div>
@@ -768,30 +789,30 @@
   </section>
 
   <section>
-    <h2 class="sec"><span>roadmap</span>Phases 12 to 15, and what would count as done</h2>
+    <h2 class="sec"><span>roadmap</span>Phases 12 to 15, and what counts as done</h2>
     <p class="sub">
-      Each phase below is written with the measurement that decides whether it worked. No phase is
-      complete because a model says it should be, and a phase that measures worse than predicted is a
-      phase that reports worse than predicted.
+      Each phase is written with the measurement that decides whether it worked. Phase 12 is now
+      answered, and its answer changed the order of the rest: the mesh is no longer the binding
+      block, so the frequency ceiling sits in the streaming buffers.
     </p>
     <div class="road">
-      <div class="roadCard">
-        <h3>Phase 12 · pipeline the mesh</h3>
-        <div class="goal">target: move the critical path off the accumulate chain</div>
+      <div class="roadCard" style="border-left-color:var(--acc)">
+        <h3>Phase 12 · pipeline the mesh <span class="badge b-sim" style="margin-left:6px">done</span></h3>
+        <div class="goal" style="color:var(--acc)">measured: 1.26x on the mesh, no end-to-end gain</div>
         <ul>
-          <li>registers inside the accumulation datapath, exact bit widths kept</li>
-          <li>valid signals and tile boundaries carried through the stages</li>
-          <li>write-back and sequencer realigned to the new latency</li>
+          <li>mesh 128.1 &rarr; <b>162.0 MHz</b> for +7.8 % area, one extra cycle a tile</li>
+          <li>3,406 &rarr; 3,460 cycles a batch, bit exact, accuracy unchanged</li>
+          <li>the design clock stayed at the buffer's 122.8 MHz, so it is 1.6 % slower overall</li>
         </ul>
-        <div class="judge">judged by: MHz before and after from the same pass · added latency in
-          cycles · area delta · bit exact over 400 images</div>
+        <div class="judge">left off by default: <code>PIPE = 0</code> everywhere. It pays the moment
+          the buffer is lifted above 162 MHz.</div>
       </div>
       <div class="roadCard">
         <h3>Phase 13 · wider DMA streams</h3>
         <div class="goal">target: two lines per cycle instead of one</div>
         <ul>
-          <li>lever B, which models 206 → 106 starvation cycles</li>
-          <li>the dense layer is where it pays: 131 → 67 modelled</li>
+          <li>lever B, which models 206 &rarr; 106 starvation cycles</li>
+          <li>the dense layer is where it pays: 131 &rarr; 67 modelled</li>
           <li>cost is DMA width and buffer port pressure</li>
         </ul>
         <div class="judge">judged by: measured starvation and network cycles against the 106
@@ -802,8 +823,8 @@
         <div class="goal">target: 8 read and 8 write ports become realisable banks</div>
         <ul>
           <li>keep the requantiser's write schedule exactly</li>
-          <li>no hazards: prove it with the integer reference, layer by layer</li>
-          <li>measure cycles and storage, do not trade correctness for area</li>
+          <li>no hazards: prove it against the integer reference, layer by layer</li>
+          <li>measure cycles and storage, never trade correctness for area</li>
         </ul>
         <div class="judge">judged by: every layer bit exact · cycles and bits reported · conflicts and
           out-of-bounds counted, not assumed</div>
@@ -814,7 +835,7 @@
         <ul>
           <li>a real SRAM macro or a memory compiler</li>
           <li>macro area, access times, power, realistic constraints</li>
-          <li>physical feasibility: can this be placed at all</li>
+          <li>and the buffer's own 122.8 MHz path, now the ceiling on everything</li>
         </ul>
         <div class="judge">judged by: every number sourced to a tool and a corner · anything still
           unknown stays labelled unknown</div>
@@ -830,12 +851,13 @@
         committed next to the code that writes them, and the test suite re-checks the headline claims.
       </p>
       <table style="min-width:0">
-        <thead><tr><th>what</th><th style="text-align:left">command</th><th>writes</th></tr></thead>
+        <thead><tr><th style="text-align:left">what</th><th style="text-align:left">command</th><th>writes</th></tr></thead>
         <tbody>
-          <tr><td>full network, 400 images</td><td style="text-align:left"><code class="mono">make p7</code> / <code class="mono">make p8</code></td><td class="mono">reports/phase7_rtl.json</td></tr>
+          <tr><td style="text-align:left">full network, 400 images</td><td style="text-align:left"><code class="mono">make p7</code> / <code class="mono">make p8</code></td><td class="mono">reports/phase7_rtl.json</td></tr>
           <tr><td>timing pass</td><td style="text-align:left"><code class="mono">make p9</code></td><td class="mono">reports/phase9_timing.json</td></tr>
           <tr><td>starvation</td><td style="text-align:left"><code class="mono">make p10</code></td><td class="mono">reports/phase10_starvation.json</td></tr>
           <tr><td>PPA table</td><td style="text-align:left"><code class="mono">make p11</code></td><td class="mono">reports/phase11_ppa.json</td></tr>
+          <tr><td style="text-align:left">pipelined mesh, 400 tiles and 400 images</td><td style="text-align:left"><code class="mono">make p12</code></td><td class="mono">reports/phase12_pipeline.json</td></tr>
           <tr><td>buffer equivalence</td><td style="text-align:left"><code class="mono">make memequiv</code></td><td class="mono">SRAM_EQUIV PASS</td></tr>
           <tr><td>every check at once</td><td style="text-align:left"><code class="mono">make tests</code> / <code class="mono">make repro</code></td><td class="mono">14 of 14 reproducibility checks</td></tr>
         </tbody>
@@ -846,7 +868,7 @@
   <footer>
     <a href="index.html">← the demo</a> &nbsp;·&nbsp; <a href="design.html">the chip deep dive →</a><br>
     Sources: PHASE7.md · PHASE8_SRAM.md · PHASE9_TIMING.md · PHASE10_STARVATION.md · PHASE11_PPA.md ·
-    HARDWARE.md · MEMORY_ARCHITECTURE.md · ROADMAP.md<br>
+    PHASE12_PIPELINE.md · HARDWARE.md · MEMORY_ARCHITECTURE.md · ROADMAP.md<br>
     Cycle counts and accuracy: Icarus Verilog on the RTL in this repository, 400 held-out images, bit
     exact against the integer reference. Area: Yosys mapping to sky130 cells. Frequency: this
     project's Liberty timing pass, ideal clock, zero wire delay — an upper bound, not signoff.

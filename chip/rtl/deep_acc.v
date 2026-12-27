@@ -18,7 +18,8 @@
 // -----------------------------------------------------------------------------
 module deep_acc #(
     parameter integer N    = 8,
-    parameter integer KMAX = 512
+    parameter integer KMAX = 512,
+    parameter integer PIPE = 0     // must match the mesh's PIPE: the tile is longer by this much
 ) (
     input  wire        clk,
     input  wire        rst_n,
@@ -45,7 +46,7 @@ module deep_acc #(
             // tile by its live rows and columns instead would retire it early and
             // read accumulators that are still moving. total_len is therefore one
             // more than the mesh latency so that done lands on out_valid.
-            total_len <= (N - 16'd1) + (klen - 16'd1) + (N - 16'd1) + 16'd2;
+            total_len <= (N - 16'd1) + (klen - 16'd1) + (N - 16'd1) + 16'd2 + PIPE[15:0];
             live_rows <= rows;
             live_cols <= cols;
             cyc       <= 16'd0;

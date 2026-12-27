@@ -20,7 +20,8 @@
 module systolic_array #(
     parameter integer N    = 8,
     parameter integer W    = 8,
-    parameter integer ACCW = 32
+    parameter integer ACCW = 32,
+    parameter integer PIPE = 0     // 1 = pipelined MAC: one extra cycle of latency
 ) (
     input  wire                  clk,
     input  wire                  rst_n,
@@ -39,6 +40,10 @@ module systolic_array #(
     // testbench which does not drive it still sees 3N-2.
     localparam integer LAT = 3*N - 2;
     wire [15:0] lat_now = (klen == 16'd0) ? LAT[15:0] : (2*N + klen - 16'd2);
+    // With the MAC pipelined the last product is registered in lat_now-1 and added in
+    // lat_now, so the frame is one cycle later: the window grows by one and so does the
+    // valid. PIPE = 0 reduces to the original expression exactly.
+    wire [15:0] lat_pip = lat_now + PIPE[15:0];
 
     // ---------------------------------------------------------------- timing
     reg [15:0] cyc;
@@ -50,9 +55,14 @@ module systolic_array #(
 
     wire en    = in_valid | (cyc != 16'd0) | start;   // array is live during a tile
     wire clear = (cyc == 16'd0);                      // frame boundary -> seed acc
-    wire acc_en = en & (cyc < lat_now);               // window guard: stop accumulating once the tile has left the mesh
+    // Two windows, and the difference between them is the whole point of PIPE. The mesh's
+    // wavefront runs on fwd_en, which must not change when the MAC is pipelined: an extra hop
+    // of forwarding walks the operands one PE further and corrupts every downstream tile.
+    // The accumulator gets exactly one more cycle to absorb the last registered product.
+    wire fwd_en = en & (cyc < lat_now);
+    wire acc_en = en & (cyc < lat_pip);
 
-    assign out_valid = (cyc == lat_now);
+    assign out_valid = (cyc == lat_pip);
 
     // ------------------------------------------------------- operand unpacking
     wire signed [W-1:0] a_el [0:N-1];
@@ -131,10 +141,11 @@ module systolic_array #(
                     assign b_v[IDX] = pe_b[IDX-N];
                 end
 
-                mac_pe #(.W(W), .ACCW(ACCW)) u_pe (
+                mac_pe #(.W(W), .ACCW(ACCW), .PIPE(PIPE)) u_pe (
                     .clk   (clk),
                     .rst_n (rst_n),
-                    .en    (acc_en),
+                    .en    (fwd_en),
+                    .acc_en(acc_en),
                     .clear (clear),
                     .a_in  (a_h[IDX]),
                     .b_in  (b_v[IDX]),

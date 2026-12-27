@@ -42,6 +42,7 @@ VERIFIED = {
     "24,576": "streaming buffer bits",
     "400": "held out images",
     "206": "starvation cycles",
+    "162.0": "the pipelined mesh's estimated clock",
 }
 
 # the honesty requirements: a page that drops one of these is making a claim it cannot support
@@ -52,6 +53,7 @@ HONESTY = {
     "not physically realisable": "the register file build must not be sold as buildable",
     "not SRAM realisable": "the activation store must not be sold as SRAM",
     "not measured": "power must stay unmeasured rather than guessed",
+    "no end to end gain": "phase 12 must not be sold as an end to end speedup",
 }
 
 FAILS: list[str] = []

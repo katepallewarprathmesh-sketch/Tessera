@@ -52,6 +52,12 @@ module npu_top #(
     parameter integer DBUF   = 1,
     parameter integer BANKS  = 16,
     parameter integer WRES   = 0,
+    // ---- arithmetic pipeline ------------------------------------------------
+    // PIPE = 1 gives every processing element a registered product, so the
+    // multiplier and the accumulator each own a clock instead of sharing one.
+    // Throughput is unchanged (taps still stream one per cycle); the cost is one
+    // extra cycle per tile, and the win is whatever the timing pass measures.
+    parameter integer PIPE   = 0,
     // SRAM=1 builds the two streaming buffers out of sram_1r1w macro instances
     // instead of behavioural arrays. The cycle behaviour is identical -- the
     // equivalence bench pins that down -- so nothing else in this file changes: the
@@ -179,7 +185,7 @@ module npu_top #(
     // The mesh retires at 2N + klen - 2 whatever the live tile shape is, so the
     // timer must count to the same place or the tile is cut short. This was the
     // second defect found in the old top.
-    deep_acc #(.N(N)) u_timer (
+    deep_acc #(.N(N), .PIPE(PIPE)) u_timer (
         .clk(clk), .rst_n(rst_n), .start(run_start),
         .rows(rows), .cols(cols), .klen(klen),
         .cyc(cyc_i), .busy(mesh_busy), .done(mesh_done), .total_len(tile_cycles)
@@ -409,7 +415,7 @@ module npu_top #(
     wire [N*W-1:0] a_col_m = in_valid ? a_col : {N*W{1'b0}};
     wire [N*W-1:0] b_row_m = in_valid ? b_row : {N*W{1'b0}};
 
-    systolic_array #(.N(N), .W(W), .ACCW(ACCW)) u_mesh (
+    systolic_array #(.N(N), .W(W), .ACCW(ACCW), .PIPE(PIPE)) u_mesh (
         .clk(clk), .rst_n(rst_n), .start(run_start), .in_valid(in_valid), .klen(klen),
         .a_col(a_col_m), .b_row(b_row_m), .c_flat(c_flat), .out_valid(mesh_valid)
     );

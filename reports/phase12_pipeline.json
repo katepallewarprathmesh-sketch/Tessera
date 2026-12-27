@@ -1,0 +1,155 @@
+{
+ "phase": 12,
+ "question": "does giving the multiplier its own clock raise the mesh's clock without changing a single bit of the answer?",
+ "prediction": "about 1.8x, which is a prediction and not a result",
+ "equivalence": {
+  "ok": true,
+  "verdict": "MESH_PIPE PASS 400 tiles, all 64 accumulators identical, one extra cycle of latency"
+ },
+ "network": {
+  "pipe0": {
+   "ok": true,
+   "images": 400,
+   "batches": 50,
+   "cycles_mean": 3406.0,
+   "cycles_total": 170300,
+   "layer_cycles": [
+    1306.0,
+    1659.0,
+    441.0
+   ],
+   "bit_exact": true,
+   "exact_batches": {
+    "conv1": 50,
+    "conv2": 50,
+    "logits": 50
+   },
+   "accuracy": 98.75,
+   "incorrect": 5,
+   "wall_s": 146.8
+  },
+  "pipe1": {
+   "ok": true,
+   "images": 400,
+   "batches": 50,
+   "cycles_mean": 3460.0,
+   "cycles_total": 173000,
+   "layer_cycles": [
+    1342.0,
+    1675.0,
+    443.0
+   ],
+   "bit_exact": true,
+   "exact_batches": {
+    "conv1": 50,
+    "conv2": 50,
+    "logits": 50
+   },
+   "accuracy": 98.75,
+   "incorrect": 5,
+   "wall_s": 154.1
+  }
+ },
+ "timing": {
+  "head": {
+   "cells": 40687,
+   "area_um2": 341501.3,
+   "fmax_mhz": 128.1,
+   "worst_setup_slack_ns": -3.804,
+   "max_arrival_ns": 7.6857,
+   "flops_checked": 3408,
+   "critical_path": [
+    "1691(nand4_1).B->rise",
+    "1696(a21oi_1).A1->fall",
+    "1699(o311ai_0).A3->rise",
+    "1853(a21oi_1).A2->fall",
+    "1854(a311oi_1).B1->rise",
+    "1855(o22a_1).B2->rise END"
+   ],
+   "note": "the mesh RTL as committed before phase 12"
+  },
+  "pipe0": {
+   "cells": 41132,
+   "area_um2": 340998.3,
+   "fmax_mhz": 118.4,
+   "worst_setup_slack_ns": -4.4467,
+   "max_arrival_ns": 8.3457,
+   "flops_checked": 3408,
+   "critical_path": [
+    "2583(a21o_1).A1->rise",
+    "2584(a21boi_0).B1_N->rise",
+    "2586(a211oi_1).A2->fall",
+    "2736(or3_1).C->fall",
+    "2738(a41o_1).A4->fall",
+    "2739(o21ai_0).A2->rise END"
+   ],
+   "endpoint": "$flatten\\g_row[0].g_col[0].u_pe.$auto$ff.cc:338:slice$4460"
+  },
+  "pipe1": {
+   "cells": 47422,
+   "area_um2": 368150.6,
+   "fmax_mhz": 162.0,
+   "worst_setup_slack_ns": -2.1739,
+   "max_arrival_ns": 6.0624,
+   "flops_checked": 4433,
+   "critical_path": [
+    "247(xor2_1).A->fall",
+    "2093(o21ai_0).A2->rise",
+    "2094(o211a_1).B1->rise",
+    "2096(nand3_1).C->fall",
+    "2343(nor2_1).B->rise",
+    "23676(a221o_1).B1->rise END"
+   ],
+   "endpoint": "$flatten\\g_row[0].g_col[1].u_pe.$auto$ff.cc:338:slice$4830"
+  }
+ },
+ "assumptions": {
+  "clock": "ideal: no insertion delay, no skew, no jitter",
+  "wires": "zero delay, no parasitics: optimistic",
+  "corner": "the one typical corner the library is named for",
+  "tool": "hardware/sta.py, this project's Liberty pass: not OpenSTA, not signoff"
+ },
+ "cost": {
+  "cycles_before": 3406.0,
+  "cycles_after": 3460.0,
+  "extra_cycles_a_batch": 54.0,
+  "extra_cycles_a_digit": 6.75,
+  "extra_latency_per_tile": 1.0,
+  "accuracy_before": 98.75,
+  "accuracy_after": 98.75,
+  "bit_exact_after": true
+ },
+ "mapper_sensitivity": {
+  "shipped_mhz": 128.1,
+  "same_source_pipe0_mhz": 118.4,
+  "note": "the PIPE = 0 branch holds the shipped expression verbatim, yet Yosys plus abc map it a few percent differently once it sits inside a generate: the mapper is a heuristic over netlist shape. The comparison that means anything is the committed text against the new build, and the spread is reported rather than picked from."
+ },
+ "gain": {
+  "fmax_before_mhz": 128.1,
+  "fmax_after_mhz": 162.0,
+  "ratio": 1.265,
+  "ratio_vs_same_source": 1.368,
+  "area_before_um2": 341501.3,
+  "area_after_um2": 368150.6,
+  "area_ratio": 1.078,
+  "cells_before": 40687,
+  "cells_after": 47422,
+  "us_per_digit_before": 3.324,
+  "us_per_digit_after": 2.67,
+  "digits_per_s_before": 300881.0,
+  "digits_per_s_after": 374566.0
+ },
+ "system": {
+  "buffer_mhz": 122.8,
+  "mesh_before_mhz": 128.1,
+  "mesh_after_mhz": 162.0,
+  "clock_before_mhz": 122.8,
+  "clock_after_mhz": 122.8,
+  "binding_block_before": "bank_buf_sram",
+  "binding_block_after": "bank_buf_sram",
+  "note": "the design is clocked by its slowest block, and phase 12 did not touch that block",
+  "us_per_digit_before": 3.467,
+  "us_per_digit_after": 3.522,
+  "verdict": "no end to end gain: the mesh stopped being the binding block, so the extra 1.6 % of cycles is paid and the frequency ceiling does not move"
+ }
+}

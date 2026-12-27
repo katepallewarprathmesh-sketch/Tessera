@@ -7,7 +7,7 @@ CHIP ?= chip
 PY   ?= python3
 
 .PHONY: help sim net netbanked netsram membuf memequiv mem synth p7 p7-cal p7-synth \
-        p7-policy p71 p8 p9 p10 p11 repro space site sitebrowser tests all clean
+        p7-policy p71 p8 p9 p10 p11 p12 repro space site sitebrowser tests all clean
 
 help:
 	@echo "make sim         mesh self check, 12 tile configurations"
@@ -30,6 +30,7 @@ help:
 	@echo "make repro       p71 + p10 + p11, the quick evidence run"
 	@echo "make site        check the three public pages before a deploy"
 	@echo "make sitebrowser the same, driven through a headless browser"
+	@echo "make p12         pipeline the mesh, measure it, keep it off by default"
 	@echo "make space       what the workspace costs against its budget"
 	@echo "make tests       the whole test suite"
 	@echo ""
@@ -89,6 +90,17 @@ p11:
 	$(PY) hardware/phase11_ppa.py
 
 repro: p71 p10 p11
+
+# phase 12: the pipelined mesh. Equivalence, 400 images twice, synthesis, timing.
+p12:
+	$(PY) hardware/phase12_pipeline.py --images 400
+
+# phase 12's focused mesh testbench, on its own
+meshp:
+	mkdir -p build/phase12
+	iverilog -g2012 -o build/phase12/mesh_pipe.vvp chip/tb/tb_mesh_pipe.v \
+	  chip/rtl/mac_pe.v chip/rtl/systolic_array.v
+	vvp build/phase12/mesh_pipe.vvp
 
 # the public pages: links, numbers, honesty labels, and the deploy that ships them
 site:

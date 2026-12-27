@@ -11,7 +11,7 @@ clock frequency as if they were the same kind of fact.
 |---|---|---|
 | `index.html` | the demo: drawing pad, live inference, the evaluation lab, the optimisation story | **built** from `chip/model/npu-1.template.html` + `chip/model/npu_model.js` |
 | `design.html` | the chip deep dive: one tile, one wavefront, the analysis behind the mesh | hand written |
-| `silicon.html` | the hardware after phase 11: architecture, results dashboard, timeline, limits, roadmap | hand written |
+| `silicon.html` | the hardware after phase 12: architecture, results dashboard, timeline, limits, roadmap | hand written |
 
 `index.html` is a build product. Never edit it directly — edit the template and rebuild:
 
@@ -32,17 +32,19 @@ Every number on the page carries one of six labels: **rtl sim**, **integer ref**
 
 | Number | Claim | Label |
 |---|---|---|
-| 3,082 cycles | the whole network on the register file memory | rtl sim |
-| 3,406 cycles | the same network on SRAM-compatible ping-pong buffers | rtl sim |
+| 3,082 cycles | one eight-digit batch through the whole network, register file memory | rtl sim |
+| 3,406 cycles | the same batch on SRAM-compatible ping-pong buffers, 426 cycles a digit | rtl sim |
 | 98.75 % | accuracy over 400 held-out images, bit exact, 5 wrong | rtl sim |
 | 122.8 MHz | estimated clock, upper bound, **not signoff** | timing est |
 | 0.530 mm² | mapped logic area, no placement, no routing | synthesis |
 | 24,576 bits | streaming buffer storage, 16 banks | synthesis |
 | 206 cycles | DMA starvation, two tiles out of 54 | rtl sim |
+| 162.0 MHz | the mesh with the MAC pipelined, which did **not** move the design clock | timing est |
 
 It also has to keep saying the things that cap those claims: the register file build is *not
 physically realisable*, `act_mem` is *not SRAM realisable* at eight read and eight write ports,
-the frequency assumes an *ideal clock* and *zero wire delay*, and power is *not measured*.
+the frequency assumes an *ideal clock* and *zero wire delay*, power is *not measured*, and phase 12
+is described as producing *no end to end gain* because the buffer is the binding block.
 
 The page reconciles the four cycle counts the project has quoted — 2,482 (the demo's analytical
 model), 2,542 (RTL per tile), 3,082 (RTL network, register file) and 3,406 (RTL network, SRAM

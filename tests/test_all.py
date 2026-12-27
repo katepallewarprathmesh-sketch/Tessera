@@ -399,6 +399,40 @@ def main() -> int:
               "sram" in ppa["pareto"][0], ppa["pareto"][0])
         check("power is not claimed", ppa["power"] == "not measured", ppa["power"])
 
+    print("\n--- phase 12: the pipelined mesh changes no arithmetic ---")
+    p12_path = os.path.join(root_dir, "reports/phase12_pipeline.json")
+    if os.path.exists(p12_path):
+        p12 = json.load(open(p12_path))
+        eq = p12.get("equivalence", {})
+        check("two meshes, one pipelined, agree on every accumulator",
+              "MESH_PIPE PASS" in str(eq.get("verdict", "")), str(eq.get("verdict", ""))[:52])
+        n012 = p12.get("network", {})
+        if n012.get("pipe0", {}).get("ok") and n012.get("pipe1", {}).get("ok"):
+            b0, b1 = n012["pipe0"], n012["pipe1"]
+            check("the baseline is still 3,406 cycles", b0["cycles_mean"] == 3406.0,
+                  f"{b0['cycles_mean']:,.0f}")
+            check("the pipelined build is bit exact too", bool(b1["bit_exact"]),
+                  f"{b1['accuracy']} % on {b1['images']} images")
+            check("pipelining costs exactly one cycle a tile",
+                  b1["cycles_mean"] - b0["cycles_mean"] == 54.0,
+                  f"+{b1['cycles_mean'] - b0['cycles_mean']:,.0f} cycles for 54 tiles")
+            check("the accuracy did not move", b0["accuracy"] == b1["accuracy"],
+                  f"{b1['accuracy']} %")
+        g = p12.get("gain", {})
+        if g:
+            check("the measured frequency gain is reported, not the predicted one",
+                  g["ratio"] < 1.8 and g["ratio"] > 1.0,
+                  f"{g['ratio']:.2f}x, predicted 1.8x")
+        sy = p12.get("system", {})
+        if sy:
+            check("the design clock is still the slowest block",
+                  sy["clock_after_mhz"] == min(sy["buffer_mhz"], sy["mesh_after_mhz"]),
+                  f"{sy['clock_after_mhz']} MHz, {sy['binding_block_after']}")
+            check("no end to end gain is claimed", "no end to end gain" in sy.get("verdict", ""),
+                  sy.get("verdict", "")[:52])
+    else:
+        check("the phase 12 report exists", False, p12_path)
+
     print("\n--- the three public pages are consistent and deployable ---")
     site = os.path.join(root_dir, "tools/check_site.py")
     if os.path.exists(site):
