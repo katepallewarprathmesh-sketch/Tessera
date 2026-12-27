@@ -75,7 +75,17 @@ with sync_playwright() as pw:
     check("strip finishes on its own and reports a score", "CORRECT" in v.upper(), v)
     first = v
     check("first strip is fully correct", first.strip().upper().startswith("8/8"), first)
-    check("evaluate button is enabled after load", not p.is_disabled("#evRun"))
+    # the page scores the held out set by itself, so the evaluation card is never
+    # an empty box on first load. The button starts disabled while that runs.
+    p.wait_for_function("document.querySelector('#evRun').textContent.indexOf('again') >= 0",
+                        timeout=120000)
+    auto = p.evaluate("({done: __NPU.EV.done, acc: __NPU.EV.acc, "
+                      "n: __NPU.EVAL_N, running: __NPU.EV.running})")
+    check("evaluation runs on its own after load",
+          auto["done"] and not auto["running"], f'done={auto["done"]} running={auto["running"]}')
+    check("self run scored every held out digit",
+          auto["acc"] >= 0.60 * auto["n"], f'{auto["acc"]} of {auto["n"]} correct')
+    check("evaluate button is enabled after the self run", not p.is_disabled("#evRun"))
 
     print("\n--- strip tally line ---")
     hint = p.inner_text("#stripHint")
