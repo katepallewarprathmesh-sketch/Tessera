@@ -95,3 +95,27 @@ visible.
   from the measured fill times, and writes the report
 - a test that the starvation is still exactly 206 and still confined to tiles 36 and 52, so
   a future schedule change that spreads it out gets noticed
+
+---
+
+## Phase 13 scoping: what lever B actually costs
+
+Lever B is "two lines per cycle instead of one" per stream, modelled at 206 → 106 cycles.
+Reading the fetch path before writing any of it, the second line is not free and it is not
+local to the DMA:
+
+| Where a line comes from | Width today | What two lines a cycle needs |
+|---|---|---|
+| activation fill (`dma_a_data`) | `act_mem`'s wide DMA port: `LANES = 8` words = **64 bits = one line** | a 16 word wide read, i.e. **doubling the activation store's read width**. That store is already the block that cannot be built as SRAM: 8 read and 8 write ports on 2 KB of flip-flops. |
+| weight fill (`dma_w_data`) | the weight store's wide read side, `N*W` = **64 bits = one line** | a second 64 bit read. The weight store is a register file, so this one is cheap. |
+| buffer fill | `bank_buf_sram` has one fill port (`f_we`, `f_line`, `f_data`) | a second write port, and it must land in a different bank than the first: consecutive lines do, and that has to be proved by the equivalence testbench rather than assumed. |
+| the DMA itself | one line a cycle per stream, per tile counters | a fill engine that issues two lines a cycle and still reports fill, overlap, prime and deferral honestly |
+
+So lever B splits into a cheap half and an expensive half. The weight stream can widen on its
+own. The activation stream cannot, because its width is set by `act_mem`, and `act_mem` is
+phase 14's block. **Phase 13 therefore runs after phase 14, or it runs half of lever B and
+reports the half.** Either way the 106 cycle figure is a model that assumed both streams
+widened, and the measured number will be compared against it rather than announced as it.
+
+This is why the order in `ROADMAP.md` changed: phase 14 was planned after phase 13 because it
+looked like the bigger job. It is now first, because phase 13 is standing on it.

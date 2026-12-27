@@ -12,8 +12,8 @@ What each phase asked for, what exists, and — as importantly — what does not
 | 11 | joint PPA aware optimisation | high | **done** | `PHASE11_PPA.md`, `reports/phase11_ppa.json` |
 | — | website sync for phases 7 to 11 | immediate | **done, and verified in production** | `SITE.md`, `silicon.html`, `tools/check_site.py` |
 | 12 | pipeline the systolic mesh | very high | **done: 1.26x on the mesh, no end to end gain because the buffer is the binding block; left off by default** | `PHASE12_PIPELINE.md`, `reports/phase12_pipeline.json` |
-| 13 | DMA starvation, lever B (two lines per cycle) | high | **planned** | `PHASE10_STARVATION.md` prices it |
-| 14 | SRAM compatible activation store | high | **planned** | `PHASE8_SRAM.md` says why it is not done |
+| 13 | DMA starvation, lever B (two lines per cycle) | high | **scoped: the weight stream can widen now, the activation stream is blocked on `act_mem`'s read width, so 14 comes first** | `PHASE10_STARVATION.md`, phase 13 scoping |
+| 14 | SRAM compatible activation store | high | **next: it is now the precondition for 13, not just a port count problem** | `PHASE8_SRAM.md` says why it is not done |
 | 15 | physical PPA validation | very high | **planned** | `PHASE11_PPA.md` says what is missing |
 
 ## Phase 7.1 — reproducibility and commits
