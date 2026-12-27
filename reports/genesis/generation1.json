@@ -1,0 +1,310 @@
+{
+ "baseline": "gen0_mesh8x8",
+ "candidates": [
+  {
+   "arch": {
+    "acc": {
+     "readout": "direct",
+     "style": "per_pe",
+     "width": 32
+    },
+    "cols": 8,
+    "dataflow": "output_stationary",
+    "pe": {
+     "acc_width": 32,
+     "style": "fwd",
+     "width": 8
+    },
+    "rows": 8,
+    "schedule": "wavefront",
+    "skew": {
+     "style": "shift"
+    }
+   },
+   "candidate": "gen0_mesh8x8",
+   "digest": "d85a6738d250",
+   "gen": 0,
+   "mutation": "the hand written 8x8 output stationary mesh, transcribed",
+   "objective": {
+    "area_um2": 326909.7824,
+    "cells": 42192.0,
+    "latency_cycles": 22.0
+   },
+   "pareto": true,
+   "synth": {
+    "area_um2": 326909.7824,
+    "array_rows": 8,
+    "cells": 42192,
+    "corner": "tt_025C_1v80",
+    "flops": 3408,
+    "library": "sky130_fd_sc_hd__tt_025C_1v80_nolp.lib",
+    "period_ps": 5000,
+    "simulated_at": "N=4, by chip/tb/tb_systolic_array.v",
+    "status": "ok",
+    "tier": "synth",
+    "top": "systolic_array"
+   },
+   "verify": {
+    "accumulators_checked": 3200,
+    "bench": "chip/tb/tb_systolic_array.v, unmodified",
+    "bench_declared_latency": 10,
+    "latency_at_bench_n": 18,
+    "latency_at_spec_n": 22,
+    "latency_rule": "2N + klen - 2",
+    "macs_exercised": 12800,
+    "mismatches": 0,
+    "status": "pass",
+    "tier": "rtl_sim",
+    "tiles": 200
+   }
+  },
+  {
+   "arch": {
+    "acc": {
+     "readout": "direct",
+     "style": "per_pe",
+     "width": 32
+    },
+    "cols": 8,
+    "dataflow": "output_stationary",
+    "pe": {
+     "acc_width": 32,
+     "style": "bcast_b",
+     "width": 8
+    },
+    "rows": 8,
+    "schedule": "wavefront",
+    "skew": {
+     "style": "shift"
+    }
+   },
+   "candidate": "g1_bcastb_gen0_mesh8x8",
+   "digest": "59e909295f3b",
+   "gen": 1,
+   "mutation": "B operand moved out of the element and into per-row delay registers: one register fewer per PE, one chain per array",
+   "objective": {
+    "area_um2": 326140.2944,
+    "cells": 42426.0,
+    "latency_cycles": 22.0
+   },
+   "pareto": false,
+   "synth": {
+    "area_um2": 326140.2944,
+    "array_rows": 8,
+    "cells": 42426,
+    "corner": "tt_025C_1v80",
+    "flops": 3408,
+    "library": "sky130_fd_sc_hd__tt_025C_1v80_nolp.lib",
+    "period_ps": 5000,
+    "simulated_at": "N=4, by chip/tb/tb_systolic_array.v",
+    "status": "ok",
+    "tier": "synth",
+    "top": "systolic_array"
+   },
+   "verify": {
+    "accumulators_checked": 3200,
+    "bench": "chip/tb/tb_systolic_array.v, unmodified",
+    "bench_declared_latency": 10,
+    "latency_at_bench_n": 18,
+    "latency_at_spec_n": 22,
+    "latency_rule": "2N + klen - 2",
+    "macs_exercised": 12800,
+    "mismatches": 0,
+    "status": "pass",
+    "tier": "rtl_sim",
+    "tiles": 200
+   }
+  },
+  {
+   "arch": {
+    "acc": {
+     "readout": "registered",
+     "style": "per_pe",
+     "width": 32
+    },
+    "cols": 8,
+    "dataflow": "output_stationary",
+    "pe": {
+     "acc_width": 32,
+     "style": "fwd",
+     "width": 8
+    },
+    "rows": 8,
+    "schedule": "wavefront",
+    "skew": {
+     "style": "shift"
+    }
+   },
+   "candidate": "g1_outreg_gen0_mesh8x8",
+   "digest": "8f7ac7f376b4",
+   "gen": 1,
+   "mutation": "an output register between the accumulators and the pin, with out_valid one cycle later: one pipeline stage bought for one cycle of latency",
+   "objective": {
+    "area_um2": 377786.0768,
+    "cells": 44478.0,
+    "latency_cycles": 23.0
+   },
+   "pareto": false,
+   "synth": {
+    "area_um2": 377786.0768,
+    "array_rows": 8,
+    "cells": 44478,
+    "corner": "tt_025C_1v80",
+    "flops": 5457,
+    "library": "sky130_fd_sc_hd__tt_025C_1v80_nolp.lib",
+    "period_ps": 5000,
+    "simulated_at": "N=4, by chip/tb/tb_systolic_array.v",
+    "status": "ok",
+    "tier": "synth",
+    "top": "systolic_array"
+   },
+   "verify": {
+    "accumulators_checked": 3200,
+    "bench": "chip/tb/tb_systolic_array.v, unmodified",
+    "bench_declared_latency": 10,
+    "latency_at_bench_n": 19,
+    "latency_at_spec_n": 23,
+    "latency_rule": "2N + klen - 2 + 1 readout",
+    "macs_exercised": 12800,
+    "mismatches": 0,
+    "status": "pass",
+    "tier": "rtl_sim",
+    "tiles": 200
+   }
+  },
+  {
+   "arch": {
+    "acc": {
+     "readout": "registered",
+     "style": "per_pe",
+     "width": 32
+    },
+    "cols": 8,
+    "dataflow": "output_stationary",
+    "pe": {
+     "acc_width": 32,
+     "style": "bcast_b",
+     "width": 8
+    },
+    "rows": 8,
+    "schedule": "wavefront",
+    "skew": {
+     "style": "shift"
+    }
+   },
+   "candidate": "g1_bcastb_outreg_gen0_mesh8x8",
+   "digest": "3a1223239053",
+   "gen": 3,
+   "mutation": "crossover of the output register and the B broadcast",
+   "objective": {
+    "area_um2": 378823.3216,
+    "cells": 44461.0,
+    "latency_cycles": 23.0
+   },
+   "pareto": false,
+   "synth": {
+    "area_um2": 378823.3216,
+    "array_rows": 8,
+    "cells": 44461,
+    "corner": "tt_025C_1v80",
+    "flops": 5457,
+    "library": "sky130_fd_sc_hd__tt_025C_1v80_nolp.lib",
+    "period_ps": 5000,
+    "simulated_at": "N=4, by chip/tb/tb_systolic_array.v",
+    "status": "ok",
+    "tier": "synth",
+    "top": "systolic_array"
+   },
+   "verify": {
+    "accumulators_checked": 3200,
+    "bench": "chip/tb/tb_systolic_array.v, unmodified",
+    "bench_declared_latency": 10,
+    "latency_at_bench_n": 19,
+    "latency_at_spec_n": 23,
+    "latency_rule": "2N + klen - 2 + 1 readout",
+    "macs_exercised": 12800,
+    "mismatches": 0,
+    "status": "pass",
+    "tier": "rtl_sim",
+    "tiles": 200
+   }
+  },
+  {
+   "arch": {
+    "acc": {
+     "readout": "direct",
+     "style": "per_pe",
+     "width": 32
+    },
+    "cols": 8,
+    "dataflow": "output_stationary",
+    "pe": {
+     "acc_width": 32,
+     "style": "fwd",
+     "width": 8
+    },
+    "rows": 8,
+    "schedule": "wavefront",
+    "skew": {
+     "style": "fifo"
+    }
+   },
+   "candidate": "g1_fifo_gen0_mesh8x8",
+   "digest": "fef483e58ef2",
+   "gen": 1,
+   "mutation": "skew delay lines rebuilt as per-lane circular buffers; same delays, different structure",
+   "objective": null,
+   "pareto": false,
+   "synth": {
+    "status": "not_run",
+    "why": "a design that does not pass the bench is not synthesised for a result: correctness gates the expensive stage"
+   },
+   "verify": {
+    "accumulators_checked": 3200,
+    "bench": "chip/tb/tb_systolic_array.v, unmodified",
+    "bench_declared_latency": 10,
+    "latency_at_bench_n": 18,
+    "latency_at_spec_n": 22,
+    "latency_rule": "2N + klen - 2",
+    "macs_exercised": 12800,
+    "mismatches": 2730,
+    "status": "fail",
+    "tier": "rtl_sim",
+    "tiles": 200
+   }
+  }
+ ],
+ "caveat": "latency is simulated on a 4 by 4 array (the Generation 0 bench); cells and area are measured on the size the candidate claims, 8 by 8",
+ "control_hand_written": {
+  "area_um2": 326770.8992,
+  "cells": 42320,
+  "flops": 3408,
+  "library": "sky130_fd_sc_hd__tt_025C_1v80_nolp.lib",
+  "period_ps": 5000,
+  "source": "chip/rtl/systolic_array.v and chip/rtl/mac_pe.v, unmodified",
+  "status": "ok",
+  "tier": "synth",
+  "top": "systolic_array"
+ },
+ "generation": 1,
+ "library": "/home/user/.cache/pnr/lib/sky130_fd_sc_hd__tt_025C_1v80_nolp.lib",
+ "mutations_deferred": {
+  "cluster_acc": "hierarchical accumulation across a sub-array: changes the accumulate tree, needs a partial-sum port and a new interface",
+  "hetero_pe": "elements of different width in one array: needs a typed per-cell map and a mixed-precision reference",
+  "mult_share2": "one multiplier serves two columns on alternate cycles: halves multipliers, doubles the tap stream -- schedule change, needs the generated bench and a cycle count to defend",
+  "pipe_pe": "registers the product: changes latency, so it needs the generated bench with a declared latency contract, not the fixed 3N-2 one",
+  "skew_to_fifo": "circular-buffer delay lines: emitted, and it fails the Generation 0 bench with 2,730 mismatches. A real defect in the emitter, recorded in reports/genesis/candidates/ and not shipped; the structures it would add are not worth a generator bug that hides in a search."
+ },
+ "mutations_offered": [
+  "bcast_b",
+  "out_register"
+ ],
+ "pareto_front": [
+  "gen0_mesh8x8"
+ ],
+ "period_ps": 5000,
+ "toolchain": {
+  "simulator": true,
+  "synthesis": true
+ }
+}

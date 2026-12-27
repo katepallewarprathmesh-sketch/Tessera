@@ -1,0 +1,124 @@
+"""Typed structural mutations.
+
+A mutation here is a named rewrite of one field of the architecture with a stated
+precondition and a stated cost, not a random edit to a string. Three rules:
+
+  * it must be expressible in the schema, or it raises Illegal and says why;
+  * it must keep the port contract, so the same bench decides it;
+  * it must say what it changed in hardware terms, because a mutation nobody can
+    describe is not a result even when it wins.
+
+Generation 1 offers only behaviour-preserving structural rewrites. That is a
+deliberate floor, not the ceiling: a rewrite that changes behaviour cannot be
+checked by the equivalence bench alone, so it needs the integer reference and its
+own latency contract first, and internal/GENESIS_PLAN.md says when that lands.
+"""
+
+from __future__ import annotations
+
+from typing import Callable, Dict, List, Tuple
+
+from genesis.schema import ArchSpec, Illegal
+
+
+def skew_to_fifo(parent: ArchSpec) -> ArchSpec:
+    """Delay lines: register chain -> circular buffer, the shape a compiler emits."""
+    if parent.fabric.skew.style == "fifo":
+        raise Illegal("skew is already a fifo")
+    n = parent.fabric.rows
+    if n & (n - 1):
+        raise Illegal(f"fifo skew needs a power of two width, N = {n}")
+    return parent.replace("g1_fifo_" + parent.name, 
+                          "skew delay lines rebuilt as per-lane circular buffers; "
+                          "same delays, different structure",
+                          skew={"style": "fifo"})
+
+
+def bcast_b(parent: ArchSpec) -> ArchSpec:
+    """Weight path: forwards inside every PE -> per-row delay registers in the array."""
+    if parent.fabric.pe.style == "bcast_b":
+        raise Illegal("B is already broadcast")
+    return parent.replace("g1_bcastb_" + parent.name,
+                          "B operand moved out of the element and into per-row delay "
+                          "registers: one register fewer per PE, one chain per array",
+                          pe={"style": "bcast_b"})
+
+
+def out_register(parent: ArchSpec) -> ArchSpec:
+    """Readout: accumulator drives the pin -> one output register, out_valid one cycle later."""
+    if parent.fabric.acc.readout == "registered":
+        raise Illegal("the readout is already registered")
+    return parent.replace("g1_outreg_" + parent.name,
+                          "an output register between the accumulators and the pin, with "
+                          "out_valid one cycle later: one pipeline stage bought for one "
+                          "cycle of latency",
+                          acc={"readout": "registered"})
+
+
+def skew_to_shift(parent: ArchSpec) -> ArchSpec:
+    if parent.fabric.skew.style == "shift":
+        raise Illegal("skew is already a shift chain")
+    return parent.replace("g1_shift_" + parent.name,
+                          "delay lines rebuilt as register chains",
+                          skew={"style": "shift"})
+
+
+def crossover(a: ArchSpec, b: ArchSpec, name: str) -> ArchSpec:
+    """Combine two parents field by field.
+
+    The fields are independent by construction in this schema, so a crossover is a
+    legal architecture by construction too; what it is not is guaranteed to be new,
+    which is why the caller compares digests before admitting it.
+    """
+    fa, fb = a.fabric, b.fabric
+    child = ArchSpec.from_dict(dict(
+        name=name, generation=max(a.generation, b.generation) + 1,
+        parents=(a.name, b.name),
+        mutation=f"crossover of {a.name} and {b.name}: pe {fb.pe.style} from the second, "
+                 f"skew {fb.skew.style} from the second",
+        fabric=dict(rows=fa.rows, cols=fa.cols, dataflow=fa.dataflow,
+                    pe={"width": fb.pe.width, "acc_width": fb.pe.acc_width,
+                        "style": fb.pe.style},
+                    skew={"style": fb.skew.style},
+                    acc={"style": fb.acc.style, "width": fb.acc.width},
+                    schedule=fa.schedule),
+    ))
+    return child
+
+
+# name -> (operator, what it costs in hardware terms)
+MUTATIONS: Dict[str, Tuple[Callable[..., ArchSpec], str]] = {
+    "bcast_b": (bcast_b, "the B hop moves from the element into the array: fewer PE "
+                         "registers, more array wiring"),
+    "out_register": (out_register, "one output register after the accumulators: one "
+                                   "pipeline stage, one more cycle of latency"),
+}
+
+# Not offered yet, and the reason is part of the record
+DEFERRED: Dict[str, str] = {
+    "skew_to_fifo": "circular-buffer delay lines: emitted, and it fails the Generation 0 "
+                    "bench with 2,730 mismatches. A real defect in the emitter, recorded "
+                    "in reports/genesis/candidates/ and not shipped; the structures it "
+                    "would add are not worth a generator bug that hides in a search.",
+    "pipe_pe": "registers the product: changes latency, so it needs the generated bench "
+               "with a declared latency contract, not the fixed 3N-2 one",
+    "mult_share2": "one multiplier serves two columns on alternate cycles: halves "
+                   "multipliers, doubles the tap stream -- schedule change, needs the "
+                   "generated bench and a cycle count to defend",
+    "cluster_acc": "hierarchical accumulation across a sub-array: changes the accumulate "
+                   "tree, needs a partial-sum port and a new interface",
+    "hetero_pe": "elements of different width in one array: needs a typed per-cell map "
+                 "and a mixed-precision reference",
+}
+
+
+def apply(name: str, parent: ArchSpec) -> List[ArchSpec]:
+    """Apply one named mutation; raise Illegal if the parent cannot take it."""
+    if name not in MUTATIONS:
+        raise Illegal(f"no mutation named {name!r}; offered: {sorted(MUTATIONS)}")
+    op, _why = MUTATIONS[name]
+    return [op(parent)]
+
+
+def offered() -> List[str]:
+    return sorted(MUTATIONS)

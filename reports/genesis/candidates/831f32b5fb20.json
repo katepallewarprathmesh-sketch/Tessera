@@ -1,0 +1,51 @@
+{
+ "arch": {
+  "acc": {
+   "readout": "direct",
+   "style": "per_pe",
+   "width": 32
+  },
+  "cols": 2,
+  "dataflow": "output_stationary",
+  "pe": {
+   "acc_width": 32,
+   "style": "fwd",
+   "width": 8
+  },
+  "rows": 2,
+  "schedule": "wavefront",
+  "skew": {
+   "style": "shift"
+  }
+ },
+ "candidate": "probe",
+ "digest": "831f32b5fb20",
+ "generation": 1,
+ "mutation": "small probe",
+ "parents": [
+  "gen0_mesh8x8"
+ ],
+ "synth": {
+  "area_um2": 20316.9856,
+  "array_rows": 2,
+  "cells": 2613,
+  "corner": "tt_025C_1v80",
+  "flops": 192,
+  "library": "sky130_fd_sc_hd__tt_025C_1v80_nolp.lib",
+  "period_ps": 5000,
+  "simulated_at": "N=4, by chip/tb/tb_systolic_array.v",
+  "status": "ok",
+  "tier": "synth",
+  "top": "systolic_array"
+ },
+ "verify": {
+  "accumulators_checked": 3200,
+  "bench": "chip/tb/tb_systolic_array.v, unmodified",
+  "latency_cycles": 10,
+  "macs_exercised": 12800,
+  "mismatches": 0,
+  "status": "pass",
+  "tier": "rtl_sim",
+  "tiles": 200
+ }
+}

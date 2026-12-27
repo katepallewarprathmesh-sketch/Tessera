@@ -574,6 +574,68 @@ def main() -> int:
     # the seed sweep has its own report file: it used to write reports/reproducibility.json, which
     # is the repository's own reproducibility report, so one claim silently replaced the other
     seeds_path = os.path.join(root_dir, "reports/reproducibility_seeds.json")
+    print("\n--- genesis: a description becomes hardware, and the bench decides ---")
+    sys.path.insert(0, root_dir)
+    from genesis.schema import gen0 as _gen0, ArchSpec as _ArchSpec, Illegal as _Illegal
+    from genesis.mutations import MUTATIONS as _MUT, DEFERRED as _DEF, apply as _apply
+    from genesis import lab as _lab, emit as _emit
+
+    _base = _gen0()
+    _base.validate()
+    _files = _emit.emit(_base)
+    check("the baseline is a description with a stable identity",
+          _base.digest() == _ArchSpec.from_json(_base.to_json()).digest(),
+          f"{_base.name} {_base.digest()}, round trips through json unchanged")
+    check("every structure in the description has an emitter",
+          all(k in _emit.emit(_base) for k in ("pe.sv", "array.sv", "shim.sv"))
+          and len(_files) == 3, "pe, array and shim emitted from the same code path")
+
+    _rec = _lab.evaluate(_base, synth=False)
+    check("generated generation 0 passes the hand written bench, unmodified",
+          _rec["verify"]["status"] == "pass",
+          f"{_rec['verify'].get('tiles')} tiles, "
+          f"{_rec['verify'].get('accumulators_checked')} accumulators, "
+          f"{_rec['verify'].get('macs_exercised')} MACs, "
+          f"{_rec['verify'].get('mismatches')} mismatches")
+    check("the generated baseline declares its own latency instead of borrowing the bench's",
+          _rec["verify"].get("latency_at_spec_n") == 2 * 8 + 8 - 2,
+          f"{_rec['verify'].get('latency_at_spec_n')} cycles at 8 by 8 "
+          f"({_rec['verify'].get('latency_rule')})")
+
+    _g1 = os.path.join(root_dir, "reports/genesis/generation1.json")
+    check("generation 1 is on disk with its negative result kept",
+          os.path.isfile(_g1), "reports/genesis/generation1.json")
+    if os.path.isfile(_g1):
+        _g = json.load(open(_g1, encoding="utf-8"))
+        _failed = [c for c in _g["candidates"] if c["verify"]["status"] != "pass"]
+        check("a candidate that fails the bench is recorded and given no cost",
+              bool(_failed) and all(c["synth"].get("status") != "ok" for c in _failed),
+              f"{len(_failed)} failing candidate(s), none synthesised for a result")
+        _ctl = _g.get("control_hand_written", {})
+        _gen = next((c for c in _g["candidates"] if c["candidate"] == "gen0_mesh8x8"), None)
+        check("the generated baseline and the hand written RTL cost about the same",
+              _ctl.get("cells") and _gen and _gen["synth"].get("cells")
+              and abs(_gen["synth"]["cells"] - _ctl["cells"]) / _ctl["cells"] < 0.02,
+              f"generated {_gen['synth']['cells']} vs hand written {_ctl['cells']} cells, "
+              f"same mapper and library")
+        check("the report states which size was simulated and which was mapped",
+              "4 by 4" in _g["caveat"] and "8 by 8" in _g["caveat"], _g["caveat"][:70])
+        check("every deferred structure is deferred for a stated reason",
+              all(v.strip() for v in _g["mutations_deferred"].values()),
+              "; ".join(sorted(_g["mutations_deferred"]))[:90])
+
+    try:
+        _ArchSpec.from_dict(dict(name="bad_case", fabric=dict(
+            rows=8, cols=8, dataflow="output_stationary",
+            pe=dict(width=8, acc_width=32, style="invented"),
+            skew=dict(style="shift"), acc=dict(style="per_pe", width=32),
+            schedule="wavefront")))
+        _rejected = False
+    except _Illegal:
+        _rejected = True
+    check("a structure with no emitter is refused before any RTL exists", _rejected,
+          "pe.style 'invented' raises Illegal instead of emitting")
+
     check("the seed sweep has its own file, not the repository report's",
           os.path.isfile(seeds_path), "reports/reproducibility_seeds.json")
     if os.path.isfile(seeds_path):

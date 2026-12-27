@@ -1,0 +1,41 @@
+{
+ "arch": {
+  "acc": {
+   "style": "per_pe",
+   "width": 32
+  },
+  "cols": 2,
+  "dataflow": "output_stationary",
+  "pe": {
+   "acc_width": 32,
+   "style": "fwd",
+   "width": 8
+  },
+  "rows": 2,
+  "schedule": "wavefront",
+  "skew": {
+   "style": "fifo"
+  }
+ },
+ "candidate": "g1_fifo_tiny2x2",
+ "digest": "b4fab49f7c05",
+ "generation": 2,
+ "mutation": "skew delay lines rebuilt as per-lane circular buffers; same delays, different structure",
+ "parents": [
+  "tiny2x2"
+ ],
+ "synth": {
+  "status": "not_run",
+  "why": "a design that does not pass the bench is not synthesised for a result: correctness gates the expensive stage"
+ },
+ "verify": {
+  "accumulators_checked": 3200,
+  "bench": "chip/tb/tb_systolic_array.v, unmodified",
+  "latency_cycles": 10,
+  "macs_exercised": 12800,
+  "mismatches": 2730,
+  "status": "fail",
+  "tier": "rtl_sim",
+  "tiles": 200
+ }
+}

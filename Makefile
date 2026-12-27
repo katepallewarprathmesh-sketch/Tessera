@@ -7,7 +7,7 @@ CHIP ?= chip
 PY   ?= python3
 
 .PHONY: help sim net netbanked netsram membuf memequiv mem synth p7 p7-cal p7-synth \
-        p7-policy p71 p8 p9 p10 p11 p12 p13 p14 p14net p15 hil actstore actbench repro \
+        p7-policy p71 p8 p9 p10 p11 p12 p13 p14 p14net p15 hil actstore actbench repro genesis \
         space \
         site \
         sitebrowser \
@@ -36,6 +36,7 @@ help:
 	@echo "make p15         the physical milestone: what is measured, what is not (M8)"
 	@echo "make pnr         place and route every block that has geometry (M8, needs OpenROAD)"
 	@echo "make pnr-equiv   gate netlist against RTL, every output compared (M8)"
+	@echo "make genesis     generate RTL from an architecture description, verify, measure (M10)"
 	@echo "make p14         activation store as memory, priced and proven equivalent (phase 14)"
 	@echo "make p14net      400 images with the activation store on macro banks (~4 min)"
 	@echo "make actstore    what a banked activation store costs, from a recorded trace"
@@ -103,6 +104,9 @@ p10:
 
 p11:
 	$(PY) hardware/phase11_ppa.py
+
+genesis:
+	$(PY) experiments/genesis_g1.py --out reports/genesis/generation1.json
 
 repro: p71 p10 p11
 

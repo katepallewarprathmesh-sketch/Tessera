@@ -143,6 +143,25 @@ Two things had to be learned the hard way and are worth knowing before touching 
   23 ns critical path. `physical/filter_liberty.py` builds a library without them, and the same
   filtered library is given to both synthesis and timing.
 
+## Genesis: can the RTL be generated instead of written
+
+`make genesis` turns an architecture *description* into SystemVerilog, verifies it with the
+Generation 0 bench **unmodified**, and measures it. The point of the section is what it
+proves and what it does not:
+
+| asked | answer |
+| --- | --- |
+| does the description produce the existing machine | yes: generated Gen 0 passes the hand written bench, 200 tiles, 12,800 MACs, 0 mismatches |
+| is it the same machine, or a mapping accident | 42,192 cells generated against 42,320 for the hand written RTL through the same mapper — 0.3 % apart |
+| did the search find anything better | **no**: every behaviour-preserving rewrite cost more cells at the same latency, and the Pareto front is the baseline alone |
+| what happens to a candidate that fails | recorded with its mismatch count and given no cell count: correctness gates the expensive stage |
+| can a mutation hide a generator bug | yes, and one did: circular-buffer delay lines fail with 2,730 mismatches and are listed as deferred |
+
+Reports: `reports/genesis/generation1.json`, one record per candidate under
+`reports/genesis/candidates/<digest>.json`, and the reasoning in
+`internal/GENESIS_PLAN.md`. No number here comes from a model — latency is simulated,
+cells and area are mapped, and each is labelled.
+
 ## The defect that was open, and how it closed
 
 `make memequiv` compares the macro-backed buffer against the behavioural one, lane by lane, on the

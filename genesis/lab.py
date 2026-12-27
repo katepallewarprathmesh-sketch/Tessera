@@ -1,0 +1,271 @@
+"""The hardware lab: one candidate in, one record out.
+
+Every stage can fail, and every failure is a result. A candidate that does not
+elaborate, does not pass the bench, or does not map to cells is recorded with the
+reason and never enters a Pareto front. Nothing here reads a number out of a model:
+the cycle count comes from a simulation of the generated RTL, the cell count comes
+from mapping that RTL onto the standard-cell library, and each is labelled with the
+tier it came from.
+
+Null results are kept. `reports/genesis/candidates/<digest>.json` is append-only by
+convention: a candidate evaluated once is never silently re-evaluated into a better
+number, because a search whose history can be rewritten is not evidence.
+
+Deliberately absent: any prediction. There is no surrogate, no cost model, no
+regression. If the number is not in a report produced by a tool on this machine, the
+number does not exist yet.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+from typing import Dict, List, Optional
+
+from genesis.schema import ArchSpec
+from genesis import emit as emit_mod
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+BUILD = os.path.join(ROOT, "build", "genesis")
+RECORDS = os.path.join(ROOT, "reports", "genesis", "candidates")
+BENCH = os.path.join(ROOT, "chip", "tb", "tb_systolic_array.v")
+SYNTH_TCL = os.path.join(ROOT, "physical", "synth.tcl")
+DONT_USE = os.path.join(ROOT, "physical", "dont_use.txt")
+
+
+def env() -> Dict[str, str]:
+    e = dict(os.environ)
+    e["PATH"] = os.path.expanduser("~/.cache/eda/oss-cad-suite/bin") + ":" + e.get("PATH", "")
+    return e
+
+
+def toolchain() -> Dict[str, bool]:
+    have = lambda t: shutil.which(t, path=env()["PATH"]) is not None
+    return {"simulator": have("iverilog") and have("vvp"), "synthesis": have("yosys")}
+
+
+def liberty() -> Optional[str]:
+    for p in (os.path.expanduser("~/.cache/pnr/lib/sky130_fd_sc_hd__tt_025C_1v80_nolp.lib"),
+              os.path.expanduser("~/.cache/eda/pdk/sky130A/libs.ref/sky130_fd_sc_hd/lib/"
+                                 "sky130_fd_sc_hd__tt_025C_1v80.lib")):
+        if os.path.isfile(p):
+            return p
+    return None
+
+
+# ------------------------------------------------------------------------ stages
+def materialise(spec: ArchSpec) -> Dict[str, str]:
+    """Emit the candidate and lay it out under build/genesis/<digest>/."""
+    out = os.path.join(BUILD, spec.digest())
+    os.makedirs(out, exist_ok=True)
+    paths = {}
+    for name, text in emit_mod.emit(spec).items():
+        p = os.path.join(out, name)
+        with open(p, "w") as fh:
+            fh.write(text)
+        paths[name] = p
+    with open(os.path.join(out, "spec.json"), "w") as fh:
+        fh.write(spec.to_json())
+    return paths
+
+
+def verify(spec: ArchSpec, paths: Dict[str, str]) -> Dict[str, object]:
+    """Elaborate the generated RTL against the Generation 0 self-checking bench."""
+    if not toolchain()["simulator"]:
+        return {"status": "skipped", "why": "no simulator on this machine"}
+    out = os.path.join(BUILD, spec.digest())
+    vvp = os.path.join(out, "sim.vvp")
+    srcs = [BENCH] + [paths[k] for k in ("pe.sv", "array.sv", "shim.sv")]
+    b = subprocess.run(["iverilog", "-g2012", "-o", vvp] + srcs,
+                       capture_output=True, text=True, env=env(), cwd=ROOT)
+    if b.returncode != 0:
+        return {"status": "elaboration_failed", "why": (b.stderr or b.stdout).strip()[-400:]}
+    r = subprocess.run(["vvp", vvp], capture_output=True, text=True, env=env(), cwd=ROOT)
+    log = r.stdout + r.stderr
+    with open(os.path.join(out, "sim.log"), "w") as fh:
+        fh.write(log)
+    m = re.search(r"tiles (\d+), accumulators checked (\d+), MACs exercised (\d+)", log)
+    lat = re.search(r"latency (\d+) cycles per tile", log)
+    ok = "RESULT: PASS" in log
+    mism = re.search(r"RESULT: FAIL \((\d+) mismatches\)", log)
+    readout = 1 if spec.fabric.acc.readout == "registered" else 0
+    return {
+        "status": "pass" if ok else "fail",
+        "tier": "rtl_sim",
+        # declared, not measured: the bench waits for out_valid, so what it proves is that
+        # the data is right when the design says it is ready. The number itself comes from
+        # the latency rule of the description, and the readout stage adds one.
+        "latency_rule": "2N + klen - 2" + (" + 1 readout" if readout else ""),
+        "latency_at_bench_n": spec.fabric.latency(4) + readout,
+        "latency_at_spec_n": spec.fabric.latency(spec.fabric.rows) + readout,
+        "bench": "chip/tb/tb_systolic_array.v, unmodified",
+        "tiles": int(m.group(1)) if m else None,
+        "accumulators_checked": int(m.group(2)) if m else None,
+        "macs_exercised": int(m.group(3)) if m else None,
+        "bench_declared_latency": int(lat.group(1)) if lat else None,
+        "mismatches": 0 if ok else (int(mism.group(1)) if mism else None),
+    }
+
+
+def synthesise(spec: ArchSpec, paths: Dict[str, str], period_ps: int = 5000) -> Dict[str, object]:
+    """Map the generated array onto the standard-cell library and count what it costs."""
+    if not toolchain()["synthesis"]:
+        return {"status": "skipped", "why": "no synthesis tool on this machine"}
+    lib = liberty()
+    if lib is None:
+        return {"status": "skipped", "why": "no standard cell library on this machine"}
+    out = os.path.join(BUILD, spec.digest())
+    netlist = os.path.join(out, "netlist.v")
+    e = env()
+    e.update({
+        # top is the shim, so the array is elaborated at the size the candidate describes
+        # (the bench drives it at N = 4 to prove the generator is parametric; the cost
+        # reported here is for the size the candidate actually claims)
+        "RTL_FILES": f"{paths['pe.sv']} {paths['array.sv']} {paths['shim.sv']}",
+        "TOP": "systolic_array",
+        "LIB": lib,
+        "PERIOD_PS": str(period_ps),
+        "CONSTR": DONT_USE,
+        "NETLIST": netlist,
+    })
+    r = subprocess.run(["yosys", "-c", SYNTH_TCL], capture_output=True, text=True,
+                       env=e, cwd=ROOT)
+    log = r.stdout + r.stderr
+    with open(os.path.join(out, "synth.log"), "w") as fh:
+        fh.write(log)
+    if r.returncode != 0:
+        return {"status": "failed", "why": log.strip()[-400:]}
+    area = re.search(r"Chip area for module '\\?systolic_array':\s*([0-9.]+)", log)
+    # stat -liberty prints a cell table, one standard cell per line: count, area, name.
+    # The total cell count is the sum of those counts; there is no summary line to read.
+    counts = re.findall(r"^\s*(\d+)\s+[0-9.E+]+\s+(sky130_\S+)$", log, re.M)
+    cells = sum(int(n) for n, _name in counts) if counts else None
+    dff = sum(int(n) for n, name in counts if re.search(r"__df", name)) if counts else None
+    return {
+        "status": "ok",
+        "tier": "synth",
+        "top": "systolic_array",
+        "array_rows": spec.fabric.rows,
+        "simulated_at": "N=4, by chip/tb/tb_systolic_array.v",
+        "library": os.path.basename(lib),
+        "corner": "tt_025C_1v80",
+        "period_ps": period_ps,
+        "area_um2": float(area.group(1)) if area else None,
+        "cells": cells,
+        "flops": dff,
+    }
+
+
+def synthesise_control(period_ps: int = 5000) -> Dict[str, object]:
+    """The hand written array through the same mapper: the baseline's own number.
+
+    The generated Gen 0 is behaviourally the hand written mesh, not textually the same
+    RTL, and abc's mapping is a heuristic over the netlist it is handed. Comparing a
+    candidate against a control mapped by the same script with the same library is the
+    only way to keep the difference between "different hardware" and "different map".
+    """
+    if not toolchain()["synthesis"]:
+        return {"status": "skipped", "why": "no synthesis tool on this machine"}
+    lib = liberty()
+    if lib is None:
+        return {"status": "skipped", "why": "no standard cell library on this machine"}
+    out = os.path.join(BUILD, "control")
+    os.makedirs(out, exist_ok=True)
+    netlist = os.path.join(out, "netlist.v")
+    e = env()
+    e.update({
+        "RTL_FILES": f"{ROOT}/chip/rtl/mac_pe.v {ROOT}/chip/rtl/systolic_array.v",
+        "TOP": "systolic_array", "LIB": lib, "PERIOD_PS": str(period_ps),
+        "CONSTR": DONT_USE, "NETLIST": netlist,
+    })
+    r = subprocess.run(["yosys", "-c", SYNTH_TCL], capture_output=True, text=True,
+                       env=e, cwd=ROOT)
+    log = r.stdout + r.stderr
+    with open(os.path.join(out, "synth.log"), "w") as fh:
+        fh.write(log)
+    if r.returncode != 0:
+        return {"status": "failed", "why": log.strip()[-400:]}
+    area = re.search(r"Chip area for module '\\?systolic_array':\s*([0-9.]+)", log)
+    counts = re.findall(r"^\s*(\d+)\s+[0-9.E+]+\s+(sky130_\S+)$", log, re.M)
+    return {
+        "status": "ok", "tier": "synth", "top": "systolic_array",
+        "source": "chip/rtl/systolic_array.v and chip/rtl/mac_pe.v, unmodified",
+        "library": os.path.basename(lib), "period_ps": period_ps,
+        "area_um2": float(area.group(1)) if area else None,
+        "cells": sum(int(n) for n, _ in counts) if counts else None,
+        "flops": sum(int(n) for n, name in counts if re.search(r"__df", name)) if counts else None,
+    }
+
+
+# ----------------------------------------------------------------------- records
+def evaluate(spec: ArchSpec, synth: bool = True) -> Dict[str, object]:
+    spec.validate()
+    rec: Dict[str, object] = {
+        "candidate": spec.name,
+        "digest": spec.digest(),
+        "generation": spec.generation,
+        "parents": list(spec.parents),
+        "mutation": spec.mutation,
+        "arch": json.loads(spec.canonical()),
+    }
+    paths = materialise(spec)
+    rec["verify"] = verify(spec, paths)
+    if synth and rec["verify"]["status"] == "pass":
+        rec["synth"] = synthesise(spec, paths)
+    elif synth:
+        rec["synth"] = {"status": "not_run",
+                        "why": "a design that does not pass the bench is not synthesised "
+                               "for a result: correctness gates the expensive stage"}
+    os.makedirs(RECORDS, exist_ok=True)
+    with open(os.path.join(RECORDS, spec.digest() + ".json"), "w") as fh:
+        json.dump(rec, fh, indent=1, sort_keys=True)
+    return rec
+
+
+def objective(rec: Dict[str, object]) -> Optional[Dict[str, float]]:
+    """The measurable pair, or None. Cycles from simulation, cells from mapping."""
+    v, s = rec.get("verify", {}), rec.get("synth", {})
+    if v.get("status") != "pass" or s.get("status") != "ok":
+        return None
+    if s.get("cells") is None:
+        return None
+    return {"latency_cycles": float(v["latency_at_spec_n"]), "cells": float(s["cells"]),
+            "area_um2": float(s["area_um2"] or 0.0)}
+
+
+def pareto(records: List[Dict[str, object]]) -> List[str]:
+    """Non-dominated candidates on (latency, cells), best last."""
+    pts = []
+    for r in records:
+        o = objective(r)
+        if o is not None:
+            pts.append((r["candidate"], o["latency_cycles"], o["cells"]))
+    front = []
+    for name, lat, cells in pts:
+        dominated = any((l2 <= lat and c2 <= cells) and (l2 < lat or c2 < cells)
+                        for _, l2, c2 in pts)
+        if not dominated:
+            front.append(name)
+    return front
+
+
+def main(argv=None) -> int:
+    import argparse
+    from genesis.schema import gen0
+    ap = argparse.ArgumentParser(description="evaluate one architecture description")
+    ap.add_argument("--spec", default="", help="path to a candidate spec.json")
+    ap.add_argument("--gen0", action="store_true", help="evaluate the transcribed baseline")
+    ap.add_argument("--no-synth", action="store_true")
+    a = ap.parse_args(argv)
+    spec = ArchSpec.from_json(open(a.spec).read()) if a.spec else gen0()
+    rec = evaluate(spec, synth=not a.no_synth)
+    print(json.dumps(rec, indent=1, sort_keys=True))
+    return 0 if rec["verify"]["status"] == "pass" else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

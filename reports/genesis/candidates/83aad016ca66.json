@@ -1,0 +1,51 @@
+{
+ "arch": {
+  "acc": {
+   "readout": "registered",
+   "style": "per_pe",
+   "width": 32
+  },
+  "cols": 2,
+  "dataflow": "output_stationary",
+  "pe": {
+   "acc_width": 32,
+   "style": "fwd",
+   "width": 8
+  },
+  "rows": 2,
+  "schedule": "wavefront",
+  "skew": {
+   "style": "shift"
+  }
+ },
+ "candidate": "g1_outreg_probe",
+ "digest": "83aad016ca66",
+ "generation": 2,
+ "mutation": "an output register between the accumulators and the pin, with out_valid one cycle later: one pipeline stage bought for one cycle of latency",
+ "parents": [
+  "probe"
+ ],
+ "synth": {
+  "area_um2": 23620.1536,
+  "array_rows": 2,
+  "cells": 2801,
+  "corner": "tt_025C_1v80",
+  "flops": 321,
+  "library": "sky130_fd_sc_hd__tt_025C_1v80_nolp.lib",
+  "period_ps": 5000,
+  "simulated_at": "N=4, by chip/tb/tb_systolic_array.v",
+  "status": "ok",
+  "tier": "synth",
+  "top": "systolic_array"
+ },
+ "verify": {
+  "accumulators_checked": 3200,
+  "bench": "chip/tb/tb_systolic_array.v, unmodified",
+  "latency_cycles": 10,
+  "macs_exercised": 12800,
+  "mismatches": 0,
+  "status": "pass",
+  "tier": "rtl_sim",
+  "tiles": 200
+ }
+}
