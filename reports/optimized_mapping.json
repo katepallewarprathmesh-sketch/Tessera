@@ -1,0 +1,92 @@
+{
+ "workload": "digits",
+ "array": {
+  "rows": 8,
+  "cols": 8,
+  "pes": 64,
+  "precision": "int8",
+  "local_bytes": 32768,
+  "dram_bw": 16
+ },
+ "layers": [
+  {
+   "layer": "conv1",
+   "op": "conv",
+   "M": 288,
+   "K": 9,
+   "N": 8,
+   "tile": {
+    "tm": 8,
+    "tn": 8,
+    "tk": 9
+   },
+   "order": [
+    "m",
+    "n",
+    "k"
+   ],
+   "resident": "weights",
+   "subarrays": 1,
+   "pack": true,
+   "action": "tile 8, os, weights, k/1, packed"
+  },
+  {
+   "layer": "conv2",
+   "op": "conv",
+   "M": 128,
+   "K": 72,
+   "N": 8,
+   "tile": {
+    "tm": 8,
+    "tn": 8,
+    "tk": 72
+   },
+   "order": [
+    "m",
+    "n",
+    "k"
+   ],
+   "resident": "weights",
+   "subarrays": 1,
+   "pack": true,
+   "action": "tile 8, os, weights, k/1, packed"
+  },
+  {
+   "layer": "dense",
+   "op": "gemm",
+   "M": 8,
+   "K": 128,
+   "N": 10,
+   "tile": {
+    "tm": 8,
+    "tn": 8,
+    "tk": 128
+   },
+   "order": [
+    "m",
+    "n",
+    "k"
+   ],
+   "resident": "acts",
+   "subarrays": 1,
+   "pack": true,
+   "action": "tile 8, os, acts, k/1, packed"
+  }
+ ],
+ "provenance": {
+  "generated": "2026-12-27T07:05:11+00:00",
+  "simulator": "hardware/cycle_simulator.py",
+  "claim": "analytical model",
+  "note": "cycles, bytes and energy are produced by hardware/cycle_simulator.py and hardware/energy_model.py. They are analytical model output, not RTL simulation and not silicon measurement."
+ },
+ "metrics": {
+  "cycles": 1774,
+  "compute_cycles": 1774,
+  "util": 0.92221,
+  "dram_bytes": 8872,
+  "energy_pj": 33017.88,
+  "feasible": true
+ },
+ "objective": "balanced",
+ "selected_by": "joint cross layer search"
+}

@@ -1,0 +1,197 @@
+{
+ "claim": "simulated with an analytical model, not measured on silicon",
+ "workload": "digits",
+ "array": "8x8",
+ "objective": "balanced",
+ "precision": "int8",
+ "baseline": {
+  "cycles": 2482,
+  "dram_bytes": 27712,
+  "util": 0.65915,
+  "objective": 3.5
+ },
+ "baselines": [
+  {
+   "name": "analytical tiling",
+   "j": 2.8401,
+   "cycles": 2482,
+   "energy_nj": 43.04,
+   "dram": 16552,
+   "util": 0.6591,
+   "evaluations": 1,
+   "seconds": 0.0
+  },
+  {
+   "name": "random search",
+   "j": 2.3517,
+   "cycles": 1774,
+   "energy_nj": 41.67,
+   "dram": 15528,
+   "util": 0.9222,
+   "evaluations": 300,
+   "seconds": 0.02
+  },
+  {
+   "name": "evolutionary search",
+   "j": 2.3517,
+   "cycles": 1774,
+   "energy_nj": 41.67,
+   "dram": 15528,
+   "util": 0.9222,
+   "evaluations": 304,
+   "seconds": 0.02
+  },
+  {
+   "name": "bayesian optimisation",
+   "j": 2.5055,
+   "cycles": 1782,
+   "energy_nj": 45.03,
+   "dram": 18048,
+   "util": 0.9181,
+   "evaluations": 300,
+   "seconds": 4.21
+  }
+ ],
+ "policy": {
+  "training": {
+   "episodes": 240,
+   "updates": 20,
+   "accepted": 0,
+   "rejected": 20,
+   "after_imitation": 1.8765,
+   "after_policy_gradient": 1.8765
+  },
+  "train_seconds": 15.9,
+  "results": [
+   {
+    "workload": "digits",
+    "reference_j": 3.5,
+    "policy_j": 2.3517,
+    "gain": 32.81,
+    "cycles": 1774,
+    "util": 0.9222,
+    "dram": 15528,
+    "energy_nj": 41.67,
+    "split": "train"
+   },
+   {
+    "workload": "cnn3",
+    "reference_j": 2.8812,
+    "policy_j": 1.8705,
+    "gain": 35.08,
+    "cycles": 457594,
+    "util": 0.8431,
+    "dram": 1279920,
+    "energy_nj": 6646.83,
+    "split": "train"
+   },
+   {
+    "workload": "gemm_square",
+    "reference_j": 3.5,
+    "policy_j": 1.8602,
+    "gain": 46.85,
+    "cycles": 2097166,
+    "util": 1.0,
+    "dram": 524288,
+    "energy_nj": 27543.47,
+    "split": "train"
+   },
+   {
+    "workload": "gemm_shapes",
+    "reference_j": 2.702,
+    "policy_j": 1.3697,
+    "gain": 49.31,
+    "cycles": 6815786,
+    "util": 1.0,
+    "dram": 1703936,
+    "energy_nj": 89516.28,
+    "split": "train"
+   },
+   {
+    "workload": "transformer_block",
+    "reference_j": 2.7049,
+    "policy_j": 1.8604,
+    "gain": 31.22,
+    "cycles": 62914644,
+    "util": 1.0,
+    "dram": 13434880,
+    "energy_nj": 823241.93,
+    "split": "held out"
+   },
+   {
+    "workload": "attention_only",
+    "reference_j": 3.5,
+    "policy_j": 1.773,
+    "gain": 49.34,
+    "cycles": 25165852,
+    "util": 1.0,
+    "dram": 13500416,
+    "energy_nj": 340145.6,
+    "split": "held out"
+   },
+   {
+    "workload": "mobilenetv2",
+    "reference_j": 3.5,
+    "policy_j": 1.7481,
+    "gain": 50.05,
+    "cycles": 3586854,
+    "util": 0.9122,
+    "dram": 7319048,
+    "energy_nj": 51651.68,
+    "split": "held out"
+   },
+   {
+    "workload": "resnet18",
+    "reference_j": 2.7319,
+    "policy_j": 1.9305,
+    "gain": 29.34,
+    "cycles": 29449754,
+    "util": 0.9625,
+    "dram": 26516416,
+    "energy_nj": 398214.08,
+    "split": "train"
+   }
+  ]
+ },
+ "cross_layer": {
+  "layerwise_objective": 2.3517,
+  "cross_layer_objective": 1.9622,
+  "bytes_saved": 6656,
+  "layerwise": {
+   "cycles": 1774,
+   "compute_cycles": 1774,
+   "macs": 104704,
+   "util": 0.9222096956031567,
+   "dram": 15528,
+   "energy_pj": 41670.68,
+   "feasible": true
+  },
+  "cross_layer": {
+   "cycles": 1774,
+   "compute_cycles": 1774,
+   "macs": 104704,
+   "util": 0.9222096956031567,
+   "dram": 8872,
+   "energy_pj": 33017.88,
+   "feasible": true
+  }
+ },
+ "selected": {
+  "method": "joint cross layer search",
+  "objective": 1.96217,
+  "cycles": 1774,
+  "dram_bytes": 8872,
+  "util": 0.92221
+ },
+ "validation": {
+  "ok": true,
+  "problems": []
+ },
+ "artifacts": {
+  "mapping": "/tmp/rep4/optimized_mapping.json",
+  "schedule": "/tmp/rep4/optimized_schedule.py",
+  "policy": "/tmp/rep4/policy.json",
+  "dataset": "/tmp/rep4/simulator_dataset.csv"
+ },
+ "wall_seconds": 21.7
+}

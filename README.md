@@ -13,6 +13,45 @@ Live: **https://tessera-psk12.vercel.app** (production) and **https://tessera-gi
 
 ---
 
+## The optimisation engine
+
+The repository also contains a workload adaptive optimisation engine: a hardware
+cost model, four ways to search it, a graph neural network policy that learns to
+reproduce the search, and a compiler that emits and validates the result.
+
+    python3 run_optimizer.py --model resnet18 --array 16x16 --objective latency
+    python3 tests/test_all.py
+
+| directory | what it holds |
+| --- | --- |
+| **hardware/** | the cycle, memory and energy models every number comes from |
+| **models/** | workload IR, ONNX import and export, the GNN encoder, the policy |
+| **optimizer/** | analytical tiling, dataflow choice, joint search, baselines, cross layer |
+| **environment/** | the episode interface the policy and the baselines share |
+| **training/** | reward, distillation, guarded policy gradient, dataset generation |
+| **compiler/** | mapping and schedule emission, and a validator that refuses illegal ones |
+| **benchmarks/** | the digit network plus ResNet18, MobileNetV2, Transformer and GEMM shapes |
+
+Results from the shipped run, on the 8 by 8 array the RTL actually implements:
+
+| workload | today's mapping | learned policy | gain | joint search |
+| --- | --- | --- | --- | --- |
+| digits | 3.500 | 2.352 | +32.8 percent | 1.962 |
+| ResNet18 | 2.732 | 1.931 | +29.3 percent | 1.913 |
+| MobileNetV2 (held out) | 3.500 | 1.748 | +50.1 percent | 1.508 |
+| Transformer block (held out) | 2.705 | 1.860 | +31.2 percent | 1.839 |
+| attention only (held out) | 3.500 | 1.773 | +49.3 percent | 1.701 |
+
+Mean improvement on architectures the policy never trained on is 43.5 percent,
+and it comes within 7.8 percent of the full joint search while costing about
+1.3 ms instead of 12.5 s.
+
+Three things are deliberately not claimed. Energy is modelled from 45 nm switching
+figures, not extracted. Nothing in this engine has been through RTL simulation or
+synthesis, because the toolchain is not installed here. And sparsity is a power
+mechanism in the model, not a cycle mechanism, so it is not credited with speed.
+`GAP_ANALYSIS.md` lists every such hole including the ones that weaken the story.
+
 ## What is in the box
 
 | | |
