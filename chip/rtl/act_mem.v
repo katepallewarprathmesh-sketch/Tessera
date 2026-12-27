@@ -8,12 +8,12 @@
 // is a register file, not an SRAM.
 //
 // This is a deliberate choice and it is stated plainly: the point of this module
-// is to make the network runnable and verifiable end to end. A real memory would
-// be banked, and a banked memory with fewer ports than lanes pays conflict
-// cycles. Those cycles are modelled in MEMORY.md and in hardware/memory_arch.py,
-// and bank_mem.v implements the banked version so that its behaviour can be
-// tested on its own. Putting the conflicts in this datapath as well would double
-// the work and, for the network validation, buy nothing.
+// is to make the network runnable and verifiable end to end, with no tolerance
+// anywhere. The banked replacement is act_mem_sram.v: sixteen single ported macro
+// banks, one line a cycle on each side, priced on a recorded trace by
+// hardware/act_store.py and proven equivalent to this module by
+// chip/tb/tb_act_sram.v. bank_mem.v is the older standalone banked experiment and
+// hardware/memory_arch.py is the cost model behind the memory search.
 // -----------------------------------------------------------------------------
 module act_mem #(
     parameter integer W     = 8,

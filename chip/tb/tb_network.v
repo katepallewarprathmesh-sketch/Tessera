@@ -86,6 +86,32 @@ module tb_network;
         .mem_conflicts(mem_conflicts), .mem_oob(mem_oob), .mem_prime(mem_prime),
         .mem_defer(mem_defer), .buf_occupancy(buf_occupancy));
 
+    // ---- activation store trace, for the phase 14 banking study ----------------
+    // Off by default. When the plusarg is present the bench writes one line per clock
+    // with every access the store actually saw: the wide DMA read, the host load, and
+    // the eight requantiser write lanes. That trace is what the banked store is
+    // designed and verified against, rather than a guessed access pattern.
+    integer atrace = 0;
+    integer afd;
+    integer tl;
+    initial begin
+        if ($value$plusargs("ACTTRACE=%d", atrace) && atrace != 0) begin
+            afd = $fopen("act_trace.txt", "w");
+            $display("ACTTRACE on");
+        end
+    end
+    always @(posedge clk) begin
+        if (atrace != 0) begin
+            $fwrite(afd, "%0d %0d %0d %0d %0d %0d",
+                    cyc_total, dut.u_act.d_addr, dut.u_act.h_load,
+                    dut.u_act.h_addr, dut.u_act.h_data, mem_fill);   // mem_fill ticks when the DMA takes a line
+            for (tl = 0; tl < N; tl = tl + 1)
+                $fwrite(afd, " %0d %0d %0d", dut.u_act.we[tl],
+                        dut.u_act.w_addr[tl*12 +: 12], dut.u_act.w_data[tl*W +: W]);
+            $fwrite(afd, "\n");
+        end
+    end
+
     reg signed [W-1:0]     wimg [0:4095];
     reg signed [W-1:0]     aimg [0:511];
     reg signed [BIASW-1:0] pb   [0:63];

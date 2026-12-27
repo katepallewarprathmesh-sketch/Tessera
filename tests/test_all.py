@@ -500,6 +500,28 @@ def main() -> int:
           any("bit exact" in p for p in MDB.check(forged)),
           "forged record rejected")
 
+    print("\n--- the activation store is priced as memory and proven equivalent ---")
+    p14_path = os.path.join(root_dir, "reports/phase14_act_sram.json")
+    p14 = json.load(open(p14_path, encoding="utf-8"))
+    st, eq = p14["banking_study"], p14["equivalence"]
+    check("the banking study is a recorded batch, not a guess",
+          st["cycles"] > 8000 and st["read_cycles"] > 1000,
+          f"{st['cycles']:,} cycles, {st['read_cycles']:,} line reads, "
+          f"{st['write_cycles']:,} line writes")
+    check("every requantiser write lands inside one 8 word line",
+          st["write_cycles"] == st["aligned_writes"] and st["split_writes"] == 0,
+          f"{st['aligned_writes']} of {st['write_cycles']}")
+    check("the banked store agrees with the register file",
+          eq["ok"] and eq["mismatches"] == 0,
+          f"{eq['reads']} wide reads, {eq['lines_swept']} lines swept, "
+          f"{eq['defined_bits']:,} defined bits")
+    check("the store never drops or splits a write",
+          eq["stalled"] == 0 and eq["split"] == 0,
+          f"{eq['writes']} writes, {eq['stalled']} stalled, {eq['split']} split")
+    check("banking costs are counted twice and agree",
+          eq["bank_collisions_bench"] == eq["bank_collisions_store"] == st["write_blocked_by_read"],
+          f"{eq['blocked']} cycles where a write wanted the bank the read was using")
+
     print("\n--- the three public pages are consistent and deployable ---")
     site = os.path.join(root_dir, "tools/check_site.py")
     if os.path.exists(site):

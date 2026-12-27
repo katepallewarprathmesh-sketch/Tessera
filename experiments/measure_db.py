@@ -153,6 +153,30 @@ def build() -> List[Dict]:
             flags={"bit_exact": bool(c["bit_exact"]), "buildable": True},
             source="phase8_rtl.json"))
 
+    # phase 14: the activation store as a banked memory, priced on a recorded trace
+    p14 = _load("phase14_act_sram.json")
+    eq = p14["equivalence"]
+    st = p14["banking_study"]
+    records.append(make_record(
+        "act_store_banked", "activation-store", {"BANKS": 16, "SRAM": 1, "LANES": 8},
+        {
+            "wide_reads_per_batch": _metric(st["read_cycles"], "lines", "rtl_sim",
+                                            "phase14_act_sram.json",
+                                            "one line a cycle, recorded not modelled"),
+            "line_writes_per_batch": _metric(st["write_cycles"], "lines", "rtl_sim",
+                                             "phase14_act_sram.json",
+                                             f"{st['aligned_writes']} land inside one line, "
+                                             f"{st['split_writes']} straddle two"),
+            "write_bank_collisions": _metric(eq["blocked"], "cycles", "rtl_sim",
+                                             "phase14_act_sram.json",
+                                             "read and write wanted the same bank"),
+            "store_lines_verified": _metric(eq["lines_swept"], "lines", "rtl_sim",
+                                            "phase14_act_sram.json",
+                                            f"{eq['defined_bits']} defined bits compared"),
+        },
+        flags={"bit_exact": bool(eq["ok"]), "buildable": True},
+        source="phase14_act_sram.json"))
+
     # area and clock per configuration, from the joint PPA table, merged into the same records
     # the cycle counts came from: one record per configuration, not one per report
     merged = {r["name"]: r for r in records}
@@ -335,6 +359,18 @@ def check(records: Sequence[Dict], reports: Optional[Dict[str, Dict]] = None) ->
                 got = row["metrics"][metric]["value"]
                 if abs(float(got) - float(value)) > 1e-9:
                     problems.append(f"{name}.{metric}: {got} != {value} in the report")
+        p14 = reports.get("phase14_act_sram.json", {})
+        if p14:
+            row = next((r for r in records if r["name"] == "act_store_banked"), None)
+            if row is None:
+                problems.append("act_store_banked: absent from the database")
+            else:
+                eq = p14["equivalence"]
+                for metric, value in (("write_bank_collisions", eq["blocked"]),
+                                      ("store_lines_verified", eq["lines_swept"])):
+                    got = row["metrics"][metric]["value"]
+                    if float(got) != float(value):
+                        problems.append(f"act_store_banked.{metric}: {got} != {value} in the report")
         ppa = reports.get("phase11_ppa.json", {})
         for row in ppa.get("rows", []):
             rec = next((r for r in records if r["name"] == row["name"]), None)

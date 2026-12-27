@@ -1,0 +1,75 @@
+{
+ "banking_study": {
+  "aligned_writes": 416,
+  "cycles": 8089,
+  "host_cycles": 512,
+  "max_queue_depth": 1,
+  "queue_histogram": {
+   "1": 416
+  },
+  "queue_overflow": 0,
+  "read_cycles": 1139,
+  "read_hits_pending_line": 0,
+  "read_write_same_bank": 4,
+  "read_write_same_line": 0,
+  "split_writes": 0,
+  "write_blocked_by_read": 2,
+  "write_cycles": 416,
+  "write_line_bytes": 8
+ },
+ "config": {
+  "BANKED": 1,
+  "BANKS": 16,
+  "DBUF": 1,
+  "SRAM": 1,
+  "WRES": 1
+ },
+ "equivalence": {
+  "bank_collisions_bench": 2,
+  "bank_collisions_store": 2,
+  "blocked": 2,
+  "cycles": 8090,
+  "deferred": 0,
+  "defined_bits": 30720,
+  "forwarded": 0,
+  "lane_reads": 0,
+  "lines_defined": 480,
+  "lines_swept": 512,
+  "mismatches": 0,
+  "ok": true,
+  "raw": [
+   "SWEEP   lines 512  fully defined 480  defined bits 30720",
+   "READS   1652  (wide reads the DMA asked for)",
+   "BLOCK   bench 2  store 2",
+   "WRITES  928  deferred 0  blocked by read 2  forwarded 0  split 0  stalled 0  lane 0",
+   "ACT SRAM OK: 8090 cycle reads and 512 lines identical",
+   "/home/user/Tessera/chip/tb/tb_act_sram.v:191: $finish called at 86036000 (1ps)"
+  ],
+  "reads": 1652,
+  "split": 0,
+  "stalled": 0,
+  "writes": 928
+ },
+ "not_measured": [
+  "macro access time in picoseconds: no memory compiler in this environment",
+  "macro area: the 16 bank geometry is synthesizable but not placed",
+  "the +1 cycle read latency is not re-timed into the fill engine yet, so the 3,406 cycle figure is unchanged and is not claimed to be a banked number"
+ ],
+ "phase": 14,
+ "store": {
+  "banks": 16,
+  "lines": 512,
+  "lines_per_bank": 32,
+  "macro": "sram_1r1w, one read and one write port per bank",
+  "width_bits": 64,
+  "word_bits": 8,
+  "words": 4096
+ },
+ "trace": {
+  "cycles": 8089,
+  "file": "reports/act_trace.txt.gz",
+  "images": 8,
+  "source": "chip/tb/tb_network.v +ACTTRACE"
+ },
+ "what": "the activation store as a banked memory a compiler would build"
+}

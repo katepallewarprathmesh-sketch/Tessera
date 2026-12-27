@@ -635,6 +635,58 @@
   },
   {
    "config": {
+    "BANKS": 16,
+    "LANES": 8,
+    "SRAM": 1
+   },
+   "flags": {
+    "bit_exact": true,
+    "buildable": true
+   },
+   "id": "b6c009119885",
+   "metrics": {
+    "line_writes_per_batch": {
+     "note": "416 land inside one line, 0 straddle two",
+     "scope": "design",
+     "source": "phase14_act_sram.json",
+     "tier": "rtl_sim",
+     "unit": "lines",
+     "value": 416
+    },
+    "store_lines_verified": {
+     "note": "30720 defined bits compared",
+     "scope": "design",
+     "source": "phase14_act_sram.json",
+     "tier": "rtl_sim",
+     "unit": "lines",
+     "value": 512
+    },
+    "wide_reads_per_batch": {
+     "note": "one line a cycle, recorded not modelled",
+     "scope": "design",
+     "source": "phase14_act_sram.json",
+     "tier": "rtl_sim",
+     "unit": "lines",
+     "value": 1139
+    },
+    "write_bank_collisions": {
+     "note": "read and write wanted the same bank",
+     "scope": "design",
+     "source": "phase14_act_sram.json",
+     "tier": "rtl_sim",
+     "unit": "cycles",
+     "value": 2
+    }
+   },
+   "name": "act_store_banked",
+   "source": "phase14_act_sram.json",
+   "sources": [
+    "phase14_act_sram.json"
+   ],
+   "workload": "activation-store"
+  },
+  {
+   "config": {
     "BANKED": 1,
     "BANKS": 16,
     "DBUF": 0,

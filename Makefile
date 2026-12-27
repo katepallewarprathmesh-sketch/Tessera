@@ -7,7 +7,8 @@ CHIP ?= chip
 PY   ?= python3
 
 .PHONY: help sim net netbanked netsram membuf memequiv mem synth p7 p7-cal p7-synth \
-        p7-policy p71 p8 p9 p10 p11 p12 repro space site sitebrowser tests all clean db dbcheck
+        p7-policy p71 p8 p9 p10 p11 p12 p14 actstore actbench repro space site sitebrowser \
+        tests all clean db dbcheck
 
 help:
 	@echo "make sim         mesh self check, 12 tile configurations"
@@ -27,6 +28,9 @@ help:
 	@echo "make p9          timing, both mappings (phase 9)"
 	@echo "make p10         where the starvation is (phase 10)"
 	@echo "make p11         joint PPA (phase 11)"
+	@echo "make p14         activation store as memory, priced and proven equivalent (phase 14)"
+	@echo "make actstore    what a banked activation store costs, from a recorded trace"
+	@echo "make actbench    the banked store against the register file, same trace"
 	@echo "make repro       p71 + p10 + p11, the quick evidence run"
 	@echo "make db          rebuild the measurement database from the reports"
 	@echo "make dbcheck     validate the committed database against the reports"
@@ -105,6 +109,15 @@ meshp:
 	vvp build/phase12/mesh_pipe.vvp
 
 # the measurement database: rebuild it from the reports, or validate what is committed
+p14:
+	$(PY) experiments/phase14_act_store.py
+
+actstore:
+	$(PY) hardware/act_store.py
+
+actbench:
+	$(PY) experiments/phase14_act_store.py
+
 db:
 	$(PY) experiments/measure_db.py --build
 

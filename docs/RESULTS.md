@@ -83,6 +83,45 @@ rejects that configuration before it is built rather than after.
 
 ---
 
+## The activation store, as memory
+
+The store the datapath uses is a register file: eight read ports, eight write ports, 4 KB of
+flops. Nothing turns that into a macro. `chip/rtl/act_mem_sram.v` is the same store on sixteen
+single ported macro banks, and both halves of the question were answered by running something.
+
+What the store actually sees came first, because the access pattern depends on how the sequencer,
+the requantiser and the DMA interleave and cannot be read off the code with confidence. One batch
+of the whole network was traced, every cycle (`+ACTTRACE`), and the trace is committed:
+
+| over one batch, 8,089 cycles | count |
+| --- | --- |
+| line reads, one line a cycle for the DMA | 1,139 |
+| line writes, one line a cycle from the requantiser | 416 |
+| of those, inside a single 8 word line | 416 |
+| straddling two lines | 0 |
+| host loads during preload | 512 |
+| cycles where a write wanted the bank the read was using | 2 |
+
+That last row is why sixteen banks is the right number and eight is not: banking costs two
+cycles of deferral in a batch, and the write waits in a two entry holding register rather than
+stalling the DMA. The equivalence bench replays the same trace into the register file and into the
+banked store, compares every wide read, then walks all 512 lines of both:
+
+| equivalence | result |
+| --- | --- |
+| wide reads compared bit for bit | 1,139 |
+| lines compared word for word | 512, of which 480 fully defined |
+| bits compared | 30,720 |
+| mismatches | 0 |
+| writes dropped, split or stalled | 0 |
+
+What this is not: the macro has a registered read, so the wide read now answers one cycle later.
+That latency is **not** yet re-timed into the fill engine, so the 3,406 cycles of the shipped
+build are unchanged and are not a banked figure. There is no memory compiler here either, so the
+banked store has a synthesizable geometry and no extracted macro area or access time.
+
+---
+
 ## Timing
 
 | block | estimated clock | note |

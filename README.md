@@ -194,7 +194,8 @@ Tessera/
 ## 🚧 What comes next
 
 - **Phase 13:** two lines per cycle, to halve the 206 cycles of cold start
-- **Phase 14:** real SRAM macros for the activation store
+- **Phase 14:** the activation store on SRAM macros — the banked store is built and proven
+  equivalent on recorded traffic, the fill engine still has to be re-timed for its one cycle read
 - **Phase 15:** signoff, from a memory compiler and a placed and routed design
 
 Everything above that line is built, simulated, synthesised, timed and checked. Everything below
