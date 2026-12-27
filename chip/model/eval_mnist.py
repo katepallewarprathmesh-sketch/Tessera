@@ -1,4 +1,8 @@
-"""Out of distribution check: score MNIST digits with the shipped NPU-1 model.
+"""WORKSPACE NOTE: data/mnist_x.npy and data/mnist_y.npy are not kept in the
+workspace (15 MB of dead weight for an abandoned experiment). This script will
+not run without regenerating them. The UCI optical digits path in train_cnn2.py
+is the one the project uses.
+Out of distribution check: score MNIST digits with the shipped NPU-1 model.
 
 MNIST is a different dataset from the UCI 8x8 digits the network trained on: different writers,
 different capture, 28x28 instead of 8x8. Downscaled to 8x8 and quantised to the same 0..16 range,

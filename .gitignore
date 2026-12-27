@@ -6,3 +6,10 @@ __pycache__/
 parsetab.py
 chip/model/_params.npz
 .DS_Store
+# the thermal frames are stored gzipped in the working tree, not in git
+chip/data/linaige/
+*.npy
+*.npz
+parsetab.py
+parser.out
+__pycache__/

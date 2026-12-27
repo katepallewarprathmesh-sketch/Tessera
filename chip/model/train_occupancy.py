@@ -53,7 +53,9 @@ def front_end(x):
 def load_sessions():
     out = {}
     for want in SESSIONS:
-        f = [p for p in sorted(glob.glob(os.path.join(DATA, "*.csv")))
+        # the CSVs are stored gzipped in the workspace, pandas decompresses from the
+        # extension, so plain .csv and .csv.gz both work here
+        f = [p for p in sorted(glob.glob(os.path.join(DATA, "Session*")))
              if os.path.basename(p).startswith(f"Session{want}_")]
         if not f:
             raise SystemExit(f"missing LINAIGE session {want} in {DATA}")
