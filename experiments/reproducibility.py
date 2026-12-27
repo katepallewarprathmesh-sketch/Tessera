@@ -196,9 +196,12 @@ def main() -> int:
         per_workload=summary,
         raw=[{k: v for k, v in r.items() if k != "error"} for r in rows],
     )
-    path = os.path.join(ROOT, "reports", "reproducibility.json")
+    # NOT reports/reproducibility.json: that file is the repository's own reproducibility
+    # report, written by hardware/reproducibility.py, and two tools writing one path means one
+    # claim silently replaces the other. This sweep gets its own file.
+    path = os.path.join(ROOT, "reports", "reproducibility_seeds.json")
     json.dump(blob, open(path, "w"), indent=1)
-    print(f"\n  wrote reports/reproducibility.json")
+    print(f"\n  wrote reports/reproducibility_seeds.json")
     return 0 if not failed else 1
 
 

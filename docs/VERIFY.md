@@ -82,7 +82,23 @@ python3 optimizer/memory_policy7.py     # the memory search and its feasibility 
 
 The engine prices a mapping analytically, improves it four ways, distils the search into a
 policy, and a compiler validates what comes out. Reproducibility of the learned half is checked
-over five seeds by `experiments/reproducibility.py`.
+over five seeds by `experiments/reproducibility.py`: 21 runs, four workloads, 40 imitation episodes
+each, written to `reports/reproducibility_seeds.json`. The re-run reproduces the published table
+exactly — 1.1159, 1.2088, 1.3137, 1.0681, zero spread over seeds, 15.95 % mean gain over the
+strongest named baseline and 21.27 % on the held-out pair, every emitted design legal, and the same
+seed twice identical.
+
+Two things that cost time and are worth writing down:
+
+- **It has its own report file.** It used to write `reports/reproducibility.json`, which is the
+  repository's own reproducibility report; running one silently replaced the other. It now writes
+  `reports/reproducibility_seeds.json`, and `tests/test_all.py` checks the file exists.
+- **Run it two at a time, not six.** The driver defaults to six workers, and this box is two cores
+  with 2 GB. Six heavy runs at once left each one with a third of a core, the machine paged with no
+  swap and stopped answering for half an hour; the same work two at a time, with
+  `REUSE_ARTIFACTS=1` to reuse finished runs, is about ten minutes. `systolic_array` in the place
+  and route flow fails for the same reason, and both are reasons to size the job to the box rather
+  than to the core count the code assumes.
 
 ---
 

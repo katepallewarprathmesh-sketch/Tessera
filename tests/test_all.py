@@ -571,6 +571,25 @@ def main() -> int:
           f"{sum(1 for r in hil['measured_table'] if r.get('cycles') == 3406.0)} of "
           f"{len(hil['measured_table'])} measured builds tie at 3,406")
 
+    # the seed sweep has its own report file: it used to write reports/reproducibility.json, which
+    # is the repository's own reproducibility report, so one claim silently replaced the other
+    seeds_path = os.path.join(root_dir, "reports/reproducibility_seeds.json")
+    check("the seed sweep has its own file, not the repository report's",
+          os.path.isfile(seeds_path), "reports/reproducibility_seeds.json")
+    if os.path.isfile(seeds_path):
+        sw = json.load(open(seeds_path, encoding="utf-8"))
+        runs = {w: v["runs"] for w, v in sw["per_workload"].items()}
+        check("five seeds per workload, every run legal",
+              sw["failed_runs"] == 0 and all(v["all_legal"] for v in sw["per_workload"].values())
+              and all(n >= 5 for n in runs.values()),
+              ", ".join(f"{w} {n}" for w, n in runs.items()))
+        check("the selected design does not move with the seed, and the same seed twice matches",
+              sw["determinism_same_seed_twice"] and
+              all(v["selected_std"] == 0.0 for v in sw["per_workload"].values()),
+              f"determinism {sw['determinism_same_seed_twice']}, mean gain "
+              f"{sw['mean_gain_vs_best_baseline_pct']}%, held out "
+              f"{sw['heldout_gain_vs_best_baseline_pct']}%")
+
     p15 = json.load(open(os.path.join(root_dir, "reports/phase15_physical.json"), encoding="utf-8"))
     check("the physical milestone names what it cannot measure",
           len(p15["not_measured"]) >= 5 and
