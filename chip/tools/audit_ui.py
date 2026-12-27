@@ -32,6 +32,13 @@ def wait_done(p, timeout=40):
     return "TIMEOUT " + p.inner_text("#accLabel")
 
 
+def wait_pass(p, timeout=60):
+    """A drawing now starts a real pass through the layers. Wait for it to land."""
+    p.wait_for_function("window.__NPU && window.__NPU.S.phase === 'done'", timeout=int(timeout * 1000))
+    p.wait_for_timeout(120)
+    return p.inner_text("#accLabel")
+
+
 def mean_px(p, sel):
     """how much light is on a canvas, so blank and drawn can be told apart.
     Alpha is opaque everywhere, so brightness is the signal, not alpha."""
@@ -137,8 +144,16 @@ with sync_playwright() as pw:
     draw(p, 0.52, 0.15, 0.52, 0.85)
     after = mean_px(p, "#editor")
     check("pad shows ink after a stroke", after > before + 1, f"mean alpha {before:.1f} -> {after:.1f}")
-    ink = p.inner_text("#accLabel")
-    check("a drawing is scored without pressing run", "INK READ" in ink.upper(), ink)
+    st = p.evaluate("({phase: __NPU.S.phase, playing: __NPU.S.playing, "
+                    "scored: Array.from(__NPU.S.scored).reduce((a, b) => a + b, 0)})")
+    check("a drawing starts a pass through the layers",
+          st["phase"] in ("conv1", "conv2", "dense", "relu", "softmax") and st["playing"],
+          f"phase {st['phase']}, playing {st['playing']}")
+    check("nothing is scored while the pass is still running",
+          st["scored"] == 0, f"{st['scored']} slots scored")
+    ink = wait_pass(p)
+    check("the score lands when the pass finishes, without pressing run",
+          "INK READ" in ink.upper(), ink)
     check("the drawing is read as the digit drawn", "AS 1" in ink.upper(), ink)
     check("the 8 by 8 preview updates", mean_px(p, "#seen") > 1, f"mean alpha {mean_px(p,'#seen'):.1f}")
     ro = p.inner_text("#readout").split("\n")
@@ -147,10 +162,12 @@ with sync_playwright() as pw:
 
     print("\n--- undo and clear ---")
     draw(p, 0.3, 0.5, 0.7, 0.55)
-    two = p.inner_text("#accLabel")
+    two = wait_pass(p)
     p.click("#undoStroke"); p.wait_for_timeout(400)
-    check("undo keeps a score on the remaining stroke", "INK READ" in p.inner_text("#accLabel").upper(),
-          p.inner_text("#accLabel"))
+    check("undo keeps the remaining stroke in the pad", mean_px(p, "#editor") > pad_base + 1,
+          f"brightness {mean_px(p,'#editor'):.1f}")
+    ink = wait_pass(p)
+    check("undo re-runs the pass and keeps a score", "INK READ" in ink.upper(), ink)
     p.click("#clearSlot"); p.wait_for_timeout(400)
     check("clear empties the pad", mean_px(p, "#editor") <= pad_base + 1.5,
           f"brightness {mean_px(p,'#editor'):.1f} vs empty {pad_base:.1f}")
@@ -175,13 +192,13 @@ with sync_playwright() as pw:
             for st in strokes:
                 for i in range(1, len(st)):
                     draw(p, st[i-1][0], st[i-1][1], st[i][0], st[i][1])
-            got = p.inner_text("#accLabel")
+            got = wait_pass(p)
             check(f"drawn 4, {label}, brush {brush} reads as 4", "AS 4" in got.upper(), got)
     p.eval_on_selector("#brush", "e=>{e.value=2; e.dispatchEvent(new Event('input',{bubbles:true}))}")
 
     print("\n--- a drawing must not fake strip accuracy ---")
     draw(p, 0.5, 0.15, 0.5, 0.85)
-    v = wait_done(p)
+    v = wait_pass(p)
     check("ink verdict is not counted as a strip result", not v.upper().startswith("0/0"), v)
 
     print("\n--- brush ---")
@@ -191,7 +208,8 @@ with sync_playwright() as pw:
           p.inner_text("#brushTxt"))
     p.click("#clearSlot"); p.wait_for_timeout(200)
     draw(p, 0.5, 0.2, 0.5, 0.8)
-    check("thick brush still scores on lift", "INK READ" in p.inner_text("#accLabel").upper(), p.inner_text("#accLabel"))
+    ink = wait_pass(p)
+    check("thick brush still gets a verdict after its pass", "INK READ" in ink.upper(), ink)
     p.eval_on_selector("#brush", "e=>{e.value=2; e.dispatchEvent(new Event('input',{bubbles:true}))}")
 
     print("\n--- shuffle walks forward and runs ---")

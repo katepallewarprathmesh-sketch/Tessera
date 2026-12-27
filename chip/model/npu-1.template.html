@@ -348,8 +348,9 @@
         its centre of mass</b>, then averaged down to <b>8 by 8 with 16 grey levels</b>, which is
         exactly how the training scans were made. Without that step a quick vertical stroke landed
         wherever the pointer went and the network read it as a 7. The small square shows the 8 by 8
-        the chip actually receives. <b>Your ink is scored the moment you lift the pointer.</b> Press
-        run inference to watch the same answer walk through the mesh tile by tile.</div>
+        the chip actually receives. <b>Lift the pointer and the mesh runs your digit through the
+        layers it can see</b>: conv 1, conv 2, then the classifier. Nothing is scored in the
+        background, so the number in the readout is the output of the pass you just watched.</div>
     </div>
 
     <div class="card" style="position:relative">
@@ -1172,20 +1173,27 @@ function rebuildSlotPixels(){
   S.labels[S.sel] = -1;
   drawInk(); drawSeen(); paintSlots();
   if(S.phase !== 'idle') hardReset();
-  liveScore();
+  queueScore();
 }
 
-/* Ink is scored the moment the pointer lifts, using the same integer datapath the
-   animation walks through, so a drawing is answered at once instead of after a
-   twelve second pass through the mesh. Pressing run inference afterwards replays
-   the identical numbers tile by tile. */
-function liveScore(){
-  if(!S.probs) S.probs = new Float64Array(IMG * CLS);
-  const out = new Float64Array(CLS);
-  fastForward(S.strip[S.sel], out);
-  for(let c = 0; c < CLS; c++) S.probs[S.sel * CLS + c] = out[c];
-  S.scored[S.sel] = 1;
+/* A drawing is not answered by a side calculation any more. The edited digit joins
+   the strip, the mesh runs the strip through conv 1, conv 2 and dense, and the
+   readout for that slot stays empty until softmax lands at the end of that pass. So
+   the answer on screen is always the output of the layers that just ran, which is
+   the whole point of the demo. Undo, clear and shuffle take the same path. */
+function queueScore(){
+  S.scored[S.sel] = 0;
+  S.inkSlot = -1;
+  startRun();
+  // startRun resets the state, so mark which slot the user drew in afterwards.
+  // The readout then reports this pass as an ink read rather than as a strip tally,
+  // and the strip tally keeps the drawn digit out of its own count.
   S.inkSlot = S.sel;
+  paintFeatmaps();
+  S.playing = true;
+  S.tLast = performance.now();
+  el('play').textContent = '\u23f8 pause';
+  meshDirty = true;
   updateUI(performance.now());
 }
 
