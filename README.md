@@ -1,197 +1,211 @@
-# Tessera
+<div align="center">
 
-*A digit is about to be read.*
+# ⬢ Tessera
 
-Not by a library, on a laptop, in a hundredth of a second nobody thinks about. By a machine built
-for the job: sixty-four multipliers in an eight by eight grid, fed by two kilobytes of memory,
-clocked by a signal that has to reach every one of them on time.
+### A computer that reads handwriting one wavefront at a time
 
-This is that machine, end to end, and every number below came out of running it.
+**An INT8 systolic accelerator, built from the pixel up, and every number measured**
 
-**[Watch it work →](https://tessera-psk12.vercel.app)** Draw a digit. Follow what happens to it.
+[![tests](https://github.com/katepallewarprathmesh-sketch/Tessera/actions/workflows/tests.yml/badge.svg)](https://github.com/katepallewarprathmesh-sketch/Tessera/actions/workflows/tests.yml)
+![Python](https://img.shields.io/badge/Python-models%20%2B%20harness-3776ab)
+![RTL](https://img.shields.io/badge/RTL-Verilog%20datapath-1f6feb)
+![Simulated](https://img.shields.io/badge/Simulated-400%20held%20out%20digits-brightgreen)
+![License](https://img.shields.io/badge/License-Apache%202.0-green)
 
----
+**[Watch it work](https://tessera-psk12.vercel.app)** · draw a digit, follow what happens to it
 
-## The journey of one digit
-
-It arrives as a frame — 8 by 8, one byte per pixel, already quantised to the integers the
-arithmetic understands. No floating point survives past this point. That is the promise: what
-happens in the browser is what happens in silicon, to the bit.
-
-It lands in the activation store, which has to hand eight values to eight lanes in a single
-cycle. Around it, a controller is already a tile ahead, pulling weights and pixels into the
-stream buffers before they are asked for.
-
-Then the mesh. The frame is poured in diagonally, so that by the time row three meets column
-three, the wavefront has filled the grid and **sixty-four multiplies happen at once**. A 3 by 3
-convolution that would cost 576 multiplies on a general core costs 576 multiplies here too — but
-it costs 22 cycles instead of 576, because the machine does them together, the way an abacus
-does, the way a loom does.
-
-The partial sums never leave. Each cell keeps its own accumulator, one per output pixel, and when
-the last tap of the frame goes through, every cell already holds its answer.
-
-Then the requantiser takes those 32-bit accumulators and gives them back as bytes: dequantise,
-bias, ReLU, rescale, saturate. Eight lanes, one stage, four hundred and thirty-two cycles for the
-whole network.
-
-The bytes go back into the store. The next layer begins.
-
-Two convolutions later, ten logits, an argmax, and a digit.
-
-**Three thousand four hundred and six cycles. Four hundred and twenty-six per digit.
-Three point four seven microseconds.**
+</div>
 
 ---
 
-## What that costs, and what it costs honestly
+## 🤔 What is this?
 
-Six numbers, each labelled with what produced it, because the labels are the difference between
-engineering and marketing:
+Tessera is a complete inference machine, not a drawing of one.
 
-| | | |
-| --- | --- | --- |
-| **3,406** | cycles per batch of eight digits | simulation |
-| **98.75 %** | accuracy on 400 held out digits, bit exact | simulation |
-| **122.8 MHz** | the clock | timing estimate |
-| **0.530 mm²** | mapped logic, no IO | synthesis estimate |
-| **66 %** | of those cycles are the mesh actually multiplying | simulation |
-| **288,432** | digits per second | timing estimate |
+Sixty-four multipliers in an 8 by 8 grid. Two kilobytes of activation memory. A trained
+convolutional network running through both, cycle by cycle, in your browser.
 
-The estimates are estimates — mapped cells and static timing over mapped logic, one typical
-corner, no place and route behind them. Signoff arrives in phase 15. Everything else is a fact
-about a design that really ran, on four hundred digits it had never seen, compared layer by layer
-against an integer reference written independently of it.
+It answers one question properly: what does a digit cost, when the memory has to be memory you
+could actually build?
 
-The comparison found zero differences. Not "close". Not "within tolerance". Zero.
-
-On the full 1,797 digit official split the same integer network scores **97.33 %**; the 400 digit
-subset used for the hardware comparison scores 98.75 %. Both are measured, both are quoted, and
-neither is the other one rounded up.
+**3,406 cycles** for eight digits. **98.75 %** correct on four hundred it never saw. Not one bit
+of difference against a reference written separately from the hardware.
 
 ---
 
-## The part nobody shows you
+## 🎬 The journey of one digit
 
-Every accelerator story stops at the mesh. The mesh is the easy part. Sixty-four cells that
-multiply are a weekend; the hard question is how you feed them, because a grid that wants eight
-operands and eight results every cycle is a memory system's nightmare.
+**1. It arrives.** Eight by eight pixels, one byte each, already integer. Floating point does not
+survive past this line, and that is the whole promise: what the browser shows is what the silicon
+computes.
 
-The elegant answer is a register file: sixteen ports, everything in parallel, no waiting. It is
-also a lie. Two kilobytes of flip flops with sixteen ports is 2.049 mm² — more than the entire
-machine, and nothing you could hand to a foundry.
+**2. It lands.** The activation store must hand eight values to eight lanes in a single cycle.
+Around it a controller is already a tile ahead, pulling weights and pixels in before anyone asks.
 
-So the store gets banked, and the access pattern gets exploited instead. Eight lanes want eight
-consecutive words; that is one line of one bank; one 64-bit read serves all eight. Hazards are
-avoided by construction, so no lane ever reads and writes the same bank in the same cycle.
+**3. It flows.** The frame is poured in diagonally. By the time row three meets column three the
+grid is full and sixty-four multiplies happen at once. A 3 by 3 convolution costs 22 cycles
+instead of 576, the way a loom works rather than the way a core does.
 
-The bill arrives in cycles, and it is not small. **324 of them**, every one a counted stall at a
-layer boundary. The buildable machine takes 3,406 cycles where the unbuildable one takes 3,082.
+**4. It stays.** Every cell owns one accumulator, one output pixel, and the partial sums never
+leave the grid. When the last tap goes through, the answers are simply already there.
 
-That gap is the most interesting number in this repository. It is what it costs to be real.
+**5. It shrinks.** The requantiser hands those 32 bit sums back as bytes: dequantise, bias, ReLU,
+rescale, saturate. Eight lanes, one stage, 432 cycles for the whole network.
 
-What it buys is 3.9 times the area — 2.049 mm² down to 0.530 — and a memory system that a memory
-compiler would recognise: sixteen banks, sixty-four bit lines, twenty-four thousand five hundred
-and seventy-six bits of single ported SRAM, double buffered, weights resident.
+**6. It repeats.** Two convolutions, ten logits, an argmax, a digit.
 
-Weights resident is the quiet win. Every tile of a layer reads the same weight block, so it
-crosses the interface once per layer instead of once per tile — a free 17.5 % on the build with
-no slack. The search chooses that configuration over the textbook ping-pong, and it is right.
+**3,406 cycles a batch of eight. 426 cycles a digit. 3.47 microseconds.**
 
 ---
 
-## The experiments that told the truth when the model would not
+## 📊 Results at a glance
 
-A cost model said 2,482 cycles. The machine said 3,406. Both numbers are in this repository, with
-the accounting that connects them: 60 cycles of start pulse the model never billed, 540 for
-requantisation and hand-off, 324 for making the memory buildable. The simulated number is the one
-that gets quoted, and it is quoted everywhere.
+| | What Tessera measures |
+|:---:|---|
+| 🔲 | **3,406 cycles** per batch of eight digits, **426** a digit, from simulation of the whole network |
+| 🎯 | **98.75 %** on 400 held out digits, and **97.33 %** on the full 1,797 digit official split |
+| ✅ | **Zero differences** against an independent integer reference, at all three layer boundaries |
+| ⏱️ | **122.8 MHz** estimated clock, **3.47 µs** a digit, **288,432 digits** a second |
+| 📐 | **0.530 mm²** of mapped logic, no IO, no placement, no routing |
+| 🧱 | **24,576 bits** of streaming buffer, sixteen banks, double buffered, weights resident |
+| ⚡ | **162.0 MHz** for the pipelined mesh, **1.26×** measured against the unpipelined one |
+| 🧠 | **43.5 %** mean gain from the learned mapping engine on architectures it never trained on |
 
-Eight banks instead of sixteen is the other. It is not slower — it is *wrong*. Conv2's eight lanes
-land on lines that collide two at a time, and a collision returns stale data rather than stalling.
-Same cycle count. Same counters. Forty-five percentage points of accuracy gone. The memory search
-now rejects that configuration before it is built.
-
-And pruning: 2:4 structured sparsity removes 49.8 % of the multiplies, drops accuracy from 98.75
-to 94.50, and saves **zero cycles**, because the mesh has no zero-skip and no weight muxing.
-Sparsity is a power mechanism in this design, not a cycle mechanism, and the experiment that
-proves it is in the repository rather than in a footnote.
-
-Three experiments, none of them flattering, all of them kept. That is what the numbers are worth.
+<sub>Cycle counts, accuracy and bit exactness come from simulation. Clock and area are estimates from mapped logic, labelled as estimates everywhere they appear. <a href="docs/RESULTS.md">Full dashboard</a> · <a href="docs/VERIFY.md">how to reproduce every row</a>.</sub>
 
 ---
 
-## A schedule nobody typed in
+## 🧱 The part nobody shows you
 
-The network is mapped onto the array by an engine, not by hand: a hardware cost model, four ways
-to search it, a graph neural network that learns to reproduce the search in about 1.3 ms instead
-of 12.5 seconds, and a compiler that emits the schedule and refuses illegal ones.
+Every accelerator story stops at the mesh. The mesh is the easy part.
 
-Shipped on the same eight by eight array the hardware implements:
+A grid that wants eight operands and eight results every cycle is a memory problem. The elegant
+answer is a register file with sixteen ports. It is also a lie: two kilobytes of flip flops with
+sixteen ports is 2.049 mm², more than the entire machine, and nothing a foundry would take.
 
-| workload | default mapping | learned policy | gain |
-| --- | --- | --- | --- |
-| digits | 3.500 | 2.352 | +32.8 % |
-| ResNet18 | 2.732 | 1.931 | +29.3 % |
-| MobileNetV2 — held out | 3.500 | 1.748 | +50.1 % |
-| transformer block — held out | 2.705 | 1.860 | +31.2 % |
-| attention only — held out | 3.500 | 1.773 | +49.3 % |
+So the store gets banked and the access pattern gets used instead. Eight lanes want eight
+consecutive words. That is one line of one bank, so one 64 bit read serves all eight, and no lane
+ever reads and writes the same bank in the same cycle.
 
-Mean gain on architectures it never trained on: **43.5 %**, within 7.8 % of a full joint search.
+The bill is 324 cycles. **3,406 buildable, against 3,082 for a store that cannot exist.**
 
----
-
-## Where it is going
-
-**Two lines per cycle.** The 206 cycles of cold start are all in two tiles, waiting for a first
-fetch that has no predecessor. Widening the fill halves them.
-
-**A memory compiler.** Real SRAM macros for the activation store, with real area and real access
-times, in place of banked flops.
-
-**Signoff.** Placement, routing, a clock tree, and timing that means something to a foundry
-instead of to a spreadsheet.
-
-Everything up to that point is built, simulated, synthesised, timed and measured. Everything after
-it is the next three phases, written down where anyone can check them.
-
----
-
-## Run it
-
-```bash
-export PATH=$HOME/.cache/eda/oss-cad-suite/bin:$PATH   # the open source EDA toolchain
-python3 tools/check_toolchain.py     # what this machine supports
-make tests                           # the whole suite, ~30 s
-make netbanked                       # the whole network on the shipped memory build
-make p11                             # the joint area and timing point
-```
-
-`make help` lists every target. Each one prints what it measured and writes its result to
-`reports/`, so two runs can be compared instead of remembered.
-
----
-
-## The room it lives in
+That gap is the most interesting number in the repository, because it is what it costs to be real.
 
 | | |
-| --- | --- |
-| **[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)** | the machine, block by block, and why each decision was made |
-| **[docs/RESULTS.md](docs/RESULTS.md)** | every measured number, the basis of each, and the scope of each kind |
-| **[docs/VERIFY.md](docs/VERIFY.md)** | each claim mapped to the command that produces it |
-| **chip/rtl/** | the datapath: mesh, memory system, controller, requantiser |
-| **chip/model/** | trainer, quantiser, integer reference, exported weights, page builder |
-| **hardware/** | cost models, simulation harnesses, synthesis, static timing, PPA |
-| **optimizer/, models/, compiler/, training/** | the engine that maps networks onto the array |
-| **reports/** | the JSON every run writes: cycles, cells, timing, area, accuracy |
-| **index.html, design.html, silicon.html** | the three public pages |
-
-Three pages, single files, no external requests, every number computed live in the browser:
-
-**[the demo](https://tessera-psk12.vercel.app)** — draw a digit and watch it move.
-**[the deep dive](https://tessera-psk12.vercel.app/design.html)** — one wavefront, one cell, one cycle.
-**[the machine](https://tessera-psk12.vercel.app/silicon.html)** — architecture, results, and what comes next.
+|---|---|
+| 🧮 | **324 cycles** is the price of a memory a memory compiler would recognise |
+| 📉 | **3.9×** the area saved, 2.049 mm² down to 0.530 mm² |
+| ♻️ | **17.5 %** free from keeping weights resident on the build with no slack |
+| 🧊 | **206 cycles** of cold start left, all of it in two tiles, which is phase 13 |
 
 ---
 
-Apache 2.0. See [LICENSE](LICENSE).
+## 🔍 Three experiments that told the truth
+
+| Experiment | What happened |
+|---|---|
+| 🔢 **Model against machine** | The cost model said 2,482 cycles. The machine said 3,406. Both numbers are here, with the accounting that connects them: 60 for a start pulse the model never billed, 540 for requantisation and hand-off, 324 for buildable memory. The simulated number is the one quoted. |
+| 🧨 **Eight banks instead of sixteen** | Not slower, wrong. Conv2's lanes collide two at a time, and a collision returns stale data rather than stalling. Same cycles, same counters, **45 percentage points** of accuracy gone. The search now rejects that configuration before it is built. |
+| ✂️ **2:4 structured pruning** | Removes **49.8 %** of the multiplies, drops accuracy from 98.75 to 94.50, saves **zero cycles**. Sparsity is a power mechanism in this design, not a cycle mechanism, and the experiment that says so is in the repository. |
+
+---
+
+## 🗺️ How it works
+
+```mermaid
+flowchart LR
+    A["🖼️ 8 x 8 pixel frame<br/>int8"] --> B["🗄️ Activation store<br/>2 KB"]
+    B --> C["🚚 Banked stream buffers<br/>16 banks, 24,576 bits"]
+    C --> D["⬛ 8 x 8 mesh<br/>64 cells, int8 to int32"]
+    D --> E["✂️ Requantiser<br/>8 lanes, int32 to int8"]
+    E -->|"next layer"| B
+    E --> F["🎯 Classifier<br/>argmax, one digit"]
+```
+
+**One cell does three things.** It forwards what arrives from the west one hop east, forwards what
+arrives from the north one hop south, and adds their product to its accumulator. Sixty-four of
+those on one clock is the entire machine.
+
+---
+
+## ⚡ The engine behind the schedule
+
+The network is mapped by an engine, not typed in: a hardware cost model, four ways to search it,
+a graph neural network that learns the search in about 1.3 ms instead of 12.5 seconds, and a
+compiler that refuses illegal schedules.
+
+| Workload | Default mapping | Learned policy | Gain |
+|:--|--:|--:|--:|
+| Digits | 3.500 | 2.352 | **+32.8 %** |
+| ResNet18 | 2.732 | 1.931 | **+29.3 %** |
+| MobileNetV2 (held out) | 3.500 | 1.748 | **+50.1 %** |
+| Transformer block (held out) | 2.705 | 1.860 | **+31.2 %** |
+| Attention only (held out) | 3.500 | 1.773 | **+49.3 %** |
+
+Mean gain on architectures the policy never trained on: **43.5 %**, within 7.8 % of a full joint
+search.
+
+---
+
+## 🚀 Try it
+
+**You need:** Python 3.11+ and the free [OSS CAD Suite](https://github.com/YosysHQ/oss-cad-suite-build/releases).
+
+```sh
+git clone https://github.com/katepallewarprathmesh-sketch/Tessera.git
+cd Tessera
+pip install -r requirements.txt
+export PATH="$HOME/.cache/eda/oss-cad-suite/bin:$PATH"
+
+python3 tools/check_toolchain.py   # what this machine supports
+make tests                         # the whole suite, about 30 seconds
+make netbanked                     # the whole network on the shipped memory build
+make p11                           # the joint area and timing point
+```
+
+Every target prints what it measured and writes it to `reports/`, so two runs can be compared
+instead of remembered. `make help` lists them all.
+
+<sub>A check that cannot run on your machine says so and moves on. Without the toolchain the suite still runs, and it tells you which tiers it skipped.</sub>
+
+---
+
+## 🗂️ Project map
+
+```text
+Tessera/
+├── chip/rtl/       the datapath: mesh, memory system, controller, requantiser
+├── chip/model/     trainer, quantiser, integer reference, weights, page builder
+├── hardware/       cost models, simulation harnesses, synthesis, timing, PPA
+├── optimizer/      tiling, dataflow choice, joint search, baselines
+├── models/         workload IR, ONNX interchange, the policy network
+├── training/       reward, distillation, dataset generation
+├── compiler/       schedule emission, with a validator that refuses illegal ones
+├── benchmarks/     the digit network plus ResNet18, MobileNetV2, Transformer
+├── reports/        the JSON every run writes: cycles, cells, timing, area, accuracy
+├── docs/           architecture, results, verification
+└── *.html          the three public pages, single files, no external requests
+```
+
+📚 **Go deeper:** [Architecture](docs/ARCHITECTURE.md) · [Results](docs/RESULTS.md) · [Verify it](docs/VERIFY.md) · [Live pages](https://tessera-psk12.vercel.app)
+
+---
+
+## 🚧 What comes next
+
+- **Phase 13:** two lines per cycle, to halve the 206 cycles of cold start
+- **Phase 14:** real SRAM macros for the activation store
+- **Phase 15:** signoff, from a memory compiler and a placed and routed design
+
+Everything above that line is built, simulated, synthesised, timed and checked. Everything below
+it is the next three phases, written down where anyone can hold them to it.
+
+---
+
+<div align="center">
+
+**Built by [Prathmesh Katepallewar](https://github.com/katepallewarprathmesh-sketch)**
+
+⭐ *If Tessera helped you understand accelerators, give it a star*
+
+</div>
