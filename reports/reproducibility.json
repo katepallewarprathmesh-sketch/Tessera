@@ -2,12 +2,12 @@
  "checks": [
   {
    "check": "history is present",
-   "detail": "27 commits",
+   "detail": "28 commits",
    "ok": true
   },
   {
    "check": "every commit is authored and committed by the owner",
-   "detail": "27 commits, Prathmesh Katepallewar",
+   "detail": "28 commits, Prathmesh Katepallewar",
    "ok": true
   },
   {
@@ -17,13 +17,13 @@
   },
   {
    "check": "working tree is clean",
-   "detail": "M reports/reproducibility.json",
-   "ok": false
+   "detail": "nothing to commit",
+   "ok": true
   },
   {
    "check": "HEAD is pushed",
-   "detail": "bbe9c20 Workspace: 16.8 MB to 9.2 MB, 625 files to 208, with a budget check",
-   "ok": true
+   "detail": "97e5f67 Reproducibility report after the workspace diet",
+   "ok": false
   },
   {
    "check": "every published artefact is committed",
@@ -37,7 +37,7 @@
   },
   {
    "check": "a fresh clone passes the whole test suite",
-   "detail": "ALL CHECKS PASSED  (20.9 s)",
+   "detail": "ALL CHECKS PASSED  (21.3 s)",
    "ok": true
   },
   {
@@ -71,11 +71,11 @@
    "ok": true
   }
  ],
- "commits": 27,
+ "commits": 28,
  "failed": [
-  "working tree is clean"
+  "HEAD is pushed"
  ],
- "head": "bbe9c20ebf2152f0a7c1957fe421e7248c293607",
+ "head": "97e5f67063e1a7f06df0de8e6b03c59a9d071be1",
  "manifest": {
   "CYCLE_REPORT.md": "19985cb261b5436c1073e7ca56229d4727c52578ea134472dfa487b3c94075d6",
   "GAP_ANALYSIS.md": "11126294589fd660b28af512566326abfeca7af82d3632b2b2606e02702b2338",
@@ -211,7 +211,7 @@
   "reports/phase9_timing.json": "adef8afe2cc0c83cd419e45d9c6556f56c11eeb37b7b4049882ec6f6c274e93b",
   "reports/policy.json": "714b3144394830cc0d8aee53da49fb6d32af9a0f64c70df01c3be33a5c06f2a0",
   "reports/policy_reliability.json": "3563e0a820e203c7f58f1cf7ff93e88cc381784a280e3a70869d354ffc0cc7fc",
-  "reports/reproducibility.json": "a80de563f6003abdcebfa161008b71c4bed1f31e509c6510511bccb0f36b2d43",
+  "reports/reproducibility.json": "adcb1d4580cb46e608f7b551d1a21983d70bf8abf0b9ddd812b4ca384d0c3424",
   "reports/rtl_latency_cache.json": "79b2cec59976e2738637db7ccc705710d029bccf4a08ddbca83700542e427240",
   "reports/rtl_memory.json": "3fc9346a69a042ea9e6f16af08cf73380e4f4408a3a6205f61e194dacf141190",
   "reports/rtl_network.json": "34c1ec9c159405dd510b29cad7fbd4ea0386702707b75878d42235764e8e7146",
