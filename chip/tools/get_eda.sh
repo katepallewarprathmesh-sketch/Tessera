@@ -40,6 +40,34 @@ if [ ! -s "$LIB" ]; then
         "https://raw.githubusercontent.com/The-OpenROAD-Project/OpenROAD-flow-scripts/master/flow/platforms/sky130hd/lib/sky130_fd_sc_hd__tt_025C_1v80.lib"
 fi
 
+# --------------------------------------------------------------------------
+# Finer nodes. nangate45 is a plain single liberty file. ASAP7 ships five
+# 7z archives that have to be merged, see build_asap7_lib.py.
+# --------------------------------------------------------------------------
+NANGATE="$EDA/NangateOpenCellLibrary_typical.lib"
+if [ ! -s "$NANGATE" ]; then
+    echo "fetching nangate45 liberty (6.4 MB)"
+    curl -sL -o "$NANGATE" \
+        "https://raw.githubusercontent.com/The-OpenROAD-Project/OpenROAD-flow-scripts/master/flow/platforms/nangate45/lib/NangateOpenCellLibrary_typical.lib"
+fi
+
+ASAP7_DIR="$EDA/asap7"
+ASAP7_LIB="$EDA/asap7_rvt_tt.lib"
+if [ ! -s "$ASAP7_LIB" ]; then
+    mkdir -p "$ASAP7_DIR"
+    A7="https://raw.githubusercontent.com/The-OpenROAD-Project/asap7sc7p5t_28/master/LIB/NLDM"
+    for g in AO_RVT_TT_nldm_211120 INVBUF_RVT_TT_nldm_220122 OA_RVT_TT_nldm_211120 \
+             SEQ_RVT_TT_nldm_220123 SIMPLE_RVT_TT_nldm_211120; do
+        [ -s "$ASAP7_DIR/$g.lib.7z" ] || curl -sL -o "$ASAP7_DIR/$g.lib.7z" "https://raw.githubusercontent.com/The-OpenROAD-Project/asap7sc7p5t_28/master/LIB/NLDM/asap7sc7p5t_$g.lib.7z"
+    done
+    python3 -c "import py7zr" 2>/dev/null || {
+        echo "installing py7zr into .eda/pylib (ASAP7 archives are 7z)"
+        python3 -m pip install --quiet --target "$EDA/pylib" py7zr
+    }
+    PYTHONPATH="$EDA/pylib${PYTHONPATH:+:$PYTHONPATH}" \
+        python3 "$ROOT/chip/tools/build_asap7_lib.py" "$ASAP7_DIR" "$ASAP7_LIB"
+fi
+
 echo
 echo "sourcing the toolchain into this shell:"
 # shellcheck disable=SC1091

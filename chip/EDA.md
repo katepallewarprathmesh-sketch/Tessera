@@ -94,6 +94,62 @@ so this is not a claim about any modern node, and there is no place and route
 here, so the figure is cell area without wiring, typically 60 to 70 percent of
 the final area.
 
+## Taking the node down
+
+The netlist does not care which process it lands in. Swap the standard cell
+library and the same RTL, unchanged, maps to 130 nm, 45 nm and 7 nm. That is
+what `run_eda.sh nodes` does: it synthesises the identical `npu_top` three
+times, once per library, then adds up the cell areas.
+
+| node | library | cells | flip-flops | cell area | cells/mm^2 | die side at 70 pct use |
+| --- | --- | --- | --- | --- | --- | --- |
+| 130 nm | sky130_fd_sc_hd, tt, 1.80 V | 51,952 | 6,041 | 444,686 um^2 = 0.4447 mm^2 | 0.12 M | 797 um |
+| 45 nm | NangateOpenCellLibrary, typical | 57,505 | 6,041 | 90,742 um^2 = 0.0907 mm^2 | 0.63 M | 360 um |
+| 7 nm | ASAP7, 7.5 track, RVT, TT | 48,776 | 6,041 | 6,096 um^2 = 0.0061 mm^2 | 8.00 M | 93 um |
+
+Read the last column as the point: the whole inference engine, front end,
+eight by eight mesh, accumulators and requantiser, fits in a square 93
+micrometres on a side at 7 nm. At 130 nm it needs 797 micrometres, and the
+scaling from one to the other is 72.9 times in area.
+
+Two things in that table are worth more than the headline. The flip-flop count
+does not move, because it is a property of the design and not of the process:
+6,041 bits, the same in all three columns. And the flip-flops take about a
+third of the area at every node, 36.4 percent at 130 nm and 34.5 percent at
+7 nm. That fraction is where the next optimisation has to go. The 32 bit
+accumulator behind each of the 64 processing elements is the reason, and a
+16 bit accumulator is the obvious experiment once accuracy has been rechecked
+at that width.
+
+Cell counts barely change with the node, 51,952 against 48,776, which is what
+one expects when the logic is dominated by multipliers and adders rather than
+by wiring or by buffering.
+
+### What is being claimed and what is not
+
+Area is claimed. It is the sum of cell counts from the netlist that was just
+built times the areas inside the library file, all of it computed by
+`chip/tools/eda_nodes.py`.
+
+Leakage is printed but not compared. The three libraries do not agree on the
+convention: sky130 declares its unit as nW and its per cell values then work
+out below 2 pW, Nangate45 gives 79 nW for a single D flip-flop, and ASAP7 has
+no per cell figure at all, only per input state groups. Quoting a leakage
+winner from those three numbers would be dishonest, so the table compares area
+only.
+
+Not claimed: any timing or clock frequency. There is no static timing analyser
+on this machine, so the numbers above say nothing about how fast the design
+runs. Not claimed either: wiring area or parasitics, since there is no place
+and route here. Expect the real die to be one and a half to two times the cell
+area. And ASAP7 is a predictive 7 nm kit built for research, not a
+manufacturable node, so that column shows how the design scales, not what a
+foundry would build for you.
+
+One more honest detail: abc is not bit deterministic. Two runs of the same
+script land on cell counts that differ by a few hundredths of a percent, which
+is why the sky130 row reads 51,952 here and 51,860 in the section above.
+
 ## The open defect
 
 `npu_top.v` reads weights at `wbuf[(cyc_i % 16) * N + i]`. With N = 8, i in
