@@ -2,12 +2,12 @@
  "checks": [
   {
    "check": "history is present",
-   "detail": "23 commits",
+   "detail": "24 commits",
    "ok": true
   },
   {
    "check": "every commit is authored and committed by the owner",
-   "detail": "23 commits, Prathmesh Katepallewar",
+   "detail": "24 commits, Prathmesh Katepallewar",
    "ok": true
   },
   {
@@ -17,27 +17,27 @@
   },
   {
    "check": "working tree is clean",
-   "detail": "?? hardware/reproducibility.py",
+   "detail": "M hardware/reproducibility.py",
    "ok": false
   },
   {
    "check": "HEAD is pushed",
-   "detail": "1bea434 Phase 7: banked memory and compute integrated and measured",
+   "detail": "307f7c1 Phases 7.1 to 11: SRAM compatible memory, timing, starvation and PPA",
    "ok": true
   },
   {
    "check": "every published artefact is committed",
-   "detail": "135 files hashed",
+   "detail": "153 files hashed",
    "ok": true
   },
   {
    "check": "the manifest describes files that exist",
-   "detail": "135 paths",
+   "detail": "153 paths",
    "ok": true
   },
   {
    "check": "a fresh clone passes the whole test suite",
-   "detail": "ALL CHECKS PASSED  (21.2 s)",
+   "detail": "ALL CHECKS PASSED  (22.1 s)",
    "ok": true
   },
   {
@@ -56,25 +56,40 @@
    "ok": true
   },
   {
-   "check": "no document claims a frequency",
+   "check": "PHASE7.md still makes no frequency claim",
    "detail": "none",
+   "ok": true
+  },
+  {
+   "check": "PHASE9_TIMING.md states that the timing is not signoff",
+   "detail": "limit stated",
+   "ok": true
+  },
+  {
+   "check": "PHASE9_TIMING.md states the frequency is an upper bound",
+   "detail": "limit stated",
    "ok": true
   }
  ],
- "commits": 23,
+ "commits": 24,
  "failed": [
   "working tree is clean"
  ],
- "head": "1bea4345eb3291c5ff1e16345d5880ff66e44a06",
+ "head": "307f7c1ac290d82c363c65d94c444c13b13c465b",
  "manifest": {
   "CYCLE_REPORT.md": "19985cb261b5436c1073e7ca56229d4727c52578ea134472dfa487b3c94075d6",
-  "GAP_ANALYSIS.md": "ef4505e493b93cf570876228a2791ec14f4dc77e8e65df0c4509630b2f4017b9",
+  "GAP_ANALYSIS.md": "11126294589fd660b28af512566326abfeca7af82d3632b2b2606e02702b2338",
   "HARDWARE.md": "0eb56e847c4a982dc7d21d10b9677ad45c56816ec4040afed94ba7da66c3d7eb",
   "MEMORY.md": "493e796f6c15a609e404d664dd7b57cc794bd9280435d484e567b89487a345f8",
   "MEMORY_ARCHITECTURE.md": "2fe38b1a31040e905a25f962597af33b2ec9e1b454cb90bf13ff8c52f36aa57d",
   "OPTIMIZATION_RESULTS.md": "6c885f3bc4efc361896ab9e09da7414678442639e5c1a58f85a7847dbb119859",
+  "PHASE10_STARVATION.md": "3d89edebb1f58dad529e26d2b8155d419dd688819482dc2c11c7cf6f53e3dc04",
+  "PHASE11_PPA.md": "83100e505e3cdd0c613828bac13d36ea55c5d54979eb7484ab4b0c4b723bda2a",
   "PHASE7.md": "274cb9e971027413d71f3d6e3c8fef07c5582f06f7c523de0d8e5138eb662392",
-  "README.md": "19bb399d8ebb4f1c2b82cbce152639dae8e8118271ae447df384916162248ecd",
+  "PHASE8_SRAM.md": "9cb659b067e6787c234fd3b8438828c7ba19a6143bf5430eb985840ad66267a7",
+  "PHASE9_TIMING.md": "9d5dda263f96af8f8267f441e20f2f4fe9a08dc609721e473213b34d63787feb",
+  "README.md": "d3faade703278b803c50fc1cdb225b03d2e0868e5b9c196dd0dfacce8cdf33ac",
+  "ROADMAP.md": "55f1aca4487f121f25553d44170541b35d508954677adf6502b4e0ae634b1972",
   "benchmarks/__init__.py": "86edfd4ce371c8c3a3b47c861a06ee57acc492020a413810d4280253df435367",
   "benchmarks/cnn.py": "daac378bfd63022bdd0871aeaadd18538be77de59402fbceb28b330fee813136",
   "benchmarks/gemm.py": "3187055c7326ceab6c6501187680b7fa9083647adc217da8fca094957826d4dd",
@@ -112,21 +127,25 @@
   "chip/opt/sim.py": "5260281946f0ffb05bd5f111c2798570c389a54f2bf4bff0fcdad4148d0198e0",
   "chip/rtl/act_mem.v": "83e6cecc657f05417d637d847e5265e143fcc41aef4a589f9984e1afebde0ae0",
   "chip/rtl/bank_buf.v": "5bf5653bda39078d6130defa1fccf13fc26d33e600e284827c8e5f3bc228a020",
+  "chip/rtl/bank_buf_any.v": "702a476cc22f03487bcdacb99bfce7e187ce7228fd4bbfb1eae27a5159360f86",
+  "chip/rtl/bank_buf_sram.v": "c0e1d79764490282338e3aa7e58e4571b6cfbd4ee8bf512b6d30f4958644bcb5",
   "chip/rtl/bank_mem.v": "efd8e629dbe28ff2ef4d76230f1ffefd0da7868197f551e09a9c03e41a83262b",
   "chip/rtl/conv_window.v": "441522a3a890e97ad37727133c887b382763869daf9264f4baabbb677c057aac",
   "chip/rtl/deep_acc.v": "2aed24d4648ca0553f5b4572fa4de98a7dc8c754f6085f0d690085f20eeb6610",
-  "chip/rtl/dma_ctrl.v": "75e0ee8c0748920e10e58b4100572ac1cbc7006e41243492aed40d2e09e941e5",
+  "chip/rtl/dma_ctrl.v": "9e49ffb20d03ec84e11c0ad76418d84a482a17583e6839b5851c978746d175aa",
   "chip/rtl/layer_seq.v": "7746cf2fc1e38d0b71d337d301200a704a1b862e0198c4022860560fbd508abe",
   "chip/rtl/mac_pe.v": "a71ae1dfd5a264a44501a9c0ce64ed1851ac4e1f361018fedee36e5a1f5aa86c",
-  "chip/rtl/npu_top.v": "50ce8ce280afc71c4e7e22b66b219a0d70d8941df550a03ce0914ca593370a9b",
+  "chip/rtl/npu_top.v": "c4844922b7545f4bf4afabd19d1eda03b38c6aae1a4aa10040262cbc5e5e9df1",
   "chip/rtl/requant_unit.v": "63e5610f95a223b9bf23aab8a22068f052109ad115d40358fc3ba2d8b2d93fdc",
   "chip/rtl/skew_fifo.v": "270579795daefe5e00bf8fc363d56f74f5dfd6dab92643a81c2844885cd05094",
+  "chip/rtl/sram_1r1w.v": "00b7c3affcf1406a48391bf6bfc32b6d5b38c328ab8ae33eba72de20912da407",
   "chip/rtl/systolic_array.v": "4f415e943b91624beac3ee7f2f9a6ef07f8def0f862b14f405c7d1f47dd97e7b",
   "chip/rtl/zero_gate.v": "5ab7ba2b0070def334dd7b4f25a257af6073fc36fad3ce27186606955447fc1f",
-  "chip/stats.txt": "8580e2de103eb2c4795c33b80cdde5d6047915855e1ddabda787b010c36e2e3f",
+  "chip/stats.txt": "52935b28fae2c760296a3b0b1a037f97fb20b759bfceb2e77dcaf0f69b223a15",
   "chip/tb/tb_bank_buf.v": "995727e9b290326e7b7aa9a8cc38feab7c3abf056bf47dc3b827482c1256c286",
   "chip/tb/tb_bank_mem.v": "f16244db5288f063a886e7eb1e9a154859e8c85c9fb5c6e8e178befed26705f6",
-  "chip/tb/tb_network.v": "ebc10c36992dad8dcef2bd01ec7b8b32efc45c1415cd9759e8ad8c35b6c5ef42",
+  "chip/tb/tb_network.v": "28782e01930c5a832a35a1f090a68c8e64f2076387ff6ac6a047c7f0ad605971",
+  "chip/tb/tb_sram_equiv.v": "e1efb30ac524b921c105ddbfac2f413ca8194a336d67088db36d2d12baa2bd89",
   "chip/tb/tb_systolic_array.v": "77e330a2df3d617b74d17d90219ad6e94bd6ec74d0f7fe60b946232d3de8d3f7",
   "chip/tools/audit_ui.py": "c3d8f6e6b5ab17f1fddd6283fa08caadf98bba1827ab71d99423c03993577d86",
   "chip/tools/build_asap7_lib.py": "bdcca6dea60aaa8115f39d90cc62c841599c7d7ebc88295c6c21ac085c328d64",
@@ -148,14 +167,18 @@
   "hardware/energy_model.py": "e61a00eae67f25e20a18bbddfe7bca0ce7b8edbdd14b6798fa8fab3de241ebd9",
   "hardware/memory_arch.py": "3bb51bf59ba3d58144cb7731fee3b39c596680ba60f7972d6f7e4bb853f05d2a",
   "hardware/memory_model.py": "ee2d476b9d159e4ca57bfbdeafe3a614c4aa8e130c4fde32605d88b56e8f2ccd",
+  "hardware/phase10_starvation.py": "add11528dd0962616782fb6ba274d5f9065a10efe19fcf728ed46984b93fe417",
+  "hardware/phase11_ppa.py": "978e9686d9a190881df23720cc76390480229a82b72f692e4b7c0efc680190c1",
   "hardware/phase7_calibrate.py": "f6f962bda3eb05215d7c86f40783a5190ec754f3dccd874c05ed8fa792f056d0",
-  "hardware/phase7_rtl.py": "09b546a0b251399e38f60d3c130cfecb7560e2a3e1d91505f80ea1b509974a81",
+  "hardware/phase7_rtl.py": "293105014d43a4c96d07606ce269d7bb5caf358b1b6d1aa6665027487521441a",
   "hardware/phase7_synth.py": "177665e18c0792dcc0d76c3ef0371c7a47414ec93ba4a5cd42ad18c0c912d0ea",
+  "hardware/phase9_timing.py": "0a793e5520f8e7810f7aca9e63a048f093ace25db257a2ecb51388634b85f685",
   "hardware/ppa.py": "326dcfc272f05899385e2853fc2c77a5a428c2313ad6c71a931fa10f501cbf9c",
-  "hardware/reproducibility.py": "707b0ae88bc01dd1ba6043c422a946b4adb434701be03e28cc5ca08ecbeadb78",
+  "hardware/reproducibility.py": "76c4d7dfdf217411f34c201c1263621cbaa32b61f7d5f9b1267c855cf92cf510",
   "hardware/rtl_memory.py": "5aad26cce741919143a2046744c6877937401c3537513db72f2a1a2033b10d5a",
-  "hardware/rtl_network.py": "06e5c04694a4991ebb9f4c5a27ad7f2957e61240668a751689e9f2c2980e1ced",
+  "hardware/rtl_network.py": "8cb33b7b838a0ee49ecc4b6c3335de8f0c475fb6330dbd687d02e08f36b24811",
   "hardware/rtl_validate.py": "31d2f9f4f11ae4e80e927e9f8a80d26cf184076cf0ee3fc5332786fa20589bda",
+  "hardware/sta.py": "451000f3e00e97dbd44012da5a734c9edc659ea811f77e5d0695d0a4d1efcb0d",
   "hardware/synth.py": "1cee3c6d3f7b0369a4e0e2c2bdefa9f629673387263a849b226093eff381b3ab",
   "models/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
   "models/graph_encoder.py": "a6830a88c6e0df6544fc8777a3b87b54b4427fc854d0a52f80c1da36cf23b4af",
@@ -178,14 +201,19 @@
   "reports/optimization_report.json": "93f82a0958dc2fd09e0e59771eb4f95cb7053cb3d4d91c45b91c622213e1350c",
   "reports/optimized_mapping.json": "c569c2022c62e382aaca6a3170d1442e9ccb4c5359337e34eb856a3a9e2ecac4",
   "reports/optimized_schedule.py": "0d52519de6404b91e150a27af1b28f7e4fa0db2b96a01c124d77004d44f4b03f",
+  "reports/phase10_starvation.json": "97868c9660332eec4707ee47d91150452a3593c823ad377e6128081ce24ff0f9",
+  "reports/phase11_buffers.json": "2f568b79bd77bae0b9ead85896300edcfc7c8648c1d1b92471ddee5b3529940f",
+  "reports/phase11_ppa.json": "c9ddf100d925e5a135729d58e5ff972b81c96d3526ba309f9d375984c8da185d",
   "reports/phase7_calibration.json": "37c5265a2efb678799d332c2601ff3aba293bc026ba342d4135e254db3c043c0",
   "reports/phase7_policy.json": "3abeb0d6fbfafb869e33f688382df300c9537f8cc98bf57ddd50bc6e07b60a94",
   "reports/phase7_rtl.json": "8547201e82f80e159ec1258a8f9512447aab446030c1ddaeebec838c7d40a62b",
   "reports/phase7_rtl_extra.json": "1614b1939b65c15ca237efe24a034a12acdce8cf4e576f0961a70bb697b9360c",
   "reports/phase7_synthesis.json": "4e6f0876e357ddded6ef067fd2f813548dfe40b25dd6619f6d1dc8337bb7251c",
+  "reports/phase8_rtl.json": "882efb2b24b1af86b58ae5da27f268833db01090a714e14768b2384d5a8b6f57",
+  "reports/phase9_timing.json": "adef8afe2cc0c83cd419e45d9c6556f56c11eeb37b7b4049882ec6f6c274e93b",
   "reports/policy.json": "714b3144394830cc0d8aee53da49fb6d32af9a0f64c70df01c3be33a5c06f2a0",
   "reports/policy_reliability.json": "3563e0a820e203c7f58f1cf7ff93e88cc381784a280e3a70869d354ffc0cc7fc",
-  "reports/reproducibility.json": "1cb89767734b11d43862bfa8343179ca0f8ab0ec53758cd961428df6dcfd3a9e",
+  "reports/reproducibility.json": "cf8ade44a7c3f2573872b126b23bd3965e79f1407844aa2ea06d209d299de489",
   "reports/rtl_latency_cache.json": "79b2cec59976e2738637db7ccc705710d029bccf4a08ddbca83700542e427240",
   "reports/rtl_memory.json": "3fc9346a69a042ea9e6f16af08cf73380e4f4408a3a6205f61e194dacf141190",
   "reports/rtl_network.json": "34c1ec9c159405dd510b29cad7fbd4ea0386702707b75878d42235764e8e7146",
@@ -195,7 +223,7 @@
   "reports/synthesis.json": "2673433594cd7192e1c5438f399726ddb2a68052f335840069ba2630f36033c3",
   "run_optimizer.py": "e7a6cf3c30f766decaadaf34b13c2909cbb94dc4d7beeb2e81ef2e7b7410b06a",
   "tests/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-  "tests/test_all.py": "2f7c5dc5a962b41b302d6395549c7b9cae7716eee55e011c4aa5ac47c94bfe91",
+  "tests/test_all.py": "57d7dc3b08c7ca8fcee44ab8f86d6cb6d40b19b229227f683d04f2c6acde1f38",
   "tools/check_toolchain.py": "37abfc889c22bcfcc876d076424315870d20958fa360e170ea931fec5ceac4a5",
   "training/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
   "training/dataset_generator.py": "0dff71e0307ec9b244d38636bc387a549b64b6b142b205a1f1cb4974067634ad",
@@ -207,5 +235,5 @@
   "email": "katepallewarprathmesh@gmail.com",
   "name": "Prathmesh Katepallewar"
  },
- "passed": 11
+ "passed": 13
 }

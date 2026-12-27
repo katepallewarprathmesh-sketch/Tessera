@@ -210,10 +210,16 @@ def check_reports(c: Checks) -> None:
     doc = open(os.path.join(ROOT, "PHASE7.md")).read()
     c.check("PHASE7.md quotes the measured 3,406 and 3,082",
             "3,406" in doc and "3,082" in doc, "both present")
-    c.check("no document claims a frequency",
+    c.check("PHASE7.md still makes no frequency claim",
             not re.search(r"\b\d+(\.\d+)?\s*(MHz|GHz)\b", open(
                 os.path.join(ROOT, "PHASE7.md")).read()),
             "none")
+    # the one document that does quote a frequency has to carry its own limits
+    t9 = open(os.path.join(ROOT, "PHASE9_TIMING.md")).read().lower()
+    c.check("PHASE9_TIMING.md states that the timing is not signoff",
+            "not a signoff" in t9 or "not signoff" in t9, "limit stated")
+    c.check("PHASE9_TIMING.md states the frequency is an upper bound",
+            "upper bound" in t9 or "optimistic" in t9, "limit stated")
 
 
 def main(argv=None) -> int:
