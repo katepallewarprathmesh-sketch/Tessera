@@ -1,0 +1,14 @@
+{
+ "macro_1copy": {
+  "cells": 8129,
+  "area_um2": 60155.2,
+  "flops": 193,
+  "macros": 16
+ },
+ "macro_2copy": {
+  "cells": 13074,
+  "area_um2": 97649.9,
+  "flops": 195,
+  "macros": 32
+ }
+}

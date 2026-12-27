@@ -47,7 +47,8 @@ module dma_ctrl #(
     // single weight buffer the block can be loaded once and left in place: the fill
     // for a tile then moves activations only. This is a hardware decision the policy
     // is allowed to make, so it is a parameter and not a rewrite.
-    parameter integer WRES = 0
+    parameter integer WRES = 0,
+    parameter integer STARVE_DBG = 0
 ) (
     input  wire              clk,
     input  wire              rst_n,
@@ -288,8 +289,13 @@ module dma_ctrl #(
                 have_data  <= 1'b1;
                 front_id   <= 16'd0;       // the priming fill lands in the front
             end
-            if (need_swap && !(ready_v && ready_id == want_id))
+            if (need_swap && !(ready_v && ready_id == want_id)) begin
                 starve_cycles <= starve_cycles + 32'd1;
+                if (STARVE_DBG) begin
+                    $display("STARVE want %0d ready_v %b ready_id %0d a_filled %b w_filled %b",
+                             want_id, ready_v, ready_id, a_filled, w_filled);
+                end
+            end
             if (hold_dep) defer_cycles <= defer_cycles + 32'd1;
 
             // ----------------------------------------------- prefetch the next tile

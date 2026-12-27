@@ -52,6 +52,11 @@ module npu_top #(
     parameter integer DBUF   = 1,
     parameter integer BANKS  = 16,
     parameter integer WRES   = 0,
+    // SRAM=1 builds the two streaming buffers out of sram_1r1w macro instances
+    // instead of behavioural arrays. The cycle behaviour is identical -- the
+    // equivalence bench pins that down -- so nothing else in this file changes: the
+    // difference is that the storage is memory and not sixteen thousand flip flops.
+    parameter integer SRAM   = 0,
     parameter integer BUFLINES = 128
 ) (
     input  wire                     clk,
@@ -272,8 +277,8 @@ module npu_top #(
                 assign w_buf_addr[i*16 +: 16] = (tap_issue * N) + i[15:0];
             end
 
-            bank_buf #(.W(W), .LINE(N), .BANKS(BANKS), .LINES(BUFLINES),
-                       .LANES(N), .DBUF(DBUF)) u_abuf (
+            bank_buf_any #(.W(W), .LINE(N), .BANKS(BANKS), .LINES(BUFLINES),
+                           .LANES(N), .DBUF(DBUF), .SRAM(SRAM)) u_abuf (
                 .clk(clk), .rst_n(rst_n),
                 .f_we(a_fill_we_s), .f_line(a_fill_line_s), .f_data(dma_a_data),
                 .f_done(a_fill_done_s),
@@ -286,8 +291,8 @@ module npu_top #(
 
             // with weight residency the weight buffer is a single buffer: the block
             // stays put for the whole layer, so there is nothing to ping pong
-            bank_buf #(.W(W), .LINE(N), .BANKS(BANKS), .LINES(BUFLINES),
-                       .LANES(N), .DBUF((WRES != 0) ? 0 : DBUF)) u_wbuf (
+            bank_buf_any #(.W(W), .LINE(N), .BANKS(BANKS), .LINES(BUFLINES),
+                           .LANES(N), .DBUF((WRES != 0) ? 0 : DBUF), .SRAM(SRAM)) u_wbuf (
                 .clk(clk), .rst_n(rst_n),
                 .f_we(w_fill_we_s), .f_line(w_fill_line_s), .f_data(dma_w_data),
                 .f_done(w_fill_done_s),

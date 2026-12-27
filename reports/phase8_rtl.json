@@ -1,0 +1,40 @@
+{
+  "images": 400,
+  "batches": 50,
+  "configs": [
+    {
+      "name": "banked_double_wres_sram",
+      "params": {
+        "BANKED": 1,
+        "DBUF": 1,
+        "BANKS": 16,
+        "WRES": 1,
+        "SRAM": 1
+      },
+      "ok": true,
+      "images": 400,
+      "batches": 50,
+      "cycles_mean": 3406.0,
+      "cycles_total": 170300,
+      "max_layer_delta": 0,
+      "bit_exact": true,
+      "accuracy": 98.75,
+      "incorrect": 5,
+      "wall_s": 112.9,
+      "tiles_mean": 54.0,
+      "zero_ops_mean": 1571.34,
+      "requant_cycles_mean": 432.0,
+      "mem_starve_mean": 206.0,
+      "mem_fill_mean": 1139.0,
+      "mem_overlap_mean": 687.0,
+      "mem_conflicts_mean": 0.0,
+      "mem_oob_mean": 0.0,
+      "mem_prime_mean": 10.0,
+      "mem_defer_mean": 135.0,
+      "buf_occupancy_mean": 128.0,
+      "layer0_cycles_mean": 1306.0,
+      "layer1_cycles_mean": 1659.0,
+      "layer2_cycles_mean": 441.0
+    }
+  ]
+}

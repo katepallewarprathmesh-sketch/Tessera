@@ -7,7 +7,7 @@ TB_NET   = tb/tb_network.v
 BUILD    = build
 N       ?= 4
 
-.PHONY: all sim wave lint model synth net netbanked mem membuf p7 clean
+.PHONY: all sim wave lint model synth net netbanked netsram mem membuf memequiv p7 clean
 
 all: sim
 
@@ -42,12 +42,15 @@ BANKED  ?= 0
 DBUF    ?= 1
 BANKS   ?= 16
 WRES    ?= 0
+SRAM    ?= 0
 SIMFLAGS = -P tb_network.BANKED=$(BANKED) -P tb_network.DBUF=$(DBUF) \
-           -P tb_network.BANKS=$(BANKS) -P tb_network.WRES=$(WRES)
+           -P tb_network.BANKS=$(BANKS) -P tb_network.WRES=$(WRES) \
+           -P tb_network.SRAM=$(SRAM)
 
 NETRTL   = rtl/mac_pe.v rtl/skew_fifo.v rtl/systolic_array.v rtl/deep_acc.v \
-           rtl/requant_unit.v rtl/act_mem.v rtl/layer_seq.v rtl/bank_buf.v \
-           rtl/dma_ctrl.v rtl/npu_top.v
+           rtl/requant_unit.v rtl/act_mem.v rtl/layer_seq.v rtl/bank_buf_any.v \
+           rtl/bank_buf.v rtl/bank_buf_sram.v rtl/sram_1r1w.v rtl/dma_ctrl.v \
+           rtl/npu_top.v
 net: | $(BUILD)
 	$(IV) -g2012 -o $(BUILD)/tb_network.vvp $(SIMFLAGS) $(TB_NET) $(NETRTL)
 	$(VVP) $(BUILD)/tb_network.vvp
@@ -69,6 +72,16 @@ p7: | $(BUILD)
 	python3 ../hardware/phase7_calibrate.py
 	python3 ../hardware/phase7_synth.py
 	python3 ../optimizer/memory_policy7.py
+
+# the same network with the buffers built out of single port macro instances
+netsram: | $(BUILD)
+	$(MAKE) net BANKED=1 DBUF=1 BANKS=16 WRES=1 SRAM=1
+
+# the buffer as simulated against the buffer as built
+memequiv: | $(BUILD)
+	$(IV) -g2012 -o $(BUILD)/tb_sram_equiv.vvp tb/tb_sram_equiv.v rtl/bank_buf.v \
+	        rtl/bank_buf_sram.v rtl/sram_1r1w.v
+	$(VVP) $(BUILD)/tb_sram_equiv.vvp
 
 # the older standalone banked store, model and hardware agreeing on conflict counts
 mem: | $(BUILD)

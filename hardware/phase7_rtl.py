@@ -37,6 +37,10 @@ CONFIGS = [
     ("banked_double", {"BANKED": 1, "DBUF": 1, "BANKS": 16, "WRES": 0}),
     ("banked_double_wres", {"BANKED": 1, "DBUF": 1, "BANKS": 16, "WRES": 1}),
     ("banked_double_8banks", {"BANKED": 1, "DBUF": 1, "BANKS": 8, "WRES": 0}),
+    # phase 8: the same machine with the buffers built from macro instances. The
+    # numbers should be identical to banked_double_wres, and identical is the claim.
+    ("banked_double_wres_sram", {"BANKED": 1, "DBUF": 1, "BANKS": 16, "WRES": 1,
+                                 "SRAM": 1}),
 ]
 
 COUNTERS = ["cycles", "tiles", "zero_ops", "requant_cycles", "mem_starve",

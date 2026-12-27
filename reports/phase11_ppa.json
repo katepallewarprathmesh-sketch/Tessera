@@ -1,0 +1,121 @@
+{
+ "rows": [
+  {
+   "name": "register_file",
+   "cycles": 3082.0,
+   "buildable": false,
+   "note": "8 read and 8 write ports over 2 KB: not buildable as SRAM",
+   "buffer_build": "ff",
+   "buffer_copies": 2,
+   "buffer_storage_bits": 16384,
+   "area_um2": 2048704.6,
+   "buffer_area_um2": 1676182.6,
+   "fmax_mhz": 128.1,
+   "us_per_image": 3.007,
+   "images_per_s": 332511.0
+  },
+  {
+   "name": "banked_single",
+   "cycles": 5082.0,
+   "buildable": true,
+   "note": "one buffer per stream, weights refetched",
+   "buffer_build": "ff",
+   "buffer_copies": 2,
+   "buffer_storage_bits": 16384,
+   "area_um2": 2048704.6,
+   "buffer_area_um2": 1676182.6,
+   "fmax_mhz": 122.8,
+   "us_per_image": 5.173,
+   "images_per_s": 193310.0,
+   "on_pareto": false
+  },
+  {
+   "name": "banked_single_wres",
+   "cycles": 4195.0,
+   "buildable": true,
+   "note": "one buffer per stream, weights resident",
+   "buffer_build": "ff",
+   "buffer_copies": 2,
+   "buffer_storage_bits": 16384,
+   "area_um2": 2048704.6,
+   "buffer_area_um2": 1676182.6,
+   "fmax_mhz": 122.8,
+   "us_per_image": 4.27,
+   "images_per_s": 234184.0,
+   "on_pareto": false
+  },
+  {
+   "name": "banked_double",
+   "cycles": 3406.0,
+   "buildable": true,
+   "note": "ping pong, weights refetched",
+   "buffer_build": "ff",
+   "buffer_copies": 4,
+   "buffer_storage_bits": 32768,
+   "area_um2": 3724887.2,
+   "buffer_area_um2": 3352365.2,
+   "fmax_mhz": 122.8,
+   "us_per_image": 3.467,
+   "images_per_s": 288432.0,
+   "on_pareto": false
+  },
+  {
+   "name": "banked_double_wres",
+   "cycles": 3406.0,
+   "buildable": true,
+   "note": "ping pong, weights resident: the policy's choice",
+   "buffer_build": "ff",
+   "buffer_copies": 3,
+   "buffer_storage_bits": 24576,
+   "area_um2": 2886795.9,
+   "buffer_area_um2": 2514273.9,
+   "fmax_mhz": 122.8,
+   "us_per_image": 3.467,
+   "images_per_s": 288432.0,
+   "on_pareto": false
+  },
+  {
+   "name": "banked_double_wres_sram",
+   "cycles": 3406.0,
+   "buildable": true,
+   "note": "same machine built from macro instances: bit identical to the row above",
+   "buffer_build": "sram",
+   "buffer_copies": 3,
+   "buffer_storage_bits": 24576,
+   "area_um2": 530327.0,
+   "buffer_area_um2": 157805.0,
+   "fmax_mhz": 122.8,
+   "us_per_image": 3.467,
+   "images_per_s": 288432.0,
+   "on_pareto": true
+  },
+  {
+   "name": "banked_double_8banks",
+   "cycles": 3406.0,
+   "buildable": false,
+   "note": "infeasible: 53.25 % accurate",
+   "buffer_build": "ff",
+   "buffer_copies": 3,
+   "buffer_storage_bits": 24576,
+   "area_um2": 2886795.9,
+   "buffer_area_um2": 2514273.9,
+   "fmax_mhz": 122.8,
+   "us_per_image": 3.467,
+   "images_per_s": 288432.0
+  }
+ ],
+ "pareto": [
+  "banked_double_wres_sram"
+ ],
+ "power": "not measured",
+ "areas": {
+  "buffer_ff_1": 838091.3,
+  "buffer_ff_2": 1585628.2,
+  "buffer_sram_1": 60155.0,
+  "buffer_sram_2": 97650.0,
+  "mesh": 341501.0,
+  "dma": 31021.0
+ },
+ "crypto_note": "",
+ "caveat": "area is logic only: no placement, no routing, no macro area (no memory compiler here); frequency is the Phase 9 pass with ideal clocks and zero wire delay"
+}

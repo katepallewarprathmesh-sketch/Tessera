@@ -1,0 +1,50 @@
+{
+ "measured_by_tile": {
+  "36": 75,
+  "52": 131
+ },
+ "total": 206,
+ "layers": {
+  "conv1": [
+   0,
+   35
+  ],
+  "conv2": [
+   36,
+   51
+  ],
+  "dense": [
+   52,
+   53
+  ]
+ },
+ "levers": {
+  "total": 206,
+  "rows": {
+   "36": {
+    "layer": "conv2",
+    "today": 75,
+    "activation_lines": 24,
+    "weight_lines": 72,
+    "with_a": 27,
+    "with_b": 39,
+    "with_ab": 15
+   },
+   "52": {
+    "layer": "dense",
+    "today": 131,
+    "activation_lines": 128,
+    "weight_lines": 128,
+    "with_a": 131,
+    "with_b": 67,
+    "with_ab": 67
+   }
+  },
+  "total_a": 158,
+  "total_b": 106,
+  "total_ab": 82
+ },
+ "implemented": false,
+ "baseline_cycles": 3406,
+ "note": "neither lever is implemented; no cycle count in this project reflects them"
+}

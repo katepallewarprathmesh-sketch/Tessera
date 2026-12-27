@@ -39,7 +39,8 @@ RTL_DIR = os.path.join(ROOT, "chip", "rtl")
 TB_DIR = os.path.join(ROOT, "chip", "tb")
 RTL_FILES = ["npu_top.v", "layer_seq.v", "act_mem.v", "requant_unit.v", "deep_acc.v",
              "systolic_array.v", "mac_pe.v", "skew_fifo.v",
-             "bank_buf.v", "dma_ctrl.v"]
+             "bank_buf_any.v", "bank_buf.v", "bank_buf_sram.v", "sram_1r1w.v",
+             "dma_ctrl.v"]
 
 # memory map, mirrored from layer_seq.v
 A_IMG = 0

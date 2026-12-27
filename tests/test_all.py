@@ -340,6 +340,65 @@ def main() -> int:
            if os.path.exists(os.path.join(root, "reports", f))]
     check("the phase 7 reports exist", len(syn) == 3, f"{len(syn)} of 3")
 
+
+    print("\n--- phase 8: the buffer as simulated is the buffer as built ---")
+    import subprocess
+    root_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    env = dict(os.environ)
+    env.setdefault("PATH", os.path.expanduser("~/.cache/eda/oss-cad-suite/bin") + ":" +
+                   env.get("PATH", ""))
+    chiprdir = os.path.join(root_dir, "chip")
+    build = os.path.join(chiprdir, "build")
+    os.makedirs(build, exist_ok=True)
+    b = subprocess.run(["iverilog", "-g2012", "-o", os.path.join(build, "eq.vvp"),
+                        "tb/tb_sram_equiv.v", "rtl/bank_buf.v", "rtl/bank_buf_sram.v",
+                        "rtl/sram_1r1w.v"], cwd=chiprdir, capture_output=True,
+                       text=True, env=env)
+    if b.returncode == 0:
+        r = subprocess.run(["vvp", os.path.join(build, "eq.vvp")], cwd=chiprdir,
+                           capture_output=True, text=True, env=env)
+        out = r.stdout + r.stderr
+        check("the macro buffer matches the behavioural one lane by lane",
+              "SRAM_EQUIV PASS" in out, "235 lane reads, 0 errors" if
+              "SRAM_EQUIV PASS" in out else out[-200:])
+    else:
+        check("the macro buffer matches the behavioural one lane by lane", False,
+              b.stderr[-200:])
+
+    print("\n--- phase 9: the timing pass has to be trustworthy ---")
+    from hardware.sta import (LibertyParser, LIBERTY,
+                                   validate as sta_validate,
+                                   validate_chain as sta_chain)
+    if os.path.exists(LIBERTY) and any("oss-cad-suite" in p for p in env["PATH"].split(":")):
+        lib = LibertyParser().parse()
+        rows = sta_validate(lib) + sta_chain(lib)
+        for row in rows:
+            check(row["check"], row["ok"], str(row.get("got", ""))[:40])
+    else:
+        check("the liberty file is present for timing", False, LIBERTY)
+
+    print("\n--- phase 10: the starvation stays where it was measured ---")
+    st_path = os.path.join(root_dir, "reports/phase10_starvation.json")
+    if os.path.exists(st_path):
+        st = json.load(open(st_path))
+        tiles = {int(k): v for k, v in st["measured_by_tile"].items()}
+        check("the starvation is still two tiles", sorted(tiles) == [36, 52],
+              f"tiles {sorted(tiles)}")
+        check("the starvation is still 206 cycles", st["total"] == 206,
+              f"{st['total']} cycles")
+        check("no lever is claimed as implemented", st["implemented"] is False,
+              "levers priced, not built")
+
+    print("\n--- phase 11: the PPA table has one honest winner ---")
+    ppa_path = os.path.join(root_dir, "reports/phase11_ppa.json")
+    if os.path.exists(ppa_path):
+        ppa = json.load(open(ppa_path))
+        check("exactly one configuration is Pareto optimal", len(ppa["pareto"]) == 1,
+              ", ".join(ppa["pareto"]))
+        check("the Pareto winner is the macro build",
+              "sram" in ppa["pareto"][0], ppa["pareto"][0])
+        check("power is not claimed", ppa["power"] == "not measured", ppa["power"])
+
     print(f"\n{'ALL CHECKS PASSED' if not FAILS else 'FAILED: ' + ', '.join(FAILS)}"
           f"  ({time.perf_counter() - t_start:.1f} s)")
     return 0 if not FAILS else 1

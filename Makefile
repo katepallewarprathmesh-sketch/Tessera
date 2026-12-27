@@ -6,8 +6,8 @@
 CHIP ?= chip
 PY   ?= python3
 
-.PHONY: help sim net netbanked membuf mem synth p7 p7-cal p7-synth p7-policy \
-        tests all clean
+.PHONY: help sim net netbanked netsram membuf memequiv mem synth p7 p7-cal p7-synth \
+        p7-policy p71 p8 p9 p10 p11 repro tests all clean
 
 help:
 	@echo "make sim         mesh self check, 12 tile configurations"
@@ -20,6 +20,14 @@ help:
 	@echo "make p7-cal      calibration of the model against the RTL"
 	@echo "make p7-synth    cells and area of the new memory logic (~10 min)"
 	@echo "make p7-policy   the memory search and its feasibility masks"
+	@echo "make netsram     whole network on the macro buffer build"
+	@echo "make memequiv    the two buffer builds, same stimulus (phase 8)"
+	@echo "make p71         reproducibility and commit checks (phase 7.1)"
+	@echo "make p8          400 images on the macro build (phase 8)"
+	@echo "make p9          timing, both mappings (phase 9)"
+	@echo "make p10         where the starvation is (phase 10)"
+	@echo "make p11         joint PPA (phase 11)"
+	@echo "make repro       p71 + p10 + p11, the quick evidence run"
 	@echo "make tests       the whole test suite"
 	@echo ""
 	@echo "Needs the OSS CAD Suite on PATH:"
@@ -54,6 +62,30 @@ p7-synth:
 
 p7-policy:
 	$(PY) optimizer/memory_policy7.py
+
+p71:
+	$(PY) hardware/reproducibility.py
+
+netsram:
+	$(MAKE) -C $(CHIP) netsram
+
+memequiv:
+	$(MAKE) -C $(CHIP) memequiv
+
+p8:
+	$(PY) hardware/phase7_rtl.py --images 400 --configs banked_double_wres_sram \
+	      --out reports/phase8_rtl.json
+
+p9:
+	$(PY) hardware/phase9_timing.py
+
+p10:
+	$(PY) hardware/phase10_starvation.py
+
+p11:
+	$(PY) hardware/phase11_ppa.py
+
+repro: p71 p10 p11
 
 tests:
 	$(PY) tests/test_all.py

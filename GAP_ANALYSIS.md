@@ -226,7 +226,17 @@ identical to the model. That closes the largest functional gap this document had
 
 ## 10. What I would do next, in order
 
-1. Get a static timing tool into the environment. Everything else on this list is
+0. **Pipeline the mesh.** Its accumulate chain through eight rows of PEs sets the clock at
+   128 MHz, which the Phase 9 pass now measures. One register halfway costs 54 cycles of
+   latency on 3,406 and would roughly halve the path. This is the largest remaining lever
+   and it is now first on the list, ahead of everything about memory.
+0b. **A memory compiler.** The buffers are macro instances with no extracted area, access
+   time or power. The logic around them is measured; the memory itself is a placeholder.
+0c. **Power, anywhere.** Nothing in this repository measures it.
+0d. **Two starvation levers, priced and not built.** 1.4 % and 2.9 %, see
+   `PHASE10_STARVATION.md`. No report claims them.
+1. Get a static timing tool into the environment. **Partly worked around in Phase 9** with
+   `hardware/sta.py`, which is validated but has no wire delay and no signoff corners. Everything else on this list is
    smaller. Without OpenSTA there is no frequency, no slack and no critical path,
    and the three array sizes can only be compared on cycles and area.
 2. ~~Wire the banked store into `npu_top`.~~ **Closed in Phase 7, and it did not go

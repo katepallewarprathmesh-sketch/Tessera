@@ -1,0 +1,244 @@
+{
+ "tool": "hardware/sta.py, this project's Liberty driven timing pass",
+ "not_opensta": true,
+ "liberty": "sky130_hd.lib",
+ "assumptions": {
+  "clock": "ideal: no insertion delay, no skew, no jitter",
+  "wires": "zero delay, no parasitics, no cross talk: optimistic",
+  "corners": "the one typical corner the library is named for",
+  "macro": "a blackboxed SRAM macro is modelled as 0.5 ns clock to out and 0.02 pF per address pin, because there is no memory compiler here to extract the real numbers",
+  "io": "0.05 ns input slew, 0.005 pF output load"
+ },
+ "designs": {
+  "dma_ctrl": {
+   "files": [
+    "chip/rtl/dma_ctrl.v"
+   ],
+   "params": {},
+   "mappings": {
+    "area": {
+     "cells": 2493,
+     "area_um2": 31021.0,
+     "fmax_mhz": 305.8,
+     "fmax_ghz": 0.3058,
+     "worst_setup_slack_ns": 0.729656,
+     "max_arrival_ns": 3.15629,
+     "flops_checked": 1082,
+     "critical_path": [
+      "286(nand4b_1).D->fall",
+      "290(nor4_1).C->rise",
+      "297(and4_1).B->rise",
+      "323(nor2_1).B->fall",
+      "450(a2bb2oi_1).B1->rise",
+      "451(o21ai_0).B1->fall END"
+     ],
+     "endpoint": {
+      "cell": "$auto$ff.cc:338:slice$4539",
+      "type": "sky130_fd_sc_hd__dfrtp_1",
+      "pin": "D",
+      "arrival_ns": 3.156289957004244,
+      "setup_ns": 0.11405434917971513
+     },
+     "synth_s": 1.1,
+     "period_scaling_delta_ns": 2.0
+    },
+    "delay": {
+     "cells": 2475,
+     "area_um2": 30604.4,
+     "fmax_mhz": 262.6,
+     "fmax_ghz": 0.2626,
+     "worst_setup_slack_ns": 0.192347,
+     "max_arrival_ns": 3.733529,
+     "flops_checked": 1082,
+     "critical_path": [
+      "261(nor3_1).B->rise",
+      "262(nand4b_1).D->fall",
+      "266(nor4_1).C->rise",
+      "274(nand4_1).B->fall",
+      "302(nand2_1).B->rise",
+      "884(o21ai_0).A1->fall END"
+     ],
+     "endpoint": {
+      "cell": "$auto$ff.cc:338:slice$4286",
+      "type": "sky130_fd_sc_hd__dfrtp_1",
+      "pin": "D",
+      "arrival_ns": 3.7335288615185904,
+      "setup_ns": 0.07412381614018293
+     },
+     "synth_s": 1.1,
+     "period_scaling_delta_ns": 2.0
+    }
+   }
+  },
+  "bank_buf_sram": {
+   "files": [
+    "chip/rtl/sram_1r1w.v",
+    "chip/rtl/bank_buf_sram.v"
+   ],
+   "params": {
+    "BANKS": 16,
+    "LINES": 32,
+    "LANES": 8
+   },
+   "mappings": {
+    "area": {
+     "cells": 12668,
+     "area_um2": 95367.7,
+     "fmax_mhz": 122.8,
+     "fmax_ghz": 0.1228,
+     "worst_setup_slack_ns": -4.146176,
+     "max_arrival_ns": 8.036816,
+     "flops_checked": 195,
+     "critical_path": [
+      "1417(and2_0).B->rise",
+      "1418(and3_1).C->rise",
+      "1419(and2_0).B->rise",
+      "1420(nand3_1).C->fall",
+      "1421(xor2_1).B->fall",
+      "1422(nor2_1).B->rise END"
+     ],
+     "endpoint": {
+      "cell": "$auto$ff.cc:338:slice$78797",
+      "type": "sky130_fd_sc_hd__dfxtp_1",
+      "pin": "D",
+      "arrival_ns": 8.036815594340709,
+      "setup_ns": 0.10936072458264152
+     },
+     "synth_s": 8.7,
+     "period_scaling_delta_ns": 2.0
+    },
+    "delay": {
+     "cells": 12670,
+     "area_um2": 94928.5,
+     "fmax_mhz": 109.5,
+     "fmax_ghz": 0.1095,
+     "worst_setup_slack_ns": -5.131107,
+     "max_arrival_ns": 9.021747,
+     "flops_checked": 195,
+     "critical_path": [
+      "1443(and2_0).B->fall",
+      "1444(and3_1).C->fall",
+      "1445(and2_0).B->fall",
+      "1446(and3_1).C->fall",
+      "1447(xnor2_1).B->rise",
+      "1448(nor2_1).B->fall END"
+     ],
+     "endpoint": {
+      "cell": "$auto$ff.cc:338:slice$78797",
+      "type": "sky130_fd_sc_hd__dfxtp_1",
+      "pin": "D",
+      "arrival_ns": 9.021746862424385,
+      "setup_ns": 0.109360181258328
+     },
+     "synth_s": 8.9,
+     "period_scaling_delta_ns": 2.0
+    }
+   }
+  },
+  "systolic_array": {
+   "files": [
+    "chip/rtl/mac_pe.v",
+    "chip/rtl/systolic_array.v"
+   ],
+   "params": {
+    "N": 8
+   },
+   "mappings": {
+    "area": {
+     "cells": 40687,
+     "area_um2": 341501.3,
+     "fmax_mhz": 128.1,
+     "fmax_ghz": 0.1281,
+     "worst_setup_slack_ns": -3.803955,
+     "max_arrival_ns": 7.685714,
+     "flops_checked": 3408,
+     "critical_path": [
+      "1691(nand4_1).B->rise",
+      "1696(a21oi_1).A1->fall",
+      "1699(o311ai_0).A3->rise",
+      "1853(a21oi_1).A2->fall",
+      "1854(a311oi_1).B1->rise",
+      "1855(o22a_1).B2->rise END"
+     ],
+     "endpoint": {
+      "cell": "$flatten\\g_row[0].g_col[0].u_pe.$auto$ff.cc:338:slice$4450",
+      "type": "sky130_fd_sc_hd__dfrtp_1",
+      "pin": "D",
+      "arrival_ns": 7.685714291992785,
+      "setup_ns": 0.11824110458719764
+     },
+     "synth_s": 11.8,
+     "period_scaling_delta_ns": 2.0
+    },
+    "delay": {
+     "cells": 42675,
+     "area_um2": 327152.5,
+     "fmax_mhz": 121.7,
+     "fmax_ghz": 0.1217,
+     "worst_setup_slack_ns": -4.216743,
+     "max_arrival_ns": 8.104779,
+     "flops_checked": 3408,
+     "critical_path": [
+      "1791(nor2_1).B->rise",
+      "1792(lpflow_inputiso1p_1).SLEEP->rise",
+      "1945(maj3_1).C->rise",
+      "1947(xnor2_1).A->fall",
+      "1948(a21oi_1).A2->rise",
+      "1950(nor2_1).A->fall END"
+     ],
+     "endpoint": {
+      "cell": "$flatten\\g_row[0].g_col[0].u_pe.$auto$ff.cc:338:slice$4450",
+      "type": "sky130_fd_sc_hd__dfrtp_1",
+      "pin": "D",
+      "arrival_ns": 8.104778592639517,
+      "setup_ns": 0.11196444415530495
+     },
+     "synth_s": 11.8,
+     "period_scaling_delta_ns": 2.0
+    }
+   }
+  }
+ },
+ "validation": [
+  {
+   "check": "the library's own table entry is reproduced",
+   "ok": true,
+   "want": 0.1892714,
+   "got": 0.1892714
+  },
+  {
+   "check": "delay rises with load",
+   "ok": true,
+   "slow": 0.04036081481008568,
+   "fast": 0.1521811512082328
+  },
+  {
+   "check": "delay rises with input slew",
+   "ok": true,
+   "fast": 0.027496868026519496,
+   "slow": 0.09567352725452918
+  },
+  {
+   "check": "a ten inverter chain matches a hand computed delay",
+   "ok": true,
+   "hand": 0.43434,
+   "engine": 0.43434,
+   "note": "both polarities carried, load one pin capacitance a stage"
+  },
+  {
+   "check": "dma_ctrl: slack scales exactly with period",
+   "ok": true,
+   "delta_ns": 2.0
+  },
+  {
+   "check": "bank_buf_sram: slack scales exactly with period",
+   "ok": true,
+   "delta_ns": 2.0
+  },
+  {
+   "check": "systolic_array: slack scales exactly with period",
+   "ok": true,
+   "delta_ns": 2.0
+  }
+ ]
+}

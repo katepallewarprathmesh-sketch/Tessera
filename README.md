@@ -135,6 +135,22 @@ into a time.
 bugs behind them, `OPTIMIZATION_RESULTS.md` is the configuration comparison and the
 masked out candidates.
 
+### Phases 7.1 to 11: memory that is memory, and a clock
+
+| phase | what was done | result |
+| --- | --- | --- |
+| 7.1 | reproducibility: a fresh clone must pass the suite, the same run must give the same counters, every commit authored by the owner | 12 checks, all pass |
+| 8 | the streaming buffers rebuilt from single port SRAM macros with no storage flops | buffer logic **1.586 mm² → 0.098 mm²**, network still **3,406 cycles, bit exact**, equivalence proven lane by lane |
+| 9 | no OpenSTA here, so a Liberty driven timing pass was written and validated four ways | mesh **128 MHz**, memory **123 MHz**, one closure iteration on the buffer's arbitration (84 → 123 MHz) |
+| 10 | the 206 starvation cycles located per tile | **all of it is two tiles**: conv2's first, 75 cycles; dense's first, 131. Two levers priced, neither implemented |
+| 11 | joint PPA on measured columns | one Pareto winner: macro build, ping pong, resident weights — 3,406 cycles, 0.530 mm², 3.47 µs an image |
+
+The honest limits are in the phase documents and repeated here because they matter: the
+frequency is **not signoff** (ideal clock, no wire delay, one corner), the memory has **no
+macro area or access time** because there is no memory compiler on this machine, **power is
+not measured anywhere**, and of the two starvation levers **neither is built**. `ROADMAP.md`
+is the status table with the next four things in order.
+
 Two experiments sit alongside it. **Structured 2:4 pruning** takes the shipped
 digit model from 98.75 to 94.50 percent on the held out split while removing 49.8
 percent of the multiplies, and saves **zero cycles**, because the mesh has no zero
