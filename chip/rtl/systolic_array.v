@@ -43,6 +43,7 @@ module systolic_array #(
 
     wire en    = in_valid | (cyc != 16'd0) | start;   // array is live during a tile
     wire clear = (cyc == 16'd0);                      // frame boundary -> seed acc
+    wire acc_en = en & (cyc < LAT[15:0]);             // window guard: stop accumulating once the tile has left the mesh
 
     assign out_valid = (cyc == LAT[15:0]);
 
@@ -50,7 +51,7 @@ module systolic_array #(
     wire signed [W-1:0] a_el [0:N-1];
     wire signed [W-1:0] b_el [0:N-1];
 
-    genvar i, j, s;
+    genvar i, j;
     generate
         for (i = 0; i < N; i = i + 1) begin : g_unpack
             assign a_el[i] = a_col[i*W +: W];
@@ -66,6 +67,7 @@ module systolic_array #(
 
     generate
         for (i = 0; i < N; i = i + 1) begin : g_skew_a
+            integer s;
             always @(posedge clk or negedge rst_n) begin
                 if (!rst_n) begin
                     for (s = 0; s < N; s = s + 1) a_sk[i*N + s] <= {W{1'b0}};
@@ -76,6 +78,7 @@ module systolic_array #(
             end
         end
         for (j = 0; j < N; j = j + 1) begin : g_skew_b
+            integer s;
             always @(posedge clk or negedge rst_n) begin
                 if (!rst_n) begin
                     for (s = 0; s < N; s = s + 1) b_sk[j*N + s] <= {W{1'b0}};
@@ -124,7 +127,7 @@ module systolic_array #(
                 mac_pe #(.W(W), .ACCW(ACCW)) u_pe (
                     .clk   (clk),
                     .rst_n (rst_n),
-                    .en    (en),
+                    .en    (acc_en),
                     .clear (clear),
                     .a_in  (a_h[IDX]),
                     .b_in  (b_v[IDX]),

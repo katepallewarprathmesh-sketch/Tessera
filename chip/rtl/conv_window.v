@@ -32,7 +32,9 @@ module conv_window #(
     input  wire                     in_valid,    // din holds the next pixel
     input  wire signed [W-1:0]      din,         // raster scan order, row major
     output reg                      win_valid,   // window is aligned to an output position
-    output reg  signed [W-1:0]      win [0:8]    // win[ky*3+kx]
+    output reg  signed [9*W-1:0]    win_flat     // packed, not an unpacked port: yosys cannot parse
+                                                  // an unpacked array in a port list. Lane (ky*3+kx)
+                                                  // sits at win_flat[(ky*3+kx)*W +: W].
 );
     // three line buffers, each IMG deep: rb[0] is the newest row
     reg signed [W-1:0] lb0 [0:IMG-1];
@@ -91,9 +93,9 @@ module conv_window #(
             cnt <= cnt + 16'd1;
             // a full 3x3 window exists from the third row, third column onward
             win_valid <= (row >= 16'd2) && (col >= 16'd2);
-            win[0] <= c02; win[1] <= c01; win[2] <= c00;   // ky = 2 (oldest row)
-            win[3] <= c12; win[4] <= c11; win[5] <= c10;
-            win[6] <= c22; win[7] <= c21; win[8] <= c20;
+            win_flat[0*W +: W] <= c02; win_flat[1*W +: W] <= c01; win_flat[2*W +: W] <= c00;  // ky = 2 (oldest row)
+            win_flat[3*W +: W] <= c12; win_flat[4*W +: W] <= c11; win_flat[5*W +: W] <= c10;
+            win_flat[6*W +: W] <= c22; win_flat[7*W +: W] <= c21; win_flat[8*W +: W] <= c20;
         end else begin
             win_valid <= 1'b0;
         end

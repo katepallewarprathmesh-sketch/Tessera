@@ -1,44 +1,24 @@
 `timescale 1ns / 1ps
 // -----------------------------------------------------------------------------
-// tb_systolic_array.v -- self-checking testbench for a 4x4 INT8 systolic array.
+// tb_systolic_array.v -- self-computing testbench for the NxN INT8 systolic array.
 //
-// Feed protocol (what the skew logic expects):
-//   cycle k (k = 0..N-1):  a_col = k-th COLUMN of A ,  b_row = k-th ROW of B
-// The skew registers stagger the two streams so A[i][k] and B[k][j] land on
-// PE(i,j) together on cycle k+i+j.  C is valid LAT = 3N-2 cycles after start.
+// Earlier versions of this file carried a hand-written golden vector packed
+// MSB-first while the RTL indexes lanes LSB-first. Two reversals cancelled and
+// the test passed without proving the lane mapping. This version computes the
+// golden matrix at run time from the same stimulus it drives, so a pass means
+// the hardware really produced A*B at the documented lane index i*N+j.
 //
-// Run:  make sim        (needs Icarus Verilog: apt install iverilog)
+// Protocol exercised:  start pulse, then N cycles of (column k of A, row k of B),
+// then zeros on the bus while the wavefront drains. C is valid at LAT = 3N-2.
+//
+// Run:  ./chip/tools/run_eda.sh sim
 // -----------------------------------------------------------------------------
 module tb_systolic_array;
-    localparam integer N    = 4;
-    localparam integer W    = 8;
-    localparam integer ACCW = 32;
-    localparam integer LAT  = 3*N - 2;
-
-    // ---- stimulus, flat row-major matrices --------------------------------
-    localparam [N*N*W-1:0] A_VEC = {
-        8'sd8, 8'sd2, 8'sd3, 8'sd8,
-        8'sd1, 8'sd5, 8'sd6, -8'sd5,
-        -8'sd8, -8'sd4, -8'sd4, 8'sd7,
-        8'sd8, -8'sd9, 8'sd0, 8'sd6
-    };
-    localparam [N*N*W-1:0] B_VEC = {
-        -8'sd7, 8'sd6, -8'sd7, -8'sd1,
-        8'sd6, -8'sd4, -8'sd3, -8'sd4,
-        8'sd4, -8'sd5, 8'sd9, -8'sd1,
-        8'sd0, 8'sd0, 8'sd2, 8'sd1
-    };
-    // ---- golden result C = A*B -------------------------------------------
-        // C row 0: [-32, 25, -19, -11]
-        // C row 1: [47, -44, 22, -32]
-        // C row 2: [16, -12, 46, 35]
-        // C row 3: [-110, 84, -17, 34]
-    localparam [N*N*ACCW-1:0] C_VEC = {
-        -32'sd32, 32'sd25, -32'sd19, -32'sd11,
-        32'sd47, -32'sd44, 32'sd22, -32'sd32,
-        32'sd16, -32'sd12, 32'sd46, 32'sd35,
-        -32'sd110, 32'sd84, -32'sd17, 32'sd34
-    };
+    localparam integer N     = 4;
+    localparam integer W     = 8;
+    localparam integer ACCW  = 32;
+    localparam integer LAT   = 3*N - 2;
+    localparam integer TILES = 200;
 
     reg                     clk = 0;
     reg                     rst_n = 0;
@@ -49,65 +29,125 @@ module tb_systolic_array;
     wire [N*N*ACCW-1:0]     c_flat;
     wire                    out_valid;
 
-    integer k, i, j, idx, errors = 0;
+    integer k, i, j, idx, tile, errors, checked;
+    integer seed;
 
-    always #0.5 clk = ~clk;      // 1 GHz
+    // stimulus and golden model, plain unpacked storage (no bit-order games)
+    reg signed [W-1:0]    A [0:N*N-1];
+    reg signed [W-1:0]    B [0:N*N-1];
+    integer signed        G [0:N*N-1];
+
+    always #0.5 clk = ~clk;                      // 1 GHz
 
     systolic_array #(.N(N), .W(W), .ACCW(ACCW)) dut (
         .clk(clk), .rst_n(rst_n), .start(start), .in_valid(in_valid),
         .a_col(a_col), .b_row(b_row), .c_flat(c_flat), .out_valid(out_valid)
     );
 
+    function integer signed elem_c(input integer ii, input integer jj);
+        integer kk, acc;
+        begin
+            acc = 0;
+            for (kk = 0; kk < N; kk = kk + 1)
+                acc = acc + A[ii*N + kk] * B[kk*N + jj];
+            elem_c = acc;
+        end
+    endfunction
+
+    task run_tile;
+        begin
+            // ---- stimulus
+            for (idx = 0; idx < N*N; idx = idx + 1) begin
+                A[idx] = $random(seed) % 9;      // -8..8, covers the INT8 edge
+                B[idx] = $random(seed) % 9;
+            end
+            // ---- golden, computed here from the very same numbers
+            for (i = 0; i < N; i = i + 1)
+                for (j = 0; j < N; j = j + 1)
+                    G[i*N + j] = elem_c(i, j);
+
+            @(negedge clk);
+            start = 1;
+            @(negedge clk);
+            start = 0;
+
+            // ---- feed: lane i carries A[i][k], lane j carries B[k][j]
+            for (k = 0; k < N; k = k + 1) begin
+                in_valid = 1;
+                for (i = 0; i < N; i = i + 1) a_col[i*W +: W] = A[i*N + k];
+                for (j = 0; j < N; j = j + 1) b_row[j*W +: W] = B[k*N + j];
+                @(negedge clk);
+            end
+            in_valid = 0;
+            a_col = {N*W{1'b0}};                 // drain with zeros so stale operands
+            b_row = {N*W{1'b0}};                 // cannot keep multiplying into acc
+
+            while (out_valid !== 1'b1) @(negedge clk);
+
+            // ---- check, with the lane index the RTL documents: i*N+j
+            for (i = 0; i < N; i = i + 1)
+                for (j = 0; j < N; j = j + 1) begin
+                    idx = i*N + j;
+                    checked = checked + 1;
+                    if ($signed(c_flat[idx*ACCW +: ACCW]) !== G[idx]) begin
+                        if (errors < 8)
+                            $display("  MISMATCH tile %0d C[%0d][%0d] = %0d, expected %0d",
+                                     tile, i, j, $signed(c_flat[idx*ACCW +: ACCW]), G[idx]);
+                        errors = errors + 1;
+                    end
+                end
+            @(negedge clk);
+        end
+    endtask
+
     initial begin
-        rst_n = 0;
+        seed = 32'h1234_5678;
+        errors = 0; checked = 0;
+
         for (k = 0; k < 3; k = k + 1) @(posedge clk);
         rst_n = 1;
 
-        @(negedge clk);
-        start = 1;
-        @(negedge clk);
-        start = 0;
-
-        // ---- feed phase: k-th column of A , k-th row of B -----------------
+        // ---- tile 0 is the fixed corner case: every entry at an INT8 extreme
+        for (idx = 0; idx < N*N; idx = idx + 1) begin
+            A[idx] = (idx[0]) ? 8'sd127 : -8'sd128;
+            B[idx] = (idx[1]) ? 8'sd127 : -8'sd128;
+        end
+        for (i = 0; i < N; i = i + 1)
+            for (j = 0; j < N; j = j + 1)
+                G[i*N + j] = elem_c(i, j);
+        @(negedge clk); start = 1; @(negedge clk); start = 0;
         for (k = 0; k < N; k = k + 1) begin
             in_valid = 1;
-            for (i = 0; i < N; i = i + 1)
-                a_col[i*W +: W] = A_VEC[(i*N + k)*W +: W];     // A[i][k]
-            for (j = 0; j < N; j = j + 1)
-                b_row[j*W +: W] = B_VEC[(k*N + j)*W +: W];     // B[k][j]
+            for (i = 0; i < N; i = i + 1) a_col[i*W +: W] = A[i*N + k];
+            for (j = 0; j < N; j = j + 1) b_row[j*W +: W] = B[k*N + j];
             @(negedge clk);
         end
-        in_valid = 0;
-
-        // ---- drain: wait for the wavefront to leave the mesh --------------
+        in_valid = 0; a_col = {N*W{1'b0}}; b_row = {N*W{1'b0}};
         while (out_valid !== 1'b1) @(negedge clk);
-        @(negedge clk);
-
-        // ---- check every accumulator against the golden tile -------------
-        $display("C (from RTL) =");
-        for (i = 0; i < N; i = i + 1) begin
-            $write("   ");
+        for (i = 0; i < N; i = i + 1)
             for (j = 0; j < N; j = j + 1) begin
-                idx = i*N + j;
-                $write("%6d ", $signed(c_flat[idx*ACCW +: ACCW]));
-                if (c_flat[idx*ACCW +: ACCW] !== C_VEC[idx*ACCW +: ACCW]) begin
-                    $display("\n  MISMATCH C[%0d][%0d] = %0d (expected %0d)",
-                             i, j, $signed(c_flat[idx*ACCW +: ACCW]),
-                             $signed(C_VEC[idx*ACCW +: ACCW]));
+                idx = i*N + j; checked = checked + 1;
+                if ($signed(c_flat[idx*ACCW +: ACCW]) !== G[idx]) begin
+                    $display("  MISMATCH corner C[%0d][%0d] = %0d, expected %0d",
+                             i, j, $signed(c_flat[idx*ACCW +: ACCW]), G[idx]);
                     errors = errors + 1;
                 end
             end
-            $write("\n");
-        end
+        @(negedge clk);
 
-        $display("latency = %0d cycles for %0d MACs", LAT, N*N*N);
+        // ---- random tiles, back to back
+        for (tile = 1; tile < TILES; tile = tile + 1) run_tile;
+
+        $display("tiles %0d, accumulators checked %0d, MACs exercised %0d",
+                 TILES, checked, TILES*N*N*N);
+        $display("latency %0d cycles per tile", LAT);
         if (errors == 0) $display("RESULT: PASS");
         else             $display("RESULT: FAIL (%0d mismatches)", errors);
         $finish;
     end
 
     initial begin
-        #10000;
+        #2000000;
         $display("RESULT: TIMEOUT -- out_valid never asserted");
         $finish;
     end

@@ -13,3 +13,6 @@ chip/data/linaige/
 parsetab.py
 parser.out
 __pycache__/
+
+# open-source EDA toolchain, fetched on demand by chip/tools/get_eda.sh
+.eda/

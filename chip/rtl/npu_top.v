@@ -71,14 +71,14 @@ module npu_top #(
 
     // ------------------------------------------------- window front end (conv)
     wire                win_valid;
-    wire signed [W-1:0] win [0:8];
+    wire signed [9*W-1:0] win_flat;   // 3x3 window, nine packed lanes
     conv_window #(.W(W), .IMG(IMG), .CHAN(1)) u_window (
         .clk(clk), .rst_n(rst_n),
         .load(layer_start && (layer_id == 2'd0)),
         .in_valid(px_valid && (layer_id != 2'd2)),
         .din(px_din),
         .win_valid(win_valid),
-        .win(win)
+        .win_flat(win_flat)
     );
 
     // ------------------------------------------------- operand queues per row
@@ -101,7 +101,7 @@ module npu_top #(
             skew_fifo #(.W(W), .DEPTH(8), .PTRW(3)) u_aq (
                 .clk(clk), .rst_n(rst_n), .flush(layer_start),
                 .push(busy), .pop(busy),
-                .din(win_valid ? win[(i % 3) + (i / 3) * 3] : {W{1'b0}}),
+                .din(win_valid ? win_flat[i*W +: W] : {W{1'b0}}),
                 .dout(a_q[i]), .empty(), .full(), .level(a_lvl[i])
             );
             skew_fifo #(.W(W), .DEPTH(8), .PTRW(3)) u_bq (
