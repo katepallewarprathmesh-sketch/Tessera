@@ -64,8 +64,9 @@ LEAKS = {
     r"hardware/": "a repository path",
     r"tools/": "a repository path",
     r"reports/": "a repository path",
-    r"[\w\-]+\.(v|sv|py|md|json|lib|ys)\b": "a source or build file name",
-    r"\bmake [a-z0-9]": "a build command",
+    r"[A-Za-z_][\w\-]{2,}\.(v|sv|py|md|json|lib|ys)\b": "a source or build file name",
+    r"\bmake (?:p\d{1,2}|sim|test|synth|ppa|site|all|clean|meshp)\b": "a build command",
+    r"\bmake -C\b": "a build command",
     r"(?i)\byosys\b|\babc\b|iverilog|verilator|\bicarus\b": "a tool name",
     r"(?i)\bverilog\b|\bsystemverilog\b": "a source language",
     r"(?i)liberty|\bsky130\b|opensta|\bnetlist\b": "a named library or tool",
@@ -146,12 +147,9 @@ def static_checks() -> None:
     for phrase, why in HONESTY.items():
         check(f'says "{phrase}"', phrase.lower() in hw.lower(), why)
 
-    print("\n--- the public page keeps the workshop out of the shop window ---")
-    strip_start = read("index.html").find('<div class="hwStrip">')
-    strip = ""
-    if strip_start >= 0:
-        strip = read("index.html")[strip_start:read("index.html").find("</div>\n\n  <footer>", strip_start)]
-    for label, text in (("silicon.html", hw), ("the demo page's results strip", strip)):
+    print("\n--- every public page keeps the workshop out of the shop window ---")
+    for label, text in (("silicon.html", hw), ("index.html", read("index.html")),
+                        ("design.html", read("design.html"))):
         leaks = []
         for pattern, why in LEAKS.items():
             for m in re.finditer(pattern, text):

@@ -197,7 +197,7 @@
         operand&nbsp;B flows south, and the answer is already sitting in the grid when the wave exits.
         Press play and follow a single value across the silicon.</p>
       <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap">
-        <span class="pill">RTL: <b>Verilog</b></span>
+        <span class="pill">cell: <b>int8 × int8 → int32</b></span>
         <span class="pill">verified dataflow: <b>C = A×B</b></span>
         <span class="pill">latency: <b>3N−2</b> cycles</span>
       </div>
@@ -318,24 +318,24 @@
     </div>
   </section>
 
-  <!-- ============================== rtl ============================== -->
+  <!-- ========================= processing element ========================== -->
   <section>
-    <h2><span>the actual hardware</span>Processing element · <code style="font-family:var(--mono);font-size:12px;color:var(--dim)">chip/rtl/mac_pe.v</code></h2>
+    <h2><span>the actual hardware</span>Processing element · one cell of the grid</h2>
     <div class="card" style="overflow:hidden">
       <div class="codehead">
         <span>output-stationary MAC · 1 cycle / operation</span>
-        <span>synthesizable Verilog-2001</span>
+        <span>registers only, one operation per cycle</span>
       </div>
-<pre><span class="k">always</span> @(<span class="k">posedge</span> clk <span class="k">or</span> <span class="k">negedge</span> rst_n) <span class="k">begin</span>
-  <span class="k">if</span> (!rst_n) <span class="k">begin</span>
-      a_out &lt;= 0;  b_out &lt;= 0;  acc &lt;= 0;
-  <span class="k">end else if</span> (en) <span class="k">begin</span>
-      a_out &lt;= a_in;                       <span class="c">// 1-cycle hop east</span>
-      b_out &lt;= b_in;                       <span class="c">// 1-cycle hop south</span>
-      acc   &lt;= clear ? (a_in * b_in)       <span class="c">// frame start</span>
-                     : (acc + a_in * b_in); <span class="c">// accumulate</span>
-  <span class="k">end</span>
-<span class="k">end</span></pre>
+<pre style="white-space:pre-wrap">every clock, while the cell is enabled:
+    east   &larr;  the value arriving from the west        <span class="c">// one hop per cycle</span>
+    south  &larr;  the value arriving from the north       <span class="c">// one hop per cycle</span>
+    acc    &larr;  acc + (west &times; north)                   <span class="c">// accumulate</span>
+    on the first beat of a frame:
+    acc    &larr;  west &times; north                          <span class="c">// start clean</span></pre>
+      <p style="padding:0 18px 16px;margin:0;color:var(--dim);font-size:13px">That is the whole cell.
+      Three registers, one multiplier, one adder, and no state of its own beyond the running sum.
+      Everything the mesh does — the skew, the reuse, the wavefront — falls out of every cell doing
+      exactly this on the same clock.</p>
     </div>
   </section>
 
@@ -345,29 +345,29 @@
     <p>The mesh on this page is the compute core. A working accelerator around it needs four more
       blocks, and each one removes a specific waste that the first version of NPU-1 lived with.</p>
     <table class="v2tbl"><colgroup><col class="a"><col class="b"><col class="c"></colgroup>
-      <thead><tr><th>block</th><th>what it removes</th><th>file</th></tr></thead>
+      <thead><tr><th>block</th><th>what it removes</th><th>cost of not having it</th></tr></thead>
       <tbody>
         <tr><td>line buffers and a 3 tap ring</td>
             <td>materialising nine copies of every pixel. Three row buffers slide a 3 by 3 window, so
                 a pixel is read once and reused nine times</td>
-            <td><code>rtl/conv_window.v</code></td></tr>
+            <td>nine reads of every pixel instead of one</td></tr>
         <tr><td>skew queues</td>
             <td>idle mesh cycles while operands arrive. Row i and column j are delayed by their own
                 index, and the queue lets the loader run a tile ahead</td>
-            <td><code>rtl/skew_fifo.v</code></td></tr>
+            <td>the mesh idling while operands catch up</td></tr>
         <tr><td>deep accumulator frame</td>
             <td>padding K to a whole tile. A 9 tap kernel was costing two 22 cycle tiles because it
                 was padded to 16. Streaming all K behind one accumulator costs
                 (rows + K + cols - 2) cycles in total</td>
-            <td><code>rtl/deep_acc.v</code></td></tr>
+            <td>144 padded tiles where 54 would do</td></tr>
         <tr><td>zero gate</td>
             <td>wasted power, not wasted time. 48 percent of activations are exactly zero after ReLU,
                 so those multipliers are clock gated. The counter is reported on the demo page</td>
-            <td><code>rtl/zero_gate.v</code></td></tr>
+            <td>multipliers switching on zeros all day</td></tr>
         <tr><td>requant unit</td>
             <td>a wide accumulator leaking into an 8 bit pipeline. Dequantise, bias, ReLU, requantise,
                 saturate, one stage per output element</td>
-            <td><code>rtl/requant_unit.v</code></td></tr>
+            <td>a 32 bit accumulator leaking into an 8 bit pipeline</td></tr>
       </tbody>
     </table>
     <p style="margin-top:14px">The effect on the shipped network, which is two 3 by 3 convolution
@@ -410,15 +410,15 @@
       until phase 12 pipelined it to 162.0, after which the streaming buffers became the binding block
       at 122.8 MHz. The full dashboard, the development timeline, the limitations and the roadmap live
       on the hardware page.</p>
-    <p><a href="silicon.html">↗ the silicon: RTL results, timing, PPA, limits and the next four phases</a></p>
+    <p><a href="silicon.html">↗ the silicon: measured cycles, estimated timing and area, the limits and the next four phases</a></p>
   </section>
 
   <footer>
     Tessera · output-stationary INT8 MAC mesh<br>
-    RTL: chip/rtl/{mac_pe,systolic_array}.v · self-checking testbench: chip/tb/tb_systolic_array.v
-    (<code>make sim</code> with Icarus Verilog) · <code>python3 chip/model/probe.py</code> re-derives every number on this page<br>
-    Numbers are cycle-accurate for the RTL above. Throughput is compute-only at 1 GHz; real parts give up a
-    large fraction of it to DRAM traffic and control. That gap is the actual frontier of AI chip design.
+    Cycle numbers are exact: a behavioural model and the register-transfer design agree beat for beat on
+    four hundred digits. Throughput at 122.8 MHz is a timing estimate, not a signed off device — no wire
+    delay, no parasitics, one typical corner. Real parts give up a large fraction of that to DRAM traffic
+    and control, and that gap is the actual frontier of AI chip design.
   </footer>
 </div>
 

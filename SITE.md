@@ -91,6 +91,7 @@ many images, what the reference model is, what a synthesis estimate does and doe
 an analytical timing estimate is an upper bound, and what is simply not measured. Methodology, yes;
 workbench, no.
 
-The pre-existing deep-dive page (`design.html`) and the demo page's footer still name source files
-and tools, because those pages are an RTL walkthrough by design. Whether they get the same
-treatment is an open question for the owner, not something to change underneath them.
+All three pages are covered. That includes `design.html`, which used to print the source of a
+processing element and a column of file names next to each block: it now describes what the cell
+does on each clock beat and what each block buys, and the walkthrough reads better for it. The
+demo page's footer and its offline measurements say what was measured, not which script ran.
