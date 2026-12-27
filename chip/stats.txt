@@ -1,0 +1,17 @@
+cycles 3406
+tiles 54
+zero_ops 0
+layer0_cycles 1306
+layer1_cycles 1659
+layer2_cycles 441
+requant_cycles 432
+mem_starve 206
+mem_fill 1139
+mem_overlap 687
+mem_conflicts 0
+mem_oob 0
+mem_prime 10
+mem_defer 135
+buf_occupancy 128
+done_seen 1
+guard 3406

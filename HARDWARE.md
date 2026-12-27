@@ -319,12 +319,40 @@ conflict counts against the model: **0 and 28 conflicts on the correct and the
 incorrect layout respectively, model and RTL agreeing on all four patterns, zero
 data mismatches.**
 
-At 8 banks the network is compute bound: the model puts the whole three layer run
-at **3,082 cycles with 0 stall cycles**, which is exactly what the RTL reports.
-Single buffered, the same model says **5,354**, and with one bank **14,612**. The
-banked store is verified standalone and is **not yet wired into `npu_top`**, so
-those two numbers are analytical and the network still runs on the register-file
-store.
+That paragraph described `bank_mem.v`, which was superseded in Phase 7. There is now
+a banked store inside `npu_top`, it is a different module, and the standalone
+`bank_mem.v` is kept only as the reference for the mapping. The inconsistency that
+used to sit here — some documents saying the banked store was integrated, others
+saying it was not — is settled as follows:
+
+- **`bank_mem.v` is not instantiated anywhere.** It is a standalone module with its
+  own bench, `chip/tb/tb_bank_mem.v`, and it exists as the mapping reference.
+- **`bank_buf.v` is the store inside the network**, and it *is* instantiated, twice,
+  in `npu_top` when `BANKED=1`: once for activations and once for weights.
+- **The default build is `BANKED=1`** for the Phase 7 configurations and `BANKED=0`
+  for the historical register-file comparison, selected by a parameter, so both
+  paths exist in the same source and the same bench.
+
+Measured over 400 held out images, from `reports/phase7_rtl.json`:
+
+| configuration | cycles | 8 bank stalls | label |
+|---|---|---|---|
+| register file, 8 read + 8 write ports | 3,082 | 0 | RTL, not buildable |
+| banked, one buffer, weights resident | 4,195 | 995 | RTL |
+| banked, ping pong, weights resident | 3,406 | 206 | RTL |
+| banked, ping pong, weights refetched | 3,406 | 206 | RTL |
+| banked, ping pong, 8 banks | 3,406 | 206 | RTL, **wrong answers** |
+
+The prediction in the paragraph above — that the banked store would cost nothing —
+was wrong in the way that mattered and right in the way that did not. Wrong: eight
+banks does not cost nothing, it costs correctness, because conv2's eight lanes land
+on lines 0,1,2,3,6,7,8,9 and modulo eight banks that is two collisions a fetch.
+Right: at sixteen banks the transfer hides, and the only charge is 324 cycles of
+starvation and deferral, 10.5 % over an ideal memory that cannot be built.
+
+The full architecture, including the two mapping rules and the counter semantics,
+is in `MEMORY_ARCHITECTURE.md`; the measurements and the bugs behind them are in
+`PHASE7.md`.
 
 ## 13. Joint allocation over mapping and memory
 
@@ -378,7 +406,7 @@ python3 hardware/synth.py                   # cells, flip flops, area, no freque
 python3 hardware/ppa.py                     # array selection with measured cycles
 python3 experiments/sparsity_2_4.py         # 2:4 pruning, retraining, zero cycle claim
 python3 experiments/reproducibility.py      # five seeds, spread, legality
-python3 tests/test_all.py                   # 34 checks, existing and new
+python3 tests/test_all.py                   # 58 checks, existing and new
 python3 run_optimizer.py --model resnet18 --array 16x16 --objective latency
 ```
 

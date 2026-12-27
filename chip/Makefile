@@ -7,7 +7,7 @@ TB_NET   = tb/tb_network.v
 BUILD    = build
 N       ?= 4
 
-.PHONY: all sim wave lint model synth net mem clean
+.PHONY: all sim wave lint model synth net netbanked mem membuf p7 clean
 
 all: sim
 
@@ -37,13 +37,40 @@ model:
 # reference. Needs the EDA suite on PATH and the hex inputs in the working dir;
 # hardware/rtl_network.py builds those and runs it, so use that instead of this
 # unless you are debugging the testbench itself.
+# BANKED=0 is the register file path, BANKED=1 puts the banked streaming buffers in.
+BANKED  ?= 0
+DBUF    ?= 1
+BANKS   ?= 16
+WRES    ?= 0
+SIMFLAGS = -P tb_network.BANKED=$(BANKED) -P tb_network.DBUF=$(DBUF) \
+           -P tb_network.BANKS=$(BANKS) -P tb_network.WRES=$(WRES)
+
 NETRTL   = rtl/mac_pe.v rtl/skew_fifo.v rtl/systolic_array.v rtl/deep_acc.v \
-           rtl/requant_unit.v rtl/act_mem.v rtl/layer_seq.v rtl/npu_top.v
+           rtl/requant_unit.v rtl/act_mem.v rtl/layer_seq.v rtl/bank_buf.v \
+           rtl/dma_ctrl.v rtl/npu_top.v
 net: | $(BUILD)
-	$(IV) -g2012 -o $(BUILD)/tb_network.vvp $(TB_NET) $(NETRTL)
+	$(IV) -g2012 -o $(BUILD)/tb_network.vvp $(SIMFLAGS) $(TB_NET) $(NETRTL)
 	$(VVP) $(BUILD)/tb_network.vvp
 
-# the banked store, model and hardware agreeing on conflict counts
+# the same network with the banked memory system, ping pong, weights resident
+netbanked: | $(BUILD)
+	$(MAKE) net BANKED=1 DBUF=1 BANKS=16 WRES=1
+
+# the streaming buffer unit bench: the three real fetch patterns, hand computed
+# conflict counts, and a check that the shift and mask bank maths matches the
+# divide and modulo definition it replaced
+membuf: | $(BUILD)
+	$(IV) -g2012 -o $(BUILD)/tb_bank_buf.vvp tb/tb_bank_buf.v rtl/bank_buf.v
+	$(VVP) $(BUILD)/tb_bank_buf.vvp
+
+# Phase 7 reports: six architectures, the calibration, the synthesis, the policy
+p7: | $(BUILD)
+	python3 ../hardware/phase7_rtl.py
+	python3 ../hardware/phase7_calibrate.py
+	python3 ../hardware/phase7_synth.py
+	python3 ../optimizer/memory_policy7.py
+
+# the older standalone banked store, model and hardware agreeing on conflict counts
 mem: | $(BUILD)
 	$(IV) -g2012 -o $(BUILD)/tb_bank.vvp tb/tb_bank_mem.v rtl/bank_mem.v
 	$(VVP) $(BUILD)/tb_bank.vvp

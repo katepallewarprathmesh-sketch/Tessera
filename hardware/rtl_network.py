@@ -38,7 +38,8 @@ from tools.check_toolchain import _which, detect
 RTL_DIR = os.path.join(ROOT, "chip", "rtl")
 TB_DIR = os.path.join(ROOT, "chip", "tb")
 RTL_FILES = ["npu_top.v", "layer_seq.v", "act_mem.v", "requant_unit.v", "deep_acc.v",
-             "systolic_array.v", "mac_pe.v"]
+             "systolic_array.v", "mac_pe.v", "skew_fifo.v",
+             "bank_buf.v", "dma_ctrl.v"]
 
 # memory map, mirrored from layer_seq.v
 A_IMG = 0
@@ -118,12 +119,16 @@ def build_inputs(ref, x_int: np.ndarray, q, params, workdir: str) -> None:
     write_hex(os.path.join(workdir, "psat.hex"), sat, 48)
 
 
-def run_rtl(workdir: str, timeout: int = 1800) -> Dict[str, object]:
+def run_rtl(workdir: str, timeout: int = 1800,
+            params: Optional[Dict[str, int]] = None) -> Dict[str, object]:
     iverilog, vvp = _which("iverilog"), _which("vvp")
     if not iverilog or not vvp:
         return dict(ok=False, reason="no Icarus Verilog here, so no RTL claim is made")
     vvp_out = os.path.join(workdir, "net.vvp")
     cmd = [iverilog, "-g2012", "-o", vvp_out, os.path.join(TB_DIR, "tb_network.v")]
+    # -P overrides the testbench's architecture parameters: BANKED/DBUF/BANKS
+    for k, v in (params or {}).items():
+        cmd += ["-P", f"tb_network.{k}={v}"]
     cmd += [os.path.join(RTL_DIR, f) for f in RTL_FILES]
     b = subprocess.run(cmd, capture_output=True, text=True, cwd=workdir)
     if b.returncode != 0:

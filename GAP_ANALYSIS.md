@@ -229,14 +229,20 @@ identical to the model. That closes the largest functional gap this document had
 1. Get a static timing tool into the environment. Everything else on this list is
    smaller. Without OpenSTA there is no frequency, no slack and no critical path,
    and the three array sizes can only be compared on cycles and area.
-2. Wire the banked store into `npu_top`. The network runs on a register-file
-   store with eight read and eight write ports, which is not buildable as SRAM.
-   `bank_mem.v` is verified standalone and the model says it costs no cycles, but
-   until it is in the datapath that is a prediction, not a measurement.
+2. ~~Wire the banked store into `npu_top`.~~ **Closed in Phase 7, and it did not go
+   the way this document predicted.** The store is in the datapath: `bank_buf.v`,
+   instantiated twice, measured over 400 held out images at 3,406 cycles against
+   3,082 for the unbuildable register file. The model's prediction that it would cost
+   no cycles was wrong by 324 cycles, and its assumption that eight banks would do was
+   wrong by 45 percentage points of accuracy. See `PHASE7.md`.
 3. Validate the MobileNetV2 shape table against a real ONNX export, since one of
    the two totals is currently wrong.
-4. Re-synthesise the new blocks. `requant_unit`, `act_mem` and `bank_mem` have no
-   area number yet, so the area table in `HARDWARE.md` describes the older RTL.
+4. ~~Re-synthesise the new blocks.~~ **Partly closed in Phase 7.** `bank_buf` and
+   `dma_ctrl` are synthesised to sky130 HD (`reports/phase7_synthesis.json`), but
+   `bank_buf`'s storage is built as flip flops because Yosys infers no memory for a
+   byte selected read, so the buffer area is an upper bound; `requant_unit` and
+   `act_mem` still have no area of their own. The table in `HARDWARE.md` still
+   describes the older RTL for those two.
 5. Tighten the reference wording so no table mixes two different baselines.
 
 Items that were on this list and are now closed: the whole network running in one

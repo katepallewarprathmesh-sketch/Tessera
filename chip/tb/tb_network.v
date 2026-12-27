@@ -24,6 +24,12 @@
 //   stats.txt  cycles, tiles, zero operand count
 // -----------------------------------------------------------------------------
 module tb_network;
+    // architecture select: 1 = fetch through the banked streaming buffers,
+    // DBUF = 0 gives one buffer, DBUF = 1 ping pong
+    parameter integer BANKED = 0;
+    parameter integer DBUF   = 1;
+    parameter integer BANKS  = 16;
+    parameter integer WRES   = 0;
     localparam integer N = 8, W = 8, ACCW = 32, OW = 48, BIASW = 32, SCW = 20;
     localparam integer AMEM = 4096;
 
@@ -55,9 +61,13 @@ module tb_network;
     wire [15:0]         tiles_done, tile_cycles;
     wire [95:0]         layer_cycles;
     wire [31:0]         requant_cycles;
+    wire [31:0]         mem_starve, mem_fill, mem_overlap, mem_conflicts;
+    wire [31:0]         mem_oob, mem_prime, mem_defer;
+    wire [15:0]         buf_occupancy;
 
     npu_top #(.N(N), .W(W), .ACCW(ACCW), .OW(OW), .BIASW(BIASW), .SCW(SCW),
-              .AMEM(AMEM)) dut (
+              .AMEM(AMEM),
+              .BANKED(BANKED), .DBUF(DBUF), .BANKS(BANKS), .WRES(WRES)) dut (
         .clk(clk), .rst_n(rst_n),
         .w_load(w_load), .w_din(w_din), .w_addr(w_addr),
         .a_load(a_load), .a_din(a_din), .a_addr(a_addr),
@@ -68,7 +78,10 @@ module tb_network;
         .ba_addr(ba_addr), .ba_data(ba_data), .ba_debug(ba_debug),
         .cyc_total(cyc_total), .tiles_done(tiles_done), .zero_ops(zero_ops),
         .tile_cycles(tile_cycles),
-        .layer_cycles(layer_cycles), .requant_cycles(requant_cycles));
+        .layer_cycles(layer_cycles), .requant_cycles(requant_cycles),
+        .mem_starve(mem_starve), .mem_fill(mem_fill), .mem_overlap(mem_overlap),
+        .mem_conflicts(mem_conflicts), .mem_oob(mem_oob), .mem_prime(mem_prime),
+        .mem_defer(mem_defer), .buf_occupancy(buf_occupancy));
 
     reg signed [W-1:0]     wimg [0:4095];
     reg signed [W-1:0]     aimg [0:511];
@@ -79,8 +92,77 @@ module tb_network;
     reg                    nsh  [0:2];
     reg signed [OW-1:0]    sat  [0:2];
 
-    integer i, f, guard;
+    integer i, f, guard, last_tiles, stall_cnt;
     reg seen_done;
+
+    // schedule trace and deadlock report. The hierarchical references only exist
+    // when the banked path was elaborated, so the whole block lives in a generate.
+    integer tr = 0;
+    integer n_mstart = 0, n_mvalid = 0, n_tstart = 0, n_tdone = 0;
+    reg settled_d = 0;
+    reg prev_ts = 0, prev_td = 0;
+    reg stall_now = 0;
+
+    generate
+        if (BANKED != 0) begin : g_trace
+            always @(posedge clk) begin
+                settled_d <= dut.g_banked.u_dma.fill_settled;
+                if (tr < 3000) begin
+                    if (dut.mesh_start) n_mstart = n_mstart + 1;
+                    if (dut.mesh_valid) n_mvalid = n_mvalid + 1;
+                    if (dut.t_start)    n_tstart = n_tstart + 1;
+                    if (dut.tile_done)  n_tdone  = n_tdone  + 1;
+                    if (dut.t_start && prev_ts) $display("DOUBLE t_start at %0d", cyc_total);
+                    if (dut.tile_done && prev_td) $display("DOUBLE tile_done at %0d", cyc_total);
+                    prev_ts = dut.t_start;
+                    prev_td = dut.tile_done;
+                    if (dut.t_start) begin
+                        $display("SEQ    cyc %0d want %0d L%0d ready %0d rv %0d front %0d oob %0d conf %0d occ %0d wl %0d live %0d",
+                                 cyc_total, dut.g_banked.u_dma.want_id, dut.layer_id,
+                                 dut.g_banked.u_dma.ready_id, dut.g_banked.u_dma.ready_v,
+                                 dut.g_banked.u_dma.front_id, mem_oob, mem_conflicts,
+                                 buf_occupancy, dut.win_len, dut.tile_live);
+                        tr = tr + 1;
+                    end
+                    if (dut.mesh_start)
+                        $display("LIVE cyc %0d tile_live %0d busy %0d", cyc_total,
+                                 dut.tile_live, dut.mesh_busy);
+                    if (dut.g_banked.u_dma.promote) begin
+                        $display("PROMO  cyc %0d id %0d", cyc_total,
+                                 dut.g_banked.u_dma.want_id);
+                        tr = tr + 1;
+                    end
+                    if (dut.g_banked.u_dma.q_pop) begin
+                        $display("POP    cyc %0d id %0d", cyc_total,
+                                 dut.g_banked.u_dma.q_id[dut.g_banked.u_dma.q_head]);
+                        tr = tr + 1;
+                    end
+                    if (dut.g_banked.u_dma.fill_settled && !settled_d) begin
+                        $display("SETTLE cyc %0d fill_id %0d", cyc_total,
+                                 dut.g_banked.u_dma.fill_id);
+                        tr = tr + 1;
+                    end
+                end
+                if (stall_now) begin
+                    $display("STALL pulses mesh_start %0d mesh_valid %0d t_start %0d tile_done %0d",
+                             n_mstart, n_mvalid, n_tstart, n_tdone);
+                    $display("STALL dma want %0d ready %0d rv %0d swap %0d front %0d q_cnt %0d head %0d dep %0d retired %0d",
+                             dut.g_banked.u_dma.want_id, dut.g_banked.u_dma.ready_id,
+                             dut.g_banked.u_dma.ready_v, dut.g_banked.u_dma.need_swap,
+                             dut.g_banked.u_dma.front_id, dut.g_banked.u_dma.q_cnt,
+                             dut.g_banked.u_dma.q_id[dut.g_banked.u_dma.q_head],
+                             dut.g_banked.u_dma.q_dep[dut.g_banked.u_dma.q_head],
+                             dut.g_banked.u_dma.retired_cnt);
+                    $display("STALL dma a_act %0d w_act %0d af %0d wf %0d prime %0d wait_prime %0d mesh_busy %0d t_start %0d",
+                             dut.g_banked.u_dma.a_act, dut.g_banked.u_dma.w_act,
+                             dut.g_banked.u_dma.a_filled, dut.g_banked.u_dma.w_filled,
+                             dut.g_banked.u_dma.priming, dut.g_banked.u_dma.wait_prime,
+                             dut.mesh_busy, dut.t_start);
+                    stall_now = 0;
+                end
+            end
+        end
+    endgenerate
 
     initial begin
         $readmemh("w.hex", wimg);
@@ -122,11 +204,27 @@ module tb_network;
         run = 0;
 
         guard = 0;
+        last_tiles = 0;
+        stall_cnt = 0;
         seen_done = 0;
         while (seen_done !== 1'b1 && guard < 1000000) begin
             @(posedge clk);
             if (done === 1'b1) seen_done = 1;
             guard = guard + 1;
+            if (tiles_done != last_tiles) begin
+                last_tiles = tiles_done;
+                stall_cnt  = 0;
+            end else begin
+                stall_cnt = stall_cnt + 1;
+            end
+            // 4000 cycles without a tile retiring is a deadlock, not a stall
+            if (BANKED != 0 && stall_cnt > 4000) begin
+                $display("WATCHDOG: no tile retired for %0d cycles, %0d done, cyc %0d",
+                         stall_cnt, last_tiles, guard);
+                stall_now = 1;
+                repeat (2) @(posedge clk);
+                $finish;
+            end
         end
         repeat (4) @(posedge clk);
 
@@ -151,6 +249,14 @@ module tb_network;
         $fwrite(f, "layer1_cycles %0d\n", layer_cycles[63:32]);
         $fwrite(f, "layer2_cycles %0d\n", layer_cycles[95:64]);
         $fwrite(f, "requant_cycles %0d\n", requant_cycles);
+        $fwrite(f, "mem_starve %0d\n", mem_starve);
+        $fwrite(f, "mem_fill %0d\n", mem_fill);
+        $fwrite(f, "mem_overlap %0d\n", mem_overlap);
+        $fwrite(f, "mem_conflicts %0d\n", mem_conflicts);
+        $fwrite(f, "mem_oob %0d\n", mem_oob);
+        $fwrite(f, "mem_prime %0d\n", mem_prime);
+        $fwrite(f, "mem_defer %0d\n", mem_defer);
+        $fwrite(f, "buf_occupancy %0d\n", buf_occupancy);
         $fwrite(f, "done_seen %0d\n", seen_done);
         $fwrite(f, "guard %0d\n", guard);
         $fclose(f);

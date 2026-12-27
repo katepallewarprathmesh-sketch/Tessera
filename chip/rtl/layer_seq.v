@@ -51,7 +51,22 @@ module layer_seq #(
     output reg  [1:0]              mode,         // 0 conv1, 1 conv2, 2 dense
     output reg                     busy,
     output reg                     done,
-    output reg  [15:0]             tile_count
+    output reg  [15:0]             tile_count,
+    // ---- streaming buffer descriptors --------------------------------------
+    // win_base/win_len: the line aligned span of the global activation store
+    // that this tile reads.  w_len: the block of weights it reads, from w_base.
+    output reg  [15:0]             win_base,
+    output reg  [15:0]             win_len,
+    output reg  [15:0]             w_len,
+    // the same for the tile after this one, so the DMA can prefetch while the
+    // mesh works. nxt_dep marks a tile that opens a layer: its inputs are still
+    // being written back, so its fill cannot be prefetched.
+    output reg  [15:0]             nxt_win_base,
+    output reg  [15:0]             nxt_win_len,
+    output reg  [15:0]             nxt_w_base,
+    output reg  [15:0]             nxt_w_len,
+    output reg                     nxt_valid,
+    output reg                     nxt_dep
 );
     localparam integer PIX_CONV1 = 8 * MAP * MAP;    // 288
     localparam integer PIX_CONV2 = 8 * MAP2 * MAP2;  // 128
@@ -111,6 +126,108 @@ module layer_seq #(
     integer i;
     reg [15:0] p_base;
 
+    // -----------------------------------------------------------------------
+    // memory windows
+    //
+    // A tile fetches, for each of its eight lanes, the taps of one output pixel.
+    // The span that covers all of them is [min over lanes of the first tap,
+    // max over lanes of the first tap plus the deepest tap offset]. It is
+    // rounded out to whole 8 word lines because the DMA moves whole lines.
+    //
+    // Written as functions rather than tasks: a task that assigned several
+    // outputs would have to be called once for the current tile and once for the
+    // next, and the register names would have to be passed by reference, which
+    // Verilog-2001 does not do.
+    // -----------------------------------------------------------------------
+
+    function [15:0] tap_max(input [1:0] m);
+        begin
+            if (m == 2'd0)      tap_max = 2 * IMG + 2;                        // 18
+            else if (m == 2'd1) tap_max = 2 * (MAP * CH) + 2 * CH + (CH - 1);  // 119
+            else                tap_max = (N * 16) - 1;                        // 127
+        end
+    endfunction
+
+    function [15:0] win_base_of(input [1:0] m, input [15:0] tl);
+        integer lane;
+        reg [15:0] mn, off;
+        reg [15:0] pb;
+        begin
+            mn = 16'hFFFF;
+            pb = (m == 2'd2) ? 16'd0 : (tl * N);
+            for (lane = 0; lane < N; lane = lane + 1) begin
+                off = ro_off(m, pb + lane);
+                if (off < mn) mn = off;
+            end
+            win_base_of = mn & 16'hFFF8;
+        end
+    endfunction
+
+    function [15:0] win_len_of(input [1:0] m, input [15:0] tl);
+        integer lane;
+        reg [15:0] mn, mx, off;
+        reg [15:0] pb;
+        begin
+            mn = 16'hFFFF;
+            mx = 16'd0;
+            pb = (m == 2'd2) ? 16'd0 : (tl * N);
+            for (lane = 0; lane < N; lane = lane + 1) begin
+                off = ro_off(m, pb + lane);
+                if (off < mn) mn = off;
+                if (off > mx) mx = off;
+            end
+            mx = mx + tap_max(m);
+            mn = mn & 16'hFFF8;
+            win_len_of = ((mx - mn) + 16'd8) & 16'hFFF8;
+        end
+    endfunction
+
+    function [15:0] wbase_of(input [1:0] m, input [15:0] tl);
+        begin
+            if (m == 2'd0)      wbase_of = W_CONV1;
+            else if (m == 2'd1) wbase_of = W_CONV2;
+            else                wbase_of = (tl == 16'd0) ? W_DENSA : W_DENSB;
+        end
+    endfunction
+
+    function [15:0] wlen_of(input [1:0] m);
+        begin
+            if (m == 2'd0)      wlen_of = 9 * N;
+            else if (m == 2'd1) wlen_of = 72 * N;
+            else                wlen_of = 128 * N;
+        end
+    endfunction
+
+    // the tile that follows (m, tl), and whether there is one
+    function [1:0] after_m(input [1:0] m, input [15:0] tl);
+        begin
+            if (m == 2'd0 && tl == T_CONV1 - 1)      after_m = 2'd1;
+            else if (m == 2'd1 && tl == T_CONV2 - 1) after_m = 2'd2;
+            else                                     after_m = m;
+        end
+    endfunction
+
+    function [15:0] after_t(input [1:0] m, input [15:0] tl);
+        begin
+            if ((m == 2'd0 && tl == T_CONV1 - 1) ||
+                (m == 2'd1 && tl == T_CONV2 - 1))    after_t = 16'd0;
+            else                                     after_t = tl + 16'd1;
+        end
+    endfunction
+
+    function after_valid(input [1:0] m, input [15:0] tl);
+        begin
+            after_valid = !(m == 2'd2 && tl == T_DENSE - 1);
+        end
+    endfunction
+
+    function after_dep(input [1:0] m, input [15:0] tl);
+        begin
+            after_dep = (m == 2'd0 && tl == T_CONV1 - 1) ||
+                        (m == 2'd1 && tl == T_CONV2 - 1);
+        end
+    endfunction
+
     // The tile index has to be passed in. The registers below are non blocking,
     // so a task that read `tile` would still see the previous value and every
     // tile after the first would redo its predecessor's addresses.
@@ -121,6 +238,16 @@ module layer_seq #(
                 a_ro[i*12 +: 12] = ro_off(m, p_base + i);
                 a_wo[i*12 +: 12] = wo_off(m, p_base + i);
             end
+            // descriptors for this tile and for the one after it
+            win_base = win_base_of(m, tl);
+            win_len  = win_len_of(m, tl);
+            w_len    = wlen_of(m);
+            nxt_win_base = win_base_of(after_m(m, tl), after_t(m, tl));
+            nxt_win_len  = win_len_of(after_m(m, tl), after_t(m, tl));
+            nxt_w_base   = wbase_of(after_m(m, tl), after_t(m, tl));
+            nxt_w_len    = wlen_of(after_m(m, tl));
+            nxt_valid    = after_valid(m, tl);
+            nxt_dep      = after_dep(m, tl);
             case (m)
                 2'd0: begin mode = 2'd0; rows = N; cols = 8; klen = 9;
                              w_base = W_CONV1; class_base = 4'd0; end
@@ -141,6 +268,10 @@ module layer_seq #(
             lay <= 2'd0; tile <= 16'd0; layer_id <= 2'd0; mode <= 2'd0;
             rows <= 16'd8; cols <= 16'd8; klen <= 16'd9; w_base <= 16'd0;
             class_base <= 4'd0; tile_count <= 16'd0; a_ro <= 0; a_wo <= 0;
+            win_base <= 16'd0; win_len <= 16'd0; w_len <= 16'd0;
+            nxt_win_base <= 16'd0; nxt_win_len <= 16'd0;
+            nxt_w_base <= 16'd0; nxt_w_len <= 16'd0;
+            nxt_valid <= 1'b0; nxt_dep <= 1'b0;
         end else begin
             done    <= 1'b0;
             t_start <= 1'b0;

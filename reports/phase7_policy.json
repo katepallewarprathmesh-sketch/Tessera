@@ -1,0 +1,290 @@
+{
+ "legal": [
+  {
+   "banks": 16,
+   "buffers": 2,
+   "weight_resident": 1,
+   "prefetch": 1,
+   "lines": 128,
+   "window_lines": 128,
+   "storage_kbit": 24.0,
+   "feasible": true,
+   "reason": "",
+   "cycles": 3406.0,
+   "sram_kbytes": 3.0,
+   "weight_traffic_ratio": 0.5,
+   "objective": 1.125
+  },
+  {
+   "banks": 16,
+   "buffers": 2,
+   "weight_resident": 0,
+   "prefetch": 1,
+   "lines": 128,
+   "window_lines": 128,
+   "storage_kbit": 32.0,
+   "feasible": true,
+   "reason": "",
+   "cycles": 3406.0,
+   "sram_kbytes": 4.0,
+   "weight_traffic_ratio": 1.0,
+   "objective": 1.2
+  },
+  {
+   "banks": 16,
+   "buffers": 1,
+   "weight_resident": 1,
+   "prefetch": 0,
+   "lines": 128,
+   "window_lines": 128,
+   "storage_kbit": 16.0,
+   "feasible": true,
+   "reason": "",
+   "cycles": 4195.0,
+   "sram_kbytes": 2.0,
+   "weight_traffic_ratio": 0.5,
+   "objective": 1.3317
+  },
+  {
+   "banks": 16,
+   "buffers": 1,
+   "weight_resident": 0,
+   "prefetch": 0,
+   "lines": 128,
+   "window_lines": 128,
+   "storage_kbit": 16.0,
+   "feasible": true,
+   "reason": "",
+   "cycles": 5082.0,
+   "sram_kbytes": 2.0,
+   "weight_traffic_ratio": 1.0,
+   "objective": 1.6421
+  }
+ ],
+ "rejected": [
+  {
+   "banks": 4,
+   "buffers": 1,
+   "weight_resident": 0,
+   "reason": "conv1 fetch costs 1 conflicts a fetch at 4 banks"
+  },
+  {
+   "banks": 4,
+   "buffers": 1,
+   "weight_resident": 1,
+   "reason": "conv1 fetch costs 1 conflicts a fetch at 4 banks"
+  },
+  {
+   "banks": 4,
+   "buffers": 2,
+   "weight_resident": 0,
+   "reason": "conv1 fetch costs 1 conflicts a fetch at 4 banks"
+  },
+  {
+   "banks": 4,
+   "buffers": 2,
+   "weight_resident": 1,
+   "reason": "conv1 fetch costs 1 conflicts a fetch at 4 banks"
+  },
+  {
+   "banks": 8,
+   "buffers": 1,
+   "weight_resident": 0,
+   "reason": "conv2 fetch costs 2 conflicts a fetch at 8 banks"
+  },
+  {
+   "banks": 8,
+   "buffers": 1,
+   "weight_resident": 1,
+   "reason": "conv2 fetch costs 2 conflicts a fetch at 8 banks"
+  },
+  {
+   "banks": 8,
+   "buffers": 2,
+   "weight_resident": 0,
+   "reason": "conv2 fetch costs 2 conflicts a fetch at 8 banks"
+  },
+  {
+   "banks": 8,
+   "buffers": 2,
+   "weight_resident": 1,
+   "reason": "conv2 fetch costs 2 conflicts a fetch at 8 banks"
+  },
+  {
+   "banks": 32,
+   "buffers": 1,
+   "weight_resident": 0,
+   "reason": "granule 8 at shift 3 exceeds the 4 lines in a bank: it aliases"
+  },
+  {
+   "banks": 32,
+   "buffers": 1,
+   "weight_resident": 1,
+   "reason": "granule 8 at shift 3 exceeds the 4 lines in a bank: it aliases"
+  },
+  {
+   "banks": 32,
+   "buffers": 2,
+   "weight_resident": 0,
+   "reason": "granule 8 at shift 3 exceeds the 4 lines in a bank: it aliases"
+  },
+  {
+   "banks": 32,
+   "buffers": 2,
+   "weight_resident": 1,
+   "reason": "granule 8 at shift 3 exceeds the 4 lines in a bank: it aliases"
+  }
+ ],
+ "chosen": {
+  "banks": 16,
+  "buffers": 2,
+  "weight_resident": 1,
+  "prefetch": 1,
+  "lines": 128,
+  "window_lines": 128,
+  "storage_kbit": 24.0,
+  "feasible": true,
+  "reason": "",
+  "cycles": 3406.0,
+  "sram_kbytes": 3.0,
+  "weight_traffic_ratio": 0.5,
+  "objective": 1.125
+ },
+ "bank_need": {
+  "0": {
+   "2": {
+    "conv1": 4,
+    "conv2": 6,
+    "dense": 7
+   },
+   "4": {
+    "conv1": 1,
+    "conv2": 4,
+    "dense": 7
+   },
+   "8": {
+    "conv1": 0,
+    "conv2": 2,
+    "dense": 7
+   },
+   "16": {
+    "conv1": 0,
+    "conv2": 0,
+    "dense": 7
+   },
+   "32": {
+    "conv1": 0,
+    "conv2": 0,
+    "dense": 6
+   }
+  },
+  "1": {
+   "2": {
+    "conv1": 6,
+    "conv2": 6,
+    "dense": 7
+   },
+   "4": {
+    "conv1": 6,
+    "conv2": 5,
+    "dense": 7
+   },
+   "8": {
+    "conv1": 6,
+    "conv2": 4,
+    "dense": 7
+   },
+   "16": {
+    "conv1": 6,
+    "conv2": 4,
+    "dense": 6
+   },
+   "32": {
+    "conv1": 6,
+    "conv2": 4,
+    "dense": 4
+   }
+  },
+  "2": {
+   "2": {
+    "conv1": 7,
+    "conv2": 6,
+    "dense": 7
+   },
+   "4": {
+    "conv1": 7,
+    "conv2": 5,
+    "dense": 7
+   },
+   "8": {
+    "conv1": 7,
+    "conv2": 5,
+    "dense": 6
+   },
+   "16": {
+    "conv1": 7,
+    "conv2": 5,
+    "dense": 4
+   },
+   "32": {
+    "conv1": 7,
+    "conv2": 5,
+    "dense": 0
+   }
+  },
+  "3": {
+   "2": {
+    "conv1": 7,
+    "conv2": 6,
+    "dense": 7
+   },
+   "4": {
+    "conv1": 7,
+    "conv2": 6,
+    "dense": 6
+   },
+   "8": {
+    "conv1": 7,
+    "conv2": 6,
+    "dense": 4
+   },
+   "16": {
+    "conv1": 7,
+    "conv2": 6,
+    "dense": 0
+   },
+   "32": {
+    "conv1": 7,
+    "conv2": 6,
+    "dense": 0
+   }
+  },
+  "4": {
+   "2": {
+    "conv1": 7,
+    "conv2": 7,
+    "dense": 6
+   },
+   "4": {
+    "conv1": 7,
+    "conv2": 7,
+    "dense": 4
+   },
+   "8": {
+    "conv1": 7,
+    "conv2": 7,
+    "dense": 0
+   },
+   "16": {
+    "conv1": 7,
+    "conv2": 7,
+    "dense": 0
+   },
+   "32": {
+    "conv1": 7,
+    "conv2": 7,
+    "dense": 0
+   }
+  }
+ }
+}

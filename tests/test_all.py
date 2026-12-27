@@ -255,7 +255,7 @@ def main() -> int:
     exposed = simulate_memory(streams, MemConfig(banks=8, double_buffered=False))
     check("double buffering hides the transfer", hidden.stall_cycles == 0 and exposed.stall_cycles > 0,
           f"{hidden.cycles:,} vs {exposed.cycles:,} cycles")
-    check("the memory model reproduces the RTL cycle count",
+    check("the memory model reproduces the register file RTL cycle count",
           hidden.cycles == 3082, f"{hidden.cycles:,} cycles")
     one = simulate_memory(streams, MemConfig(banks=1, double_buffered=True))
     check("too few banks starves the mesh", one.compute_cycles > hidden.compute_cycles * 2,
@@ -283,6 +283,62 @@ def main() -> int:
           f"{100*worst_feas['masked_validator']:.0f} percent feasible at 2 KB")
     check("the unguarded policy is not", worst_feas["policy_only"] < 1.0,
           f"{100*worst_feas['policy_only']:.1f} percent feasible at 2 KB")
+
+
+    print("\n--- phase 7: the memory system the hardware actually has ---")
+    from optimizer.memory_policy7 import (ANCHORS, Candidate, conflicts_for,
+                                          search as mem_search)
+    check("conv1 is conflict free at eight banks", conflicts_for(0, 8, 0) == 0,
+          "0 conflicts")
+    check("conv2 needs sixteen: eight banks costs two a fetch",
+          conflicts_for(1, 16, 0) == 0 and conflicts_for(1, 8, 0) == 2,
+          f"{conflicts_for(1, 16, 0)} at 16, {conflicts_for(1, 8, 0)} at 8")
+    check("the dense layer needs the coarse interleave, and only the legal one",
+          conflicts_for(2, 16, 0) > 0 and conflicts_for(2, 16, 3) == 0,
+          f"{conflicts_for(2, 16, 0)} conflicts at shift 0, 0 at shift 3")
+    check("the mask refuses eight banks", not Candidate(8, 2, 0, 1, 128).check()[0],
+          Candidate(8, 2, 0, 1, 128).check()[1])
+    bad = Candidate(16, 2, 0, 1, 128); bad.shift_dense = 4
+    check("the mask refuses a granule wider than a bank", not bad.check()[0], bad.check()[1])
+    check("the mask refuses a prefetch deeper than the buffers",
+          not Candidate(16, 1, 0, 1, 128).check()[0],
+          Candidate(16, 1, 0, 1, 128).check()[1])
+    check("the mask accepts the configuration that was built",
+          Candidate(16, 2, 1, 1, 128).check()[0], "16 banks, ping pong, resident weights")
+    check("weight residency is free at ping pong",
+          ANCHORS[(16, 2, 1)] == ANCHORS[(16, 2, 0)], f"{ANCHORS[(16, 2, 1)]:,.0f} cycles")
+    check("weight residency is worth it with one buffer",
+          ANCHORS[(16, 1, 1)] < ANCHORS[(16, 1, 0)],
+          f"{ANCHORS[(16, 1, 0)]:,.0f} -> {ANCHORS[(16, 1, 1)]:,.0f} cycles")
+    chosen = mem_search()["chosen"]
+    check("the policy chooses the built configuration",
+          (chosen["banks"], chosen["buffers"], chosen["weight_resident"]) == (16, 2, 1),
+          f"{chosen['banks']} banks, {chosen['buffers']} buffers, resident "
+          f"{chosen['weight_resident']}")
+
+    print("\n--- phase 7: the reports agree with the hardware ---")
+    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    rj = json.load(open(os.path.join(root, "reports/phase7_rtl.json")))
+    cfgs = rj["configs"] if "configs" in rj else rj
+    if isinstance(cfgs, list):
+        cfgs = {c["name"]: c for c in cfgs}
+    check("the sweep covers the register file and the banked builds",
+          {"register_file", "banked_double"} <= set(cfgs), f"{len(cfgs)} configurations")
+    check("the register file path is bit exact at 3,082 cycles",
+          cfgs["register_file"]["bit_exact"] and
+          abs(cfgs["register_file"]["cycles_mean"] - 3082) < 1,
+          f"{cfgs['register_file']['cycles_mean']:,.0f} cycles")
+    eight = cfgs.get("banked_double_8banks")
+    if eight:
+        check("eight banks is wrong, not slow: same cycles, 53 percent accuracy",
+              not eight["bit_exact"] and abs(eight["cycles_mean"] - 3406) < 1
+              and eight["accuracy"] < 60.0 and eight["mem_conflicts_mean"] > 0,
+              f"{eight['cycles_mean']:,.0f} cycles, {eight['accuracy']:.2f} percent, "
+              f"{eight['mem_conflicts_mean']:,.0f} conflicts")
+    syn = [f for f in ("phase7_synthesis.json", "phase7_calibration.json",
+                       "phase7_policy.json")
+           if os.path.exists(os.path.join(root, "reports", f))]
+    check("the phase 7 reports exist", len(syn) == 3, f"{len(syn)} of 3")
 
     print(f"\n{'ALL CHECKS PASSED' if not FAILS else 'FAILED: ' + ', '.join(FAILS)}"
           f"  ({time.perf_counter() - t_start:.1f} s)")

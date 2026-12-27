@@ -1,0 +1,197 @@
+{
+ "claim": "Analytical and measured figures are kept apart. The analytical column is a closed form; the RTL columns are simulated counters. Nothing here is summed across the two.",
+ "images": 400,
+ "batches": 50,
+ "analytical": {
+  "shipped_closed_form": {
+   "banks": 8,
+   "dma_bw": 8,
+   "double_buffered": true,
+   "prefetch": 1,
+   "weight_kb": 2.0,
+   "act_kb": 4.0,
+   "cycles": 3082,
+   "compute": 3082,
+   "transfer": 2272,
+   "stall": 0,
+   "conflict": 0,
+   "overlap_pct": 100.0,
+   "dram_bytes": 17312,
+   "peak_act_words": 2176,
+   "fits": true,
+   "reason": "",
+   "name": "shipped_closed_form",
+   "claim": "analytical"
+  },
+  "banked_double": {
+   "banks": 16,
+   "dma_bw": 8,
+   "double_buffered": true,
+   "prefetch": 1,
+   "weight_kb": 2.0,
+   "act_kb": 4.0,
+   "cycles": 4220,
+   "compute": 3082,
+   "transfer": 4004,
+   "stall": 1138,
+   "conflict": 0,
+   "overlap_pct": 71.6,
+   "dram_bytes": 31168,
+   "peak_act_words": 2176,
+   "fits": true,
+   "reason": "",
+   "name": "banked_double",
+   "claim": "analytical"
+  },
+  "banked_single": {
+   "banks": 16,
+   "dma_bw": 8,
+   "double_buffered": false,
+   "prefetch": 0,
+   "weight_kb": 2.0,
+   "act_kb": 4.0,
+   "cycles": 7086,
+   "compute": 3082,
+   "transfer": 4004,
+   "stall": 4004,
+   "conflict": 0,
+   "overlap_pct": 0.0,
+   "dram_bytes": 31168,
+   "peak_act_words": 1088,
+   "fits": true,
+   "reason": "",
+   "name": "banked_single",
+   "claim": "analytical"
+  }
+ },
+ "measured": {
+  "register_file": {
+   "cycles": 3082.0,
+   "note": "multi port register file, 8 read and 8 write ports, not buildable at this size"
+  },
+  "banked_single": {
+   "cycles": 5082.0
+  },
+  "banked_single_wres": {
+   "cycles": 4195.0
+  },
+  "banked_double": {
+   "cycles": 3406.0
+  },
+  "banked_double_wres": {
+   "cycles": 3406.0
+  },
+  "banked_double_8banks": {
+   "cycles": 3406.0,
+   "bit_exact": false,
+   "accuracy": 53.25
+  }
+ },
+ "per_layer": [
+  {
+   "layer": "conv1",
+   "register_file": 1224.0,
+   "banked_single": 1726.0,
+   "banked_double": 1306.0,
+   "banked_single_wres": 1559.0,
+   "banked_double_wres": 1306.0,
+   "single_penalty": 502.0,
+   "double_penalty": 82.0,
+   "residency_saving": 167.0
+  },
+  {
+   "layer": "conv2",
+   "register_file": 1552.0,
+   "banked_single": 2784.0,
+   "banked_double": 1659.0,
+   "banked_single_wres": 2064.0,
+   "banked_double_wres": 1659.0,
+   "single_penalty": 1232.0,
+   "double_penalty": 107.0,
+   "residency_saving": 720.0
+  },
+  {
+   "layer": "dense",
+   "register_file": 306.0,
+   "banked_single": 572.0,
+   "banked_double": 441.0,
+   "banked_single_wres": 572.0,
+   "banked_double_wres": 441.0,
+   "single_penalty": 266.0,
+   "double_penalty": 135.0,
+   "residency_saving": 0.0
+  }
+ ],
+ "decomposition": {
+  "register_file": {
+   "total": 3082.0,
+   "mesh": 2542,
+   "handoff": 108.0,
+   "requant": 432.0,
+   "starve": 0.0,
+   "prime": 0.0,
+   "residual": 0.0,
+   "fill": 0.0,
+   "overlap": 0.0,
+   "defer": 0.0,
+   "conflicts": 0.0
+  },
+  "banked_single": {
+   "total": 5082.0,
+   "mesh": 2542,
+   "handoff": 108.0,
+   "requant": 432.0,
+   "starve": 1882.0,
+   "prime": 10.0,
+   "residual": 108.0,
+   "fill": 4926.0,
+   "overlap": 0.0,
+   "defer": 2.0,
+   "conflicts": 0.0
+  },
+  "banked_single_wres": {
+   "total": 4195.0,
+   "mesh": 2542,
+   "handoff": 108.0,
+   "requant": 432.0,
+   "starve": 995.0,
+   "prime": 10.0,
+   "residual": 108.0,
+   "fill": 4039.0,
+   "overlap": 0.0,
+   "defer": 2.0,
+   "conflicts": 0.0
+  },
+  "banked_double": {
+   "total": 3406.0,
+   "mesh": 2542,
+   "handoff": 108.0,
+   "requant": 432.0,
+   "starve": 206.0,
+   "prime": 10.0,
+   "residual": 108.0,
+   "fill": 2026.0,
+   "overlap": 1573.0,
+   "defer": 135.0,
+   "conflicts": 0.0
+  },
+  "banked_double_wres": {
+   "total": 3406.0,
+   "mesh": 2542,
+   "handoff": 108.0,
+   "requant": 432.0,
+   "starve": 206.0,
+   "prime": 10.0,
+   "residual": 108.0,
+   "fill": 1139.0,
+   "overlap": 687.0,
+   "defer": 135.0,
+   "conflicts": 0.0
+  }
+ },
+ "old_model": {
+  "closed_form_cycles": 2482,
+  "rtl_cycles_phase1": 3082.0,
+  "note": "the closed form is optimistic by the requantisation and hand off cost it never modelled, and by the whole memory system it assumed away"
+ }
+}

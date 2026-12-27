@@ -1,0 +1,211 @@
+{
+ "designs": [
+  {
+   "design": "systolic_array",
+   "top": "systolic_array",
+   "params": {
+    "N": 8
+   },
+   "cells_generic": 1010,
+   "flops_generic": 233,
+   "multipliers": 64,
+   "adders": 66,
+   "memory_cells": 0,
+   "memory_bits": 0,
+   "cells_mapped": 38355,
+   "flops_mapped": 3536,
+   "area_um2": 349869.3,
+   "library": "sky130_hd.lib",
+   "mapped_cell_types": 51,
+   "memory_cells_mapped": 0,
+   "note": "area is logic only: storage stays as unrouted memory cells"
+  },
+  {
+   "design": "bank_buf_16banks",
+   "top": "bank_buf",
+   "params": {
+    "BANKS": 16
+   },
+   "cells_generic": 8616,
+   "flops_generic": 288,
+   "multipliers": 0,
+   "adders": 46,
+   "memory_cells": 0,
+   "memory_bits": 0,
+   "cells_mapped": 145999,
+   "flops_mapped": 17098,
+   "area_um2": 1585628.2,
+   "library": "sky130_hd.lib",
+   "mapped_cell_types": 75,
+   "memory_cells_mapped": 0,
+   "note": "area is logic only: storage stays as unrouted memory cells"
+  },
+  {
+   "design": "bank_buf_single",
+   "top": "bank_buf",
+   "params": {
+    "BANKS": 16,
+    "DBUF": 0
+   },
+   "cells_generic": 5218,
+   "flops_generic": 159,
+   "multipliers": 0,
+   "adders": 37,
+   "memory_cells": 0,
+   "memory_bits": 0,
+   "cells_mapped": 96388,
+   "flops_mapped": 8905,
+   "area_um2": 838091.3,
+   "library": "sky130_hd.lib",
+   "mapped_cell_types": 75,
+   "memory_cells_mapped": 0,
+   "note": "area is logic only: storage stays as unrouted memory cells"
+  },
+  {
+   "design": "bank_buf_8banks",
+   "top": "bank_buf",
+   "params": {
+    "BANKS": 8
+   },
+   "cells_generic": 8078,
+   "flops_generic": 280,
+   "multipliers": 0,
+   "adders": 46,
+   "memory_cells": 0,
+   "memory_bits": 0,
+   "cells_mapped": 166719,
+   "flops_mapped": 16842,
+   "area_um2": 1567364.5,
+   "library": "sky130_hd.lib",
+   "mapped_cell_types": 76,
+   "memory_cells_mapped": 0,
+   "note": "area is logic only: storage stays as unrouted memory cells"
+  },
+  {
+   "design": "dma_ctrl",
+   "top": "dma_ctrl",
+   "params": {},
+   "cells_generic": 514,
+   "flops_generic": 61,
+   "multipliers": 0,
+   "adders": 15,
+   "memory_cells": 0,
+   "memory_bits": 0,
+   "cells_mapped": 2391,
+   "flops_mapped": 757,
+   "area_um2": 30675.7,
+   "library": "sky130_hd.lib",
+   "mapped_cell_types": 59,
+   "memory_cells_mapped": 0,
+   "note": "area is logic only: storage stays as unrouted memory cells"
+  },
+  {
+   "design": "npu_top_register_file",
+   "top": "npu_top",
+   "params": {
+    "BANKED": 0,
+    "DBUF": 1
+   },
+   "cells_generic": 413380,
+   "flops_generic": 8745,
+   "multipliers": 107,
+   "adders": 263,
+   "memory_cells": 0,
+   "memory_bits": 0,
+   "note": "technology independent only: mapping this design does not fit the compute budget here, and the number above is exact"
+  },
+  {
+   "design": "npu_top_banked_double",
+   "top": "npu_top",
+   "params": {
+    "BANKED": 1,
+    "DBUF": 1
+   },
+   "cells_generic": 432696,
+   "flops_generic": 9368,
+   "multipliers": 139,
+   "adders": 502,
+   "memory_cells": 0,
+   "memory_bits": 0,
+   "note": "technology independent only: mapping this design does not fit the compute budget here, and the number above is exact"
+  },
+  {
+   "design": "bank_buf_logic_only",
+   "top": "bank_buf",
+   "params": {
+    "BANKS": 16,
+    "LINES": 8,
+    "DBUF": 1
+   },
+   "cells_generic": 2314,
+   "flops_generic": 48,
+   "multipliers": 0,
+   "adders": 37,
+   "memory_cells": 0,
+   "memory_bits": 0,
+   "cells_mapped": 20557,
+   "flops_mapped": 1738,
+   "area_um2": 163277.8,
+   "library": "sky130_hd.lib",
+   "mapped_cell_types": 76,
+   "memory_cells_mapped": 0,
+   "note": "area is logic only: storage stays as unrouted memory cells"
+  }
+ ],
+ "memory": [
+  {
+   "name": "activation buffer A",
+   "buffers": 2,
+   "banks_per_buffer": 16,
+   "depth_per_bank": 8,
+   "width_bits": 64,
+   "bits_per_buffer": 8192,
+   "bits_total": 16384,
+   "macro": "single port SRAM, 8 deep by 64 wide, 16 per buffer"
+  },
+  {
+   "name": "weight buffer W",
+   "buffers": 2,
+   "banks_per_buffer": 16,
+   "depth_per_bank": 8,
+   "width_bits": 64,
+   "bits_per_buffer": 8192,
+   "bits_total": 16384,
+   "macro": "single port SRAM, 8 deep by 64 wide, 16 per buffer"
+  },
+  {
+   "name": "activation store",
+   "buffers": 1,
+   "banks_per_buffer": 8,
+   "depth_per_bank": 512,
+   "width_bits": 8,
+   "bits_per_buffer": 32768,
+   "bits_total": 32768,
+   "macro": "8 write ports and 1 wide read: register file or multiported SRAM"
+  },
+  {
+   "name": "weight store",
+   "buffers": 1,
+   "banks_per_buffer": 1,
+   "depth_per_bank": 4096,
+   "width_bits": 8,
+   "bits_per_buffer": 32768,
+   "bits_total": 32768,
+   "macro": "1 read 1 write SRAM, 4096 by 8"
+  }
+ ],
+ "timing": {
+  "available": false,
+  "tool": "yosys built in sta",
+  "accepted_liberty_argument": false,
+  "paths_found": false,
+  "unrecognised_library_cells": true,
+  "note": "Yosys sta takes no liberty argument, so the mapped sky130 cells have no delay models and it reports no timing paths. OpenSTA is absent and has no installable package here. No frequency is claimed.",
+  "excerpt": [
+   "Warning: Cell type 'sky130_fd_sc_hd__clkinv_1' not recognised! Ignoring.",
+   "Warning: Cell type 'sky130_fd_sc_hd__and3_1' not recognised! Ignoring.",
+   "Warning: Cell type 'sky130_fd_sc_hd__and2_0' not recognised! Ignoring."
+  ]
+ },
+ "storage_note": "Yosys infers no memory for the buffers: the read is a byte select out of a line, which no $mem pattern matches, so the storage is built as flip flops and the mapped area above includes it. 16 Kbit in flops is not how this would be built. The logic figure is isolated by synthesising the same buffer with eight lines instead of a hundred and twenty eight, where the storage is small enough not to dominate; the storage itself is reported as bit counts and left for an SRAM macro"
+}

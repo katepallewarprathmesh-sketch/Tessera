@@ -1,5 +1,14 @@
 # Memory architecture
 
+> **Superseded in part by `MEMORY_ARCHITECTURE.md`.** This document is the analytical
+> work that decided the shape of the memory system. The hardware that came out of it
+> differs in two places the analysis could not see, both found by measuring: sixteen
+> banks are needed rather than eight, because conv2's fetch pattern collides modulo
+> eight, and a bank conflict returns stale data rather than costing a cycle, so the
+> cycle model cannot detect the difference. The measured numbers are in `PHASE7.md`
+> and the integrated design is in `MEMORY_ARCHITECTURE.md`. Nothing below is retracted;
+> it is the model, and the model was wrong about those two things.
+
 What the memory subsystem is, why it is shaped this way, what has been built and
 verified, and what has only been modelled. Every number is labelled with what
 produced it, and the labels are the ones used everywhere else in this project:

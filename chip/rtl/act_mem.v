@@ -30,10 +30,24 @@ module act_mem #(
     input  wire [LANES*AW-1:0]         w_addr,       // packed
     input  wire [LANES*W-1:0]          w_data,
     input  wire [LANES*AW-1:0]         r_addr,
-    output reg  [LANES*W-1:0]          r_data        // registered, one cycle later
+    output reg  [LANES*W-1:0]          r_data,       // registered, one cycle later
+    // wide read port for the DMA: LANES words starting at d_addr, one per bank.
+    // This is the read side that a banked store would have anyway; it is what
+    // lets the streaming buffers be filled in one cycle per line.
+    input  wire [AW-1:0]               d_addr,
+    output wire [LANES*W-1:0]          d_data
 );
     reg signed [W-1:0] mem [0:DEPTH-1];
     integer i;
+    integer k;
+    reg [LANES*W-1:0] d_q;
+    // wide read for the DMA, moved below the declaration of mem because Icarus
+    // binds names at first use
+    always @(*) begin
+        for (k = 0; k < LANES; k = k + 1)
+            d_q[k*W +: W] = mem[d_addr + k];
+    end
+    assign d_data = d_q;
     always @(posedge clk) begin
         if (h_load) mem[h_addr] <= h_data;
         for (i = 0; i < LANES; i = i + 1)

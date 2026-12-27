@@ -96,36 +96,47 @@ not as a performance opportunity.
 
 ## 5. Where the memory work changes the count
 
-Measured, `bank_mem.v` and `npu_top` both at 8 banks:
+**Superseded by Phase 7, and left here so the change of answer is visible.** The
+section below used to report that the banked store would cost nothing, quoting an
+analytical 3,082 cycles "which is exactly what the RTL reports" — but the RTL it was
+quoting was the register file path, not the banked one. The banked store is now inside
+`npu_top` and measured. From `reports/phase7_rtl.json`, 400 held out images, 50 batches
+of eight, mean cycles per batch:
 
-| configuration | cycles | label |
-|---|---|---|
-| 8 banks, double buffered, network as built | **3,082** | RTL simulated |
-| 8 banks, single buffered | 5,354 | analytical |
-| 1 bank, double buffered | 14,612 | analytical |
+| configuration | cycles | vs register file | bit exact | accuracy |
+|---|---|---|---|---|
+| register file, 8R+8W, 2 KB — **not buildable** | **3,082** | — | yes | 98.75 % |
+| banked, one buffer per stream, weights refetched | 5,082 | +64.9 % | yes | 98.75 % |
+| banked, one buffer, weights resident | 4,195 | +36.1 % | yes | 98.75 % |
+| banked, ping pong, weights refetched | 3,406 | +10.5 % | yes | 98.75 % |
+| banked, ping pong, weights resident | **3,406** | +10.5 % | yes | 98.75 % |
+| banked, ping pong, 8 banks | 3,406 | +10.5 % | **no** | **53.25 %** |
 
-The network that exists uses a register-file store with eight read and eight write
-ports, which is not buildable as SRAM but is conflict free by construction. The
-model says an 8-bank store with the right interleave has the same zero stalls, so
-the memory work should not move the cycle count — but that is a prediction until
-`npu_top` is actually wired to `bank_mem`, and this table labels it as one.
+The realisable memory system costs **324 cycles, 10.5 %**, and every one of them is
+accounted for: 206 starvation at the two layer boundaries, 10 start up, 108 launch
+latency over 54 tiles. The model said zero. It said zero because it charges a bank
+conflict as a fetch that takes an extra cycle, and this hardware does not stall on a
+conflict — it returns stale data — which is why the 8 bank row keeps the same cycle
+count, keeps every counter identical, and loses 45 percentage points of accuracy.
 
-The bandwidth-limited rows are the interesting ones: at 2 bytes per cycle off
-chip, joint mapping and memory allocation beats the strongest sequential baseline
-by 9.7 % on cnn3, because a mapping chosen for compute alone issues transfers that
-cannot hide. See `reports/memory_joint.json`.
-
----
+The bandwidth-limited results from the earlier phases stand on their own: at 2 bytes a
+cycle off chip, joint mapping and memory allocation beats the strongest sequential
+baseline by 9.7 % on cnn3, because a mapping chosen for compute alone issues transfers
+that cannot hide. See `reports/memory_joint.json`. That is an analytical comparison on a
+model, and it is labelled as one.
 
 ## 6. What is still not measured
 
 - **Frequency.** There is no STA in this environment. No number of cycles has been
   converted into a time, anywhere in this project.
 - **Power.** Not measured, not estimated beyond the analytical energy model.
-- **Area of the new blocks.** `requant_unit` and `bank_mem` have not been
-  re-synthesised since they were written, so the area table in `HARDWARE.md` is
-  for the older RTL.
-- **The banked store inside the network.** Verified standalone, not yet wired in.
+- **Area of the new blocks.** `bank_buf` and `dma_ctrl` are synthesised now, but
+  `bank_buf`'s storage comes out as flip flops because Yosys infers no memory for a
+  byte selected read, so its area is an upper bound and the SRAM macros it should
+  use are listed, not measured. See `PHASE7.md`.
+- **Timing, still.** Yosys `sta` takes no liberty argument, the mapped cells come out
+  unrecognised, and there is no OpenSTA here. No frequency, no slack, no critical path,
+  anywhere in this project.
 
 Every one of those is a gap in the evidence, not a gap in the design, and they are
 listed so that no reader has to guess which.

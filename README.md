@@ -96,6 +96,44 @@ cannot be fed, and the analytical model alone could not see that.
     python3 hardware/rtl_validate.py     # tiles, bit exact, cycle counts
     python3 hardware/synth.py            # cells and area, no frequency
     python3 hardware/ppa.py              # array choice from measured cycles
+    python3 hardware/phase7_rtl.py       # six memory architectures, 400 images each
+    python3 hardware/phase7_calibrate.py # model against measured, stage by stage
+    python3 hardware/phase7_synth.py     # cells and area of the new memory logic
+    python3 optimizer/memory_policy7.py  # the memory search and its feasibility masks
+
+### Phase 7: the memory system, integrated
+
+The array now fetches its operands from two banked streaming buffers filled by a DMA
+that runs one tile ahead, and the whole network has been re-measured over 400 held out
+images. Everything below is RTL simulation; nothing is inferred from a model.
+
+| configuration | cycles | bit exact | accuracy |
+| --- | --- | --- | --- |
+| register file, 8 read + 8 write ports — **not buildable** | 3,082 | yes | 98.75 % |
+| banked, one buffer per stream | 5,082 | yes | 98.75 % |
+| banked, one buffer, weights left resident | 4,195 | yes | 98.75 % |
+| banked, ping pong (the conventional build) | 3,406 | yes | 98.75 % |
+| **banked, ping pong, weights resident (the policy's choice)** | **3,406** | yes | 98.75 % |
+| banked, ping pong, 8 banks | 3,406 | **no** | **53.25 %** |
+
+Three results worth the words. **A realisable memory system costs 10.5 %**, 324 cycles,
+against an ideal sixteen port store that cannot be built — every one of those cycles is
+a counted stall at a layer boundary. **Weight residency is a free 17.5 %** on the build
+that has no slack, because every tile of a layer reads the same weight block and it only
+has to cross the interface once. And **eight banks is not slower, it is wrong**: conv2's
+eight lanes land on lines 0,1,2,3,6,7,8,9, which modulo eight banks is two collisions a
+fetch, and in this design a collision returns stale data rather than stalling. Same
+cycle count, same counters, 45 percentage points of accuracy gone. The policy now
+refuses that configuration before it is built.
+
+There is still **no frequency and no power**: Yosys's built in `sta` accepts no liberty
+argument, reports every mapped sky130 cell as unrecognised, and finds no timing paths,
+and there is no OpenSTA here. No cycle count in this repository has ever been turned
+into a time.
+
+`MEMORY_ARCHITECTURE.md` is the design, `PHASE7.md` is the measurements and the eight
+bugs behind them, `OPTIMIZATION_RESULTS.md` is the configuration comparison and the
+masked out candidates.
 
 Two experiments sit alongside it. **Structured 2:4 pruning** takes the shipped
 digit model from 98.75 to 94.50 percent on the held out split while removing 49.8
@@ -116,7 +154,7 @@ missing.
 | **index.html** | the demo. Live animating datapath, drawing pad, live evaluation lab |
 | **design.html** | the deep dive. One tile, one wavefront at a time, with the RTL explained |
 | **chip/model/** | the trainer, the quantiser, the exported weights, the cross check and the OOD eval |
-| **chip/rtl/** | eight Verilog modules for the v2 datapath |
+| **chip/rtl/** | ten Verilog modules for the v2 datapath, including the banked streaming buffers and the tile prefetcher |
 | **chip/tb/** | testbench for the array |
 
 Both pages are single self contained HTML files with no external requests. Every number on them is
