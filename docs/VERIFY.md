@@ -6,6 +6,7 @@ deterministic: the same run gives the same counters.
 
 ```bash
 git clone <this repo> tessera && cd tessera
+pip install -r requirements.txt                       # numpy, onnx, scikit-learn
 export PATH=$HOME/.cache/eda/oss-cad-suite/bin:$PATH   # the open source EDA toolchain
 python3 tools/check_toolchain.py                      # what this machine can do
 make tests                                            # the whole suite, ~30 s

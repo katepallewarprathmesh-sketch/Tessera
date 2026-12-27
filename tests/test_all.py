@@ -178,12 +178,22 @@ def main() -> int:
           f"{a1.compute_cycles:,} cycles")
 
     print("\n--- ONNX has to survive a round trip ---")
-    mlp = chain("mlp3", [Node("l1", "gemm", 128, 256, 128), Node("l2", "gemm", 128, 128, 64),
-                         Node("l3", "gemm", 128, 64, 10)])
-    back = from_onnx(to_onnx(mlp, "/tmp/tessera_roundtrip.onnx"))
-    same = all((a.M, a.K, a.N) == (b.M, b.K, b.N) for a, b in zip(mlp.nodes, back.nodes))
-    check("onnx export and import preserve every shape", same and len(back.edges) == len(mlp.edges),
-          f"{len(back.nodes)} nodes, {len(back.edges)} edges")
+    try:
+        import onnx  # noqa: F401  the interchange path is optional at runtime
+        have_onnx = True
+    except ModuleNotFoundError:
+        have_onnx = False
+    if have_onnx:
+        mlp = chain("mlp3", [Node("l1", "gemm", 128, 256, 128), Node("l2", "gemm", 128, 128, 64),
+                             Node("l3", "gemm", 128, 64, 10)])
+        back = from_onnx(to_onnx(mlp, "/tmp/tessera_roundtrip.onnx"))
+        same = all((a.M, a.K, a.N) == (b.M, b.K, b.N) for a, b in zip(mlp.nodes, back.nodes))
+        check("onnx export and import preserve every shape",
+              same and len(back.edges) == len(mlp.edges),
+              f"{len(back.nodes)} nodes, {len(back.edges)} edges")
+    else:
+        skip("onnx export and import preserve every shape",
+             "onnx is not installed: pip install onnx to check the interchange")
 
     print("\n--- the policy has to beat the mapping that exists today, on graphs it never saw ---")
     train_graphs = [load(n) for n in ORDER if n not in UNSEEN]
