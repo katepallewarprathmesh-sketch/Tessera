@@ -32,7 +32,7 @@
   },
   "synth.log": {
    "present": true,
-   "sha256": "199cc8bde2e204d5b5473cc43eb7e7e8522a953054708b535d8cc4fa4850fc1b",
+   "sha256": "317587233f5c10a2577d19a24e11d9738c28f90d5af50f5159be41293cd6a67d",
    "why": "the mapper's output for this design"
   }
  },
@@ -96,8 +96,8 @@
   }
  ],
  "declared": {
-  "latency_at_spec_n": null,
-  "latency_rule": null
+  "latency_at_spec_n": 5,
+  "latency_rule": "2N + klen - 2 + 1 readout"
  },
  "digest": "fd68e24fecf7",
  "environment": {
@@ -117,7 +117,7 @@
  "parents": [
   "g1_outreg_probe"
  ],
- "signature": "3998cce2985b28140e810e9d505482d1eb3df31ab3d8d6cfc789c3b15e3f67de",
+ "signature": "f1890f0ff55689d74444d0f04e9d6bfe5e4729586ae6334b81caedc72473a53c",
  "spec": {
   "digest": "fd68e24fecf7",
   "fabric": {

@@ -30,7 +30,7 @@
     "cells": 42192.0,
     "latency_cycles": 22.0
    },
-   "pareto": true,
+   "pareto": false,
    "synth": {
     "area_um2": 326909.7824,
     "array_rows": 8,
@@ -300,7 +300,7 @@
   "out_register"
  ],
  "pareto_front": [
-  "gen0_mesh8x8"
+  "d85a6738d250"
  ],
  "period_ps": 5000,
  "toolchain": {

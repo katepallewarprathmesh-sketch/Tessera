@@ -590,7 +590,7 @@ def main() -> int:
           all(k in _emit.emit(_base) for k in ("pe.sv", "array.sv", "shim.sv"))
           and len(_files) == 3, "pe, array and shim emitted from the same code path")
 
-    _rec = _lab.evaluate(_base, synth=False)
+    _rec = _lab.evaluate(_base, synth=False, record=False)
     check("generated generation 0 passes the hand written bench, unmodified",
           _rec["verify"]["status"] == "pass",
           f"{_rec['verify'].get('tiles')} tiles, "
@@ -623,6 +623,43 @@ def main() -> int:
         check("every deferred structure is deferred for a stated reason",
               all(v.strip() for v in _g["mutations_deferred"].values()),
               "; ".join(sorted(_g["mutations_deferred"]))[:90])
+
+    _scratch = os.path.join(root_dir, "build", "genesis", "records")
+    os.makedirs(_scratch, exist_ok=True)
+    _real_records, _lab.RECORDS = _lab.RECORDS, _scratch
+    try:
+        _lab.evaluate(_base, synth=True, record=True)     # a mapped record
+        _mapped = json.load(open(os.path.join(_scratch, _rec["digest"] + ".json")))
+        _lab.evaluate(_base, synth=False, record=True)    # must not erase it
+        _after = json.load(open(os.path.join(_scratch, _rec["digest"] + ".json")))
+    finally:
+        _lab.RECORDS = _real_records
+    _keep = (_mapped.get("synth") or {}).get("cells") == (_after.get("synth") or {}).get("cells")
+    check("a cheap re-evaluation cannot overwrite a mapped record with a weaker one",
+          _keep, "the record keeps its %s cells" % (_after.get("synth") or {}).get("cells")
+          if _keep else "the record was downgraded to a simulation-only one")
+    _published = os.path.join(root_dir, "reports", "genesis", "candidates")
+    check("no record in the catalogue was written by the test suite",
+          not [n for n in os.listdir(_published)
+               if json.load(open(os.path.join(_published, n))).get("written_by_tests")],
+          "%d published records, all from an experiment" % len(os.listdir(_published)))
+
+    print("\n--- genesis: an old record is tolerated, not crashed on ---")
+    _old = dict(_rec)
+    _old["verify"] = {k: v for k, v in _rec["verify"].items() if not k.startswith("latency_")}
+    check("a record without a declared latency is not an objective", _lab.objective(_old) is None,
+          "objective returns nothing for a record that predates the latency contract")
+    check("a record without a declared latency cannot join a front",
+          _lab.pareto([_old]) == [], "the front is empty rather than wrong")
+    import io as _io, contextlib as _ctx
+    from genesis import cli as _cli
+    _buf = _io.StringIO()
+    with _ctx.redirect_stdout(_buf):
+        _code = _cli.main(["front"])
+    _out = _buf.getvalue()
+    check("the front command answers for every fabric size and exits 0",
+          _code == 0 and "8x8 fabric" in _out and "cycles" in _out,
+          "one front per size, %d bytes of output" % len(_out))
 
     print("\n--- genesis ledger: a claim that is not backed by the artifacts fails ---")
     from genesis import ledger as _ledger

@@ -32,7 +32,7 @@
   },
   "synth.log": {
    "present": true,
-   "sha256": "adfff933d6818b7e4ea2cb791adb8d2a55383954e45d0529c5b9b02f3417104c",
+   "sha256": "9380b8334578b0c3d2845fef7fdeed3f828f070511e9e6ced7b280b7b28c0dec",
    "why": "the mapper's output for this design"
   }
  },
@@ -117,7 +117,7 @@
  "parents": [
   "gen0_mesh8x8"
  ],
- "signature": "8cd5861cbdadc0a3cf23855658a5e7108a9ef0580dec46ee9e349509e93213c8",
+ "signature": "c929920d619dbd65cf7035a8cccd242909ff562a7d7546603e721e314b1d7248",
  "spec": {
   "digest": "59e909295f3b",
   "fabric": {

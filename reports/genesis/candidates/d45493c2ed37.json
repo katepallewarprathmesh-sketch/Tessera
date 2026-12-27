@@ -1,6 +1,7 @@
 {
  "arch": {
   "acc": {
+   "readout": "direct",
    "style": "per_pe",
    "width": 32
   },
@@ -18,7 +19,7 @@
   }
  },
  "candidate": "g1_bcastb_tiny2x2",
- "digest": "e5bb821c54f1",
+ "digest": "d45493c2ed37",
  "generation": 2,
  "mutation": "B operand moved out of the element and into per-row delay registers: one register fewer per PE, one chain per array",
  "parents": [
@@ -40,7 +41,10 @@
  "verify": {
   "accumulators_checked": 3200,
   "bench": "chip/tb/tb_systolic_array.v, unmodified",
-  "latency_cycles": 10,
+  "bench_declared_latency": 10,
+  "latency_at_bench_n": 6,
+  "latency_at_spec_n": 4,
+  "latency_rule": "2N + klen - 2",
   "macs_exercised": 12800,
   "mismatches": 0,
   "status": "pass",

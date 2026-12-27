@@ -2,7 +2,7 @@
  "artifacts": {
   "array.sv": {
    "present": true,
-   "sha256": "b8eb660fa32503414dc994160a669ecec74b56588394753f3461dd2c3967433f",
+   "sha256": "0ac64dd64ac708a983fa895ef619f1ba89049fe82220186bcf3c99e4c4cb9f08",
    "why": "the emitted compute array"
   },
   "netlist.v": {
@@ -12,12 +12,12 @@
   },
   "pe.sv": {
    "present": true,
-   "sha256": "a2b8582f469dd06e270a0bb585cedbb0746d5ccb49e5afbf05cdc54cd7ddbed2",
+   "sha256": "ecd6ffc4f1fdbb0a64dadba34e59dbca13dc8990157f1d6a0bb314ed01435eee",
    "why": "the emitted processing element"
   },
   "shim.sv": {
    "present": true,
-   "sha256": "cd08230e3dbc780cb88c935361199322b48db77cb89036c0c0ff49f5ec5d534d",
+   "sha256": "0c1469a9fd7fb095dd725f17b55f5cb241cbecd324fb3dbd18a372d2f1e24f3b",
    "why": "the generated design under the hand written module name"
   },
   "sim.log": {
@@ -27,16 +27,16 @@
   },
   "spec.json": {
    "present": true,
-   "sha256": "f82a56c7889ff77102b25af5967a3de1470d090fb53e9c7cf2467c72ce857677",
+   "sha256": "417fca3452a82549e7181e0a6fc172c29c75bed2319282b6880be965cd294ef2",
    "why": "the architecture description the candidate was built from"
   },
   "synth.log": {
    "present": true,
-   "sha256": "d230eaae0a06f6df13371adcb6586fc88c5920f8cb9f95146ba1565494133596",
+   "sha256": "6d2afffa9c23f8e8b6be87e2206a4793b9272e960c0bc64b1983d46d0c03de9f",
    "why": "the mapper's output for this design"
   }
  },
- "candidate": "probe",
+ "candidate": "tiny2x2",
  "claims": [
   {
    "claim": "tiles",
@@ -96,8 +96,8 @@
   }
  ],
  "declared": {
-  "latency_at_spec_n": null,
-  "latency_rule": null
+  "latency_at_spec_n": 4,
+  "latency_rule": "2N + klen - 2"
  },
  "digest": "831f32b5fb20",
  "environment": {
@@ -117,7 +117,7 @@
  "parents": [
   "gen0_mesh8x8"
  ],
- "signature": "e875f26df5277a96c5d3d3f013cd196abf903301bac72d2f6eea371fbe793837",
+ "signature": "64ad397c995247ef81324f1d90414ab91efe019bf67eda01844969367d7be038",
  "spec": {
   "digest": "831f32b5fb20",
   "fabric": {
@@ -141,7 +141,7 @@
   },
   "generation": 1,
   "mutation": "small probe",
-  "name": "probe",
+  "name": "tiny2x2",
   "parents": [
    "gen0_mesh8x8"
   ],

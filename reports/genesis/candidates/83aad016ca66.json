@@ -41,7 +41,10 @@
  "verify": {
   "accumulators_checked": 3200,
   "bench": "chip/tb/tb_systolic_array.v, unmodified",
-  "latency_cycles": 10,
+  "bench_declared_latency": 10,
+  "latency_at_bench_n": 7,
+  "latency_at_spec_n": 5,
+  "latency_rule": "2N + klen - 2 + 1 readout",
   "macs_exercised": 12800,
   "mismatches": 0,
   "status": "pass",

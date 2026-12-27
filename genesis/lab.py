@@ -202,7 +202,27 @@ def synthesise_control(period_ps: int = 5000) -> Dict[str, object]:
 
 
 # ----------------------------------------------------------------------- records
-def evaluate(spec: ArchSpec, synth: bool = True) -> Dict[str, object]:
+def _richness(rec: Dict[str, object]) -> int:
+    """How much evidence a record carries. Used to refuse a downgrade."""
+    score = 0
+    if (rec.get("verify") or {}).get("status") == "pass":
+        score += 2
+    if (rec.get("synth") or {}).get("status") == "ok":
+        score += 4
+    if (rec.get("synth") or {}).get("cells") is not None:
+        score += 8
+    return score
+
+
+def evaluate(spec: ArchSpec, synth: bool = True, record: bool = True) -> Dict[str, object]:
+    """Generate, verify, optionally map, and record.
+
+    Records are evidence, so an evaluation never *downgrades* one: a simulation-only pass
+    over a candidate that already has a cell count keeps the richer record on disk and says
+    so in the return value. Without that rule a cheap check in a test suite can quietly
+    erase a published measurement, which is exactly what happened when a key error in the
+    front pointed at a baseline record that had lost its synthesis result.
+    """
     spec.validate()
     rec: Dict[str, object] = {
         "candidate": spec.name,
@@ -220,36 +240,73 @@ def evaluate(spec: ArchSpec, synth: bool = True) -> Dict[str, object]:
         rec["synth"] = {"status": "not_run",
                         "why": "a design that does not pass the bench is not synthesised "
                                "for a result: correctness gates the expensive stage"}
-    os.makedirs(RECORDS, exist_ok=True)
-    with open(os.path.join(RECORDS, spec.digest() + ".json"), "w") as fh:
-        json.dump(rec, fh, indent=1, sort_keys=True)
+    path = os.path.join(RECORDS, spec.digest() + ".json")
+    if record:
+        os.makedirs(RECORDS, exist_ok=True)
+        kept = None
+        if os.path.isfile(path):
+            previous = json.load(open(path))
+            if _richness(previous) > _richness(rec):
+                kept = previous
+        if kept is None:
+            with open(path, "w") as fh:
+                json.dump(rec, fh, indent=1, sort_keys=True)
+        else:
+            rec["record_kept"] = ("a richer record already existed for this digest; this "
+                                 "evaluation did not overwrite it")
     return rec
 
 
+def record_latency(rec: Dict[str, object]) -> Optional[float]:
+    """A record's declared latency, if the record carries one.
+
+    Records are append-only evidence, so a record written before the latency contract
+    existed is not rewritten to match today's schema: it simply cannot be placed on a
+    latency/cells front, and says so by returning None. Anything that reads a record has to
+    cope with a field it does not have, which is exactly what a catalogue of a year of
+    measurements needs.
+    """
+    v = rec.get("verify") or {}
+    got = v.get("latency_at_spec_n")
+    return float(got) if isinstance(got, (int, float)) else None
+
+
 def objective(rec: Dict[str, object]) -> Optional[Dict[str, float]]:
-    """The measurable pair, or None. Cycles from simulation, cells from mapping."""
-    v, s = rec.get("verify", {}), rec.get("synth", {})
+    """The measurable pair, or None. Cycles from the description, cells from mapping."""
+    v, s = rec.get("verify") or {}, rec.get("synth") or {}
     if v.get("status") != "pass" or s.get("status") != "ok":
         return None
     if s.get("cells") is None:
         return None
-    return {"latency_cycles": float(v["latency_at_spec_n"]), "cells": float(s["cells"]),
+    lat = record_latency(rec)
+    if lat is None:
+        return None
+    return {"latency_cycles": lat, "cells": float(s["cells"]),
             "area_um2": float(s["area_um2"] or 0.0)}
 
 
 def pareto(records: List[Dict[str, object]]) -> List[str]:
-    """Non-dominated candidates on (latency, cells), best last."""
+    """Non-dominated candidates on (latency, cells), by digest.
+
+    Identity is the structural digest, not the name: the catalogue keeps every record ever
+    written, so two records can share a name (a candidate re-evaluated after the schema
+    gained a field) and they are different machines with different numbers. Keying on the
+    name silently collapses them into one point, which is how a dominated design can appear
+    on a front.
+    """
     pts = []
     for r in records:
         o = objective(r)
         if o is not None:
-            pts.append((r["candidate"], o["latency_cycles"], o["cells"]))
+            pts.append((r["digest"], o["latency_cycles"], o["cells"]))
+    if not pts:
+        return []
     front = []
-    for name, lat, cells in pts:
+    for dig, lat, cells in pts:
         dominated = any((l2 <= lat and c2 <= cells) and (l2 < lat or c2 < cells)
-                        for _, l2, c2 in pts)
+                        for d2, l2, c2 in pts if d2 != dig)
         if not dominated:
-            front.append(name)
+            front.append(dig)
     return front
 
 

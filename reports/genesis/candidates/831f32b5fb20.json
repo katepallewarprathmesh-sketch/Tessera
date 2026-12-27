@@ -18,7 +18,7 @@
    "style": "shift"
   }
  },
- "candidate": "probe",
+ "candidate": "tiny2x2",
  "digest": "831f32b5fb20",
  "generation": 1,
  "mutation": "small probe",
@@ -41,7 +41,10 @@
  "verify": {
   "accumulators_checked": 3200,
   "bench": "chip/tb/tb_systolic_array.v, unmodified",
-  "latency_cycles": 10,
+  "bench_declared_latency": 10,
+  "latency_at_bench_n": 6,
+  "latency_at_spec_n": 4,
+  "latency_rule": "2N + klen - 2",
   "macs_exercised": 12800,
   "mismatches": 0,
   "status": "pass",

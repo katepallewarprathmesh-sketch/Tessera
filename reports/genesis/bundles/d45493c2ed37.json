@@ -2,7 +2,7 @@
  "artifacts": {
   "array.sv": {
    "present": true,
-   "sha256": "e34649703f0cc92631da5c0e062835da14dd3d9d9379cf95616e261212a5839b",
+   "sha256": "b65ae1a1d3d878d20aa36708a215ee0a8e9f9bf3ab901b5c458aad4f62398cf2",
    "why": "the emitted compute array"
   },
   "netlist.v": {
@@ -12,12 +12,12 @@
   },
   "pe.sv": {
    "present": true,
-   "sha256": "d9fa880ceb65ab8e54dc3306b0b6192eff96e35a4f921cbee0d94e4d0caa5221",
+   "sha256": "c4dd908872710b140be70927b996b87e4cf76b340ae32d9dce87838770eb4a76",
    "why": "the emitted processing element"
   },
   "shim.sv": {
    "present": true,
-   "sha256": "afb5b1d4a2d5381d95478f0fff820f37f6ca97b2dbde2e745eb3a01650a549ea",
+   "sha256": "c0015a208622139882ca01257c426607be4440e2d448a0f4eecd1c63fc02c32e",
    "why": "the generated design under the hand written module name"
   },
   "sim.log": {
@@ -27,12 +27,12 @@
   },
   "spec.json": {
    "present": true,
-   "sha256": "e1df1e065d0d986e24f2e397cd8c40b1830216a5822e41b1e21dc005e23ad04a",
+   "sha256": "5a93f4c19179f25071c40dbc271d8a3c294a0008bb1cb9960b8052484718e830",
    "why": "the architecture description the candidate was built from"
   },
   "synth.log": {
    "present": true,
-   "sha256": "8ceb76ddf91345d8120b708248e48cc4fce6db97c4bae8765d8812edda2eec75",
+   "sha256": "36760112a346e52428760278ff0ac9ae8e0935b0d700bf25085cedde7ffbaa67",
    "why": "the mapper's output for this design"
   }
  },
@@ -96,10 +96,10 @@
   }
  ],
  "declared": {
-  "latency_at_spec_n": null,
-  "latency_rule": null
+  "latency_at_spec_n": 4,
+  "latency_rule": "2N + klen - 2"
  },
- "digest": "e5bb821c54f1",
+ "digest": "d45493c2ed37",
  "environment": {
   "bench": "chip/tb/tb_systolic_array.v",
   "bench_sha256": "77e330a2df3d617b74d17d90219ad6e94bd6ec74d0f7fe60b946232d3de8d3f7",
@@ -117,7 +117,7 @@
  "parents": [
   "tiny2x2"
  ],
- "signature": "5b1275abc29099a44fea427bc587064ec82f87f47bca872b977741f67b7ebe42",
+ "signature": "e801c92e180a0bdac2a464c267af7388dccef75e80de121908463d630b34a886",
  "spec": {
   "digest": "d45493c2ed37",
   "fabric": {

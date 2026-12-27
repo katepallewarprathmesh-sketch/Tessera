@@ -23,6 +23,19 @@
  "generation": 0,
  "mutation": "the hand written 8x8 output stationary mesh, transcribed",
  "parents": [],
+ "synth": {
+  "area_um2": 326909.7824,
+  "array_rows": 8,
+  "cells": 42192,
+  "corner": "tt_025C_1v80",
+  "flops": 3408,
+  "library": "sky130_fd_sc_hd__tt_025C_1v80_nolp.lib",
+  "period_ps": 5000,
+  "simulated_at": "N=4, by chip/tb/tb_systolic_array.v",
+  "status": "ok",
+  "tier": "synth",
+  "top": "systolic_array"
+ },
  "verify": {
   "accumulators_checked": 3200,
   "bench": "chip/tb/tb_systolic_array.v, unmodified",
