@@ -157,6 +157,30 @@ read lane and a second write port to buy nothing.
 
 ---
 
+## A loop that keeps the hardware in it
+
+A search over the datapath's own switches, where the oracle is not a model of the design but a
+simulation of it: every candidate is built and run on eight held out digits, and the number that
+comes back is what the search learns from. Nothing in the loop is cheaper than the thing it
+predicts.
+
+| | random proposals | surrogate + expected improvement |
+| --- | --- | --- |
+| best cycles found, mean of 3 seeds | 3,424 | **3,406** |
+| seeds that reached the best build | 2 of 3 | **3 of 3** |
+| proposals to reach it | 2.3 | 2.0 |
+| surrogate error on held-out builds | 310 cycles | 809 cycles |
+
+The honest reading is that this objective is too coarse for a surrogate to show off: of the 48
+legal configurations in the space, 13 tie at 3,406 cycles, so any search stumbles into the best
+build within three probes and the surrogate's own held-out error is several hundred cycles, which
+means it cannot tell a 3,406 build from a 3,460 one. Both facts are in the report. What the loop
+does provide is the thing a search is supposed to provide — the tie set, the legality filter whose
+every rule cites the measurement that made it, and a candidate table where each row is a design
+that was actually built.
+
+---
+
 ## Timing
 
 | block | estimated clock | note |

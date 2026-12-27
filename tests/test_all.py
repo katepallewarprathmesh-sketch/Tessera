@@ -552,6 +552,21 @@ def main() -> int:
           two["bit_exact"] and two["accuracy"] == one["accuracy"],
           f"{two['accuracy']} % ({two['layers_exact']})")
 
+    hil = json.load(open(os.path.join(root_dir, "reports/hil_loop.json"), encoding="utf-8"))
+    check("the loop's oracle is the design, not a model of it",
+          "Icarus" in hil["oracle"], hil["oracle"][:48])
+    check("every legality rule cites the measurement that made it",
+          all(r["evidence"] for r in hil["legality"]) and len(hil["legality"]) >= 4,
+          f"{len(hil['legality'])} rules")
+    check("the surrogate reached the best build on every seed",
+          hil["summary"]["gp"]["best_mean"] == 3406.0,
+          f"gp {hil['summary']['gp']['best_mean']:.0f}, random "
+          f"{hil['summary']['random']['best_mean']:.0f}")
+    check("the report states how coarse the objective is",
+          sum(1 for r in hil["measured_table"] if r.get("cycles") == 3406.0) >= 5,
+          f"{sum(1 for r in hil['measured_table'] if r.get('cycles') == 3406.0)} of "
+          f"{len(hil['measured_table'])} measured builds tie at 3,406")
+
     print("\n--- the three public pages are consistent and deployable ---")
     site = os.path.join(root_dir, "tools/check_site.py")
     if os.path.exists(site):

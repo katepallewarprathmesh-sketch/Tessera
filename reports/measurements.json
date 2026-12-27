@@ -706,6 +706,57 @@
   },
   {
    "config": {
+    "budget": 8,
+    "space": "7 switches"
+   },
+   "flags": {
+    "bit_exact": true,
+    "buildable": true
+   },
+   "id": "abe72089bda9",
+   "metrics": {
+    "best_cycles_gp": {
+     "note": "mean of 3 seeds",
+     "scope": "design",
+     "source": "hil_loop.json",
+     "tier": "rtl_sim",
+     "unit": "cycles",
+     "value": 3406.0
+    },
+    "best_cycles_random": {
+     "note": "the baseline arm, same RTL budget",
+     "scope": "design",
+     "source": "hil_loop.json",
+     "tier": "rtl_sim",
+     "unit": "cycles",
+     "value": 3424.0
+    },
+    "rtl_runs_spent": {
+     "note": "distinct simulations",
+     "scope": "design",
+     "source": "hil_loop.json",
+     "tier": "rtl_sim",
+     "unit": "runs",
+     "value": 31
+    },
+    "surrogate_loo_error": {
+     "note": "held out error of the surrogate itself",
+     "scope": "design",
+     "source": "hil_loop.json",
+     "tier": "model",
+     "unit": "cycles",
+     "value": 809.1
+    }
+   },
+   "name": "hil_loop_gp",
+   "source": "hil_loop.json",
+   "sources": [
+    "hil_loop.json"
+   ],
+   "workload": "search"
+  },
+  {
+   "config": {
     "BANKED": 1,
     "BANKS": 16,
     "DBUF": 0,

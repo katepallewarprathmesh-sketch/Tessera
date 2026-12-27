@@ -1,0 +1,1292 @@
+{
+ "arms": {
+  "gp": [
+   {
+    "best": 3406.0,
+    "curve": [
+     10164.0,
+     4249.0,
+     4249.0,
+     3406.0,
+     3406.0,
+     3406.0,
+     3406.0,
+     3406.0
+    ],
+    "evaluated": [
+     {
+      "ACTSRAM": 1,
+      "BANKED": 1,
+      "BANKS": 32,
+      "DBUF": 0,
+      "FILL2": 0,
+      "PIPE": 1,
+      "SRAM": 0,
+      "WRES": 0
+     },
+     {
+      "ACTSRAM": 0,
+      "BANKED": 1,
+      "BANKS": 16,
+      "DBUF": 0,
+      "FILL2": 0,
+      "PIPE": 1,
+      "SRAM": 0,
+      "WRES": 1
+     },
+     {
+      "ACTSRAM": 1,
+      "BANKED": 1,
+      "BANKS": 32,
+      "DBUF": 0,
+      "FILL2": 1,
+      "PIPE": 0,
+      "SRAM": 1,
+      "WRES": 1
+     },
+     {
+      "ACTSRAM": 1,
+      "BANKED": 1,
+      "BANKS": 16,
+      "DBUF": 1,
+      "FILL2": 1,
+      "PIPE": 0,
+      "SRAM": 1,
+      "WRES": 0
+     },
+     {
+      "ACTSRAM": 1,
+      "BANKED": 1,
+      "BANKS": 16,
+      "DBUF": 1,
+      "FILL2": 1,
+      "PIPE": 1,
+      "SRAM": 1,
+      "WRES": 0
+     },
+     {
+      "ACTSRAM": 1,
+      "BANKED": 1,
+      "BANKS": 16,
+      "DBUF": 1,
+      "FILL2": 0,
+      "PIPE": 0,
+      "SRAM": 1,
+      "WRES": 0
+     },
+     {
+      "ACTSRAM": 0,
+      "BANKED": 1,
+      "BANKS": 16,
+      "DBUF": 1,
+      "FILL2": 0,
+      "PIPE": 0,
+      "SRAM": 1,
+      "WRES": 0
+     },
+     {
+      "ACTSRAM": 1,
+      "BANKED": 1,
+      "BANKS": 16,
+      "DBUF": 0,
+      "FILL2": 1,
+      "PIPE": 0,
+      "SRAM": 1,
+      "WRES": 0
+     }
+    ],
+    "loo_error": 496.36137603117317,
+    "mode": "gp",
+    "seed": 0
+   },
+   {
+    "best": 3406.0,
+    "curve": [
+     3406.0,
+     3406.0,
+     3406.0,
+     3406.0,
+     3406.0,
+     3406.0,
+     3406.0,
+     3406.0
+    ],
+    "evaluated": [
+     {
+      "ACTSRAM": 1,
+      "BANKED": 1,
+      "BANKS": 16,
+      "DBUF": 1,
+      "FILL2": 1,
+      "PIPE": 0,
+      "SRAM": 1,
+      "WRES": 1
+     },
+     {
+      "ACTSRAM": 0,
+      "BANKED": 1,
+      "BANKS": 16,
+      "DBUF": 1,
+      "FILL2": 0,
+      "PIPE": 1,
+      "SRAM": 0,
+      "WRES": 0
+     },
+     {
+      "ACTSRAM": 0,
+      "BANKED": 1,
+      "BANKS": 16,
+      "DBUF": 0,
+      "FILL2": 0,
+      "PIPE": 1,
+      "SRAM": 1,
+      "WRES": 1
+     },
+     {
+      "ACTSRAM": 1,
+      "BANKED": 1,
+      "BANKS": 16,
+      "DBUF": 0,
+      "FILL2": 1,
+      "PIPE": 1,
+      "SRAM": 1,
+      "WRES": 1
+     },
+     {
+      "ACTSRAM": 1,
+      "BANKED": 1,
+      "BANKS": 16,
+      "DBUF": 1,
+      "FILL2": 1,
+      "PIPE": 0,
+      "SRAM": 1,
+      "WRES": 0
+     },
+     {
+      "ACTSRAM": 1,
+      "BANKED": 1,
+      "BANKS": 16,
+      "DBUF": 1,
+      "FILL2": 1,
+      "PIPE": 0,
+      "SRAM": 0,
+      "WRES": 0
+     },
+     {
+      "ACTSRAM": 1,
+      "BANKED": 1,
+      "BANKS": 16,
+      "DBUF": 1,
+      "FILL2": 0,
+      "PIPE": 0,
+      "SRAM": 0,
+      "WRES": 0
+     },
+     {
+      "ACTSRAM": 1,
+      "BANKED": 1,
+      "BANKS": 32,
+      "DBUF": 1,
+      "FILL2": 1,
+      "PIPE": 0,
+      "SRAM": 0,
+      "WRES": 0
+     }
+    ],
+    "loo_error": 1022.1049401957098,
+    "mode": "gp",
+    "seed": 1
+   },
+   {
+    "best": 3406.0,
+    "curve": [
+     3406.0,
+     3406.0,
+     3406.0,
+     3406.0,
+     3406.0,
+     3406.0,
+     3406.0,
+     3406.0
+    ],
+    "evaluated": [
+     {
+      "ACTSRAM": 0,
+      "BANKED": 1,
+      "BANKS": 16,
+      "DBUF": 1,
+      "FILL2": 0,
+      "PIPE": 0,
+      "SRAM": 1,
+      "WRES": 0
+     },
+     {
+      "ACTSRAM": 1,
+      "BANKED": 1,
+      "BANKS": 32,
+      "DBUF": 1,
+      "FILL2": 1,
+      "PIPE": 1,
+      "SRAM": 0,
+      "WRES": 1
+     },
+     {
+      "ACTSRAM": 1,
+      "BANKED": 1,
+      "BANKS": 16,
+      "DBUF": 0,
+      "FILL2": 1,
+      "PIPE": 1,
+      "SRAM": 1,
+      "WRES": 0
+     },
+     {
+      "ACTSRAM": 0,
+      "BANKED": 1,
+      "BANKS": 16,
+      "DBUF": 1,
+      "FILL2": 0,
+      "PIPE": 0,
+      "SRAM": 0,
+      "WRES": 1
+     },
+     {
+      "ACTSRAM": 0,
+      "BANKED": 1,
+      "BANKS": 16,
+      "DBUF": 1,
+      "FILL2": 0,
+      "PIPE": 0,
+      "SRAM": 0,
+      "WRES": 0
+     },
+     {
+      "ACTSRAM": 0,
+      "BANKED": 1,
+      "BANKS": 16,
+      "DBUF": 0,
+      "FILL2": 0,
+      "PIPE": 0,
+      "SRAM": 1,
+      "WRES": 1
+     },
+     {
+      "ACTSRAM": 1,
+      "BANKED": 1,
+      "BANKS": 16,
+      "DBUF": 1,
+      "FILL2": 0,
+      "PIPE": 0,
+      "SRAM": 0,
+      "WRES": 1
+     },
+     {
+      "ACTSRAM": 1,
+      "BANKED": 1,
+      "BANKS": 16,
+      "DBUF": 1,
+      "FILL2": 0,
+      "PIPE": 0,
+      "SRAM": 1,
+      "WRES": 1
+     }
+    ],
+    "loo_error": 908.948114456637,
+    "mode": "gp",
+    "seed": 2
+   }
+  ],
+  "random": [
+   {
+    "best": 3460.0,
+    "curve": [
+     10164.0,
+     4249.0,
+     4249.0,
+     4249.0,
+     3460.0,
+     3460.0,
+     3460.0,
+     3460.0
+    ],
+    "evaluated": [
+     {
+      "ACTSRAM": 1,
+      "BANKED": 1,
+      "BANKS": 32,
+      "DBUF": 0,
+      "FILL2": 0,
+      "PIPE": 1,
+      "SRAM": 0,
+      "WRES": 0
+     },
+     {
+      "ACTSRAM": 0,
+      "BANKED": 1,
+      "BANKS": 16,
+      "DBUF": 0,
+      "FILL2": 0,
+      "PIPE": 1,
+      "SRAM": 0,
+      "WRES": 1
+     },
+     {
+      "ACTSRAM": 1,
+      "BANKED": 1,
+      "BANKS": 32,
+      "DBUF": 0,
+      "FILL2": 1,
+      "PIPE": 0,
+      "SRAM": 1,
+      "WRES": 1
+     },
+     {
+      "ACTSRAM": 1,
+      "BANKED": 1,
+      "BANKS": 32,
+      "DBUF": 0,
+      "FILL2": 0,
+      "PIPE": 1,
+      "SRAM": 1,
+      "WRES": 0
+     },
+     {
+      "ACTSRAM": 1,
+      "BANKED": 1,
+      "BANKS": 16,
+      "DBUF": 1,
+      "FILL2": 0,
+      "PIPE": 1,
+      "SRAM": 1,
+      "WRES": 1
+     },
+     {
+      "ACTSRAM": 1,
+      "BANKED": 1,
+      "BANKS": 16,
+      "DBUF": 0,
+      "FILL2": 1,
+      "PIPE": 1,
+      "SRAM": 0,
+      "WRES": 1
+     },
+     {
+      "ACTSRAM": 0,
+      "BANKED": 1,
+      "BANKS": 32,
+      "DBUF": 1,
+      "FILL2": 0,
+      "PIPE": 0,
+      "SRAM": 0,
+      "WRES": 0
+     },
+     {
+      "ACTSRAM": 1,
+      "BANKED": 1,
+      "BANKS": 16,
+      "DBUF": 1,
+      "FILL2": 1,
+      "PIPE": 1,
+      "SRAM": 1,
+      "WRES": 0
+     }
+    ],
+    "loo_error": 116.25688836631042,
+    "mode": "random",
+    "seed": 0
+   },
+   {
+    "best": 3406.0,
+    "curve": [
+     3406.0,
+     3406.0,
+     3406.0,
+     3406.0,
+     3406.0,
+     3406.0,
+     3406.0,
+     3406.0
+    ],
+    "evaluated": [
+     {
+      "ACTSRAM": 1,
+      "BANKED": 1,
+      "BANKS": 16,
+      "DBUF": 1,
+      "FILL2": 1,
+      "PIPE": 0,
+      "SRAM": 1,
+      "WRES": 1
+     },
+     {
+      "ACTSRAM": 0,
+      "BANKED": 1,
+      "BANKS": 16,
+      "DBUF": 1,
+      "FILL2": 0,
+      "PIPE": 1,
+      "SRAM": 0,
+      "WRES": 0
+     },
+     {
+      "ACTSRAM": 0,
+      "BANKED": 1,
+      "BANKS": 16,
+      "DBUF": 0,
+      "FILL2": 0,
+      "PIPE": 1,
+      "SRAM": 1,
+      "WRES": 1
+     },
+     {
+      "ACTSRAM": 1,
+      "BANKED": 1,
+      "BANKS": 16,
+      "DBUF": 0,
+      "FILL2": 1,
+      "PIPE": 1,
+      "SRAM": 1,
+      "WRES": 1
+     },
+     {
+      "ACTSRAM": 1,
+      "BANKED": 1,
+      "BANKS": 32,
+      "DBUF": 0,
+      "FILL2": 0,
+      "PIPE": 0,
+      "SRAM": 1,
+      "WRES": 0
+     },
+     {
+      "ACTSRAM": 1,
+      "BANKED": 1,
+      "BANKS": 32,
+      "DBUF": 0,
+      "FILL2": 0,
+      "PIPE": 1,
+      "SRAM": 0,
+      "WRES": 0
+     },
+     {
+      "ACTSRAM": 1,
+      "BANKED": 1,
+      "BANKS": 16,
+      "DBUF": 0,
+      "FILL2": 0,
+      "PIPE": 0,
+      "SRAM": 0,
+      "WRES": 1
+     },
+     {
+      "ACTSRAM": 0,
+      "BANKED": 1,
+      "BANKS": 32,
+      "DBUF": 1,
+      "FILL2": 0,
+      "PIPE": 0,
+      "SRAM": 0,
+      "WRES": 1
+     }
+    ],
+    "loo_error": 247.6582752129267,
+    "mode": "random",
+    "seed": 1
+   },
+   {
+    "best": 3406.0,
+    "curve": [
+     3406.0,
+     3406.0,
+     3406.0,
+     3406.0,
+     3406.0,
+     3406.0,
+     3406.0,
+     3406.0
+    ],
+    "evaluated": [
+     {
+      "ACTSRAM": 0,
+      "BANKED": 1,
+      "BANKS": 16,
+      "DBUF": 1,
+      "FILL2": 0,
+      "PIPE": 0,
+      "SRAM": 1,
+      "WRES": 0
+     },
+     {
+      "ACTSRAM": 1,
+      "BANKED": 1,
+      "BANKS": 32,
+      "DBUF": 1,
+      "FILL2": 1,
+      "PIPE": 1,
+      "SRAM": 0,
+      "WRES": 1
+     },
+     {
+      "ACTSRAM": 1,
+      "BANKED": 1,
+      "BANKS": 16,
+      "DBUF": 0,
+      "FILL2": 1,
+      "PIPE": 1,
+      "SRAM": 1,
+      "WRES": 0
+     },
+     {
+      "ACTSRAM": 1,
+      "BANKED": 1,
+      "BANKS": 16,
+      "DBUF": 1,
+      "FILL2": 0,
+      "PIPE": 0,
+      "SRAM": 1,
+      "WRES": 1
+     },
+     {
+      "ACTSRAM": 1,
+      "BANKED": 1,
+      "BANKS": 32,
+      "DBUF": 0,
+      "FILL2": 0,
+      "PIPE": 0,
+      "SRAM": 0,
+      "WRES": 0
+     },
+     {
+      "ACTSRAM": 1,
+      "BANKED": 1,
+      "BANKS": 32,
+      "DBUF": 0,
+      "FILL2": 1,
+      "PIPE": 1,
+      "SRAM": 0,
+      "WRES": 0
+     },
+     {
+      "ACTSRAM": 1,
+      "BANKED": 1,
+      "BANKS": 16,
+      "DBUF": 1,
+      "FILL2": 1,
+      "PIPE": 0,
+      "SRAM": 1,
+      "WRES": 0
+     },
+     {
+      "ACTSRAM": 1,
+      "BANKED": 1,
+      "BANKS": 16,
+      "DBUF": 1,
+      "FILL2": 0,
+      "PIPE": 1,
+      "SRAM": 1,
+      "WRES": 1
+     }
+    ],
+    "loo_error": 565.5938866358358,
+    "mode": "random",
+    "seed": 2
+   }
+  ]
+ },
+ "budget_rtl_runs_per_arm": 8,
+ "legality": [
+  {
+   "evidence": "the flat path is the reference, not a candidate: 3,082 cycles and 2.049 mm2 of register file, which is not memory that can be built (phase 7 and phase 11)",
+   "switch": "BANKED"
+  },
+  {
+   "evidence": "a macro buffer only exists on the banked path; the flat path reads the register file directly (phase 7: 3,082 cycles, not buildable)",
+   "switch": "SRAM"
+  },
+  {
+   "evidence": "the banked store serves one line a cycle to the DMA, and the flat path has no DMA line read at all (phase 14 trace: 1,139 line reads a batch)",
+   "switch": "ACTSRAM"
+  },
+  {
+   "evidence": "a second line a cycle needs the second read lane on the banked store (phase 13A: 1,139 -> 885 fill cycles)",
+   "switch": "FILL2"
+  }
+ ],
+ "measured_table": [
+  {
+   "config": {
+    "ACTSRAM": 0,
+    "BANKED": 1,
+    "BANKS": 32,
+    "DBUF": 1,
+    "FILL2": 0,
+    "PIPE": 0,
+    "SRAM": 0,
+    "WRES": 0
+   },
+   "correct": 4,
+   "cycles": 3406.0,
+   "drops": 0.0,
+   "exact": false,
+   "fill": 2026.0,
+   "fill2": 0.0,
+   "ok": true,
+   "stalls": 206.0
+  },
+  {
+   "config": {
+    "ACTSRAM": 1,
+    "BANKED": 1,
+    "BANKS": 16,
+    "DBUF": 1,
+    "FILL2": 1,
+    "PIPE": 0,
+    "SRAM": 1,
+    "WRES": 1
+   },
+   "correct": 7,
+   "cycles": 3406.0,
+   "drops": 0.0,
+   "exact": true,
+   "fill": 885.0,
+   "fill2": 396.0,
+   "ok": true,
+   "stalls": 206.0
+  },
+  {
+   "config": {
+    "ACTSRAM": 0,
+    "BANKED": 1,
+    "BANKS": 32,
+    "DBUF": 1,
+    "FILL2": 0,
+    "PIPE": 0,
+    "SRAM": 0,
+    "WRES": 1
+   },
+   "correct": 4,
+   "cycles": 3406.0,
+   "drops": 0.0,
+   "exact": false,
+   "fill": 1139.0,
+   "fill2": 0.0,
+   "ok": true,
+   "stalls": 206.0
+  },
+  {
+   "config": {
+    "ACTSRAM": 0,
+    "BANKED": 1,
+    "BANKS": 16,
+    "DBUF": 1,
+    "FILL2": 0,
+    "PIPE": 0,
+    "SRAM": 1,
+    "WRES": 0
+   },
+   "correct": 7,
+   "cycles": 3406.0,
+   "drops": 0.0,
+   "exact": true,
+   "fill": 2026.0,
+   "fill2": 0.0,
+   "ok": true,
+   "stalls": 206.0
+  },
+  {
+   "config": {
+    "ACTSRAM": 1,
+    "BANKED": 1,
+    "BANKS": 16,
+    "DBUF": 1,
+    "FILL2": 0,
+    "PIPE": 0,
+    "SRAM": 1,
+    "WRES": 1
+   },
+   "correct": 7,
+   "cycles": 3406.0,
+   "drops": 0.0,
+   "exact": true,
+   "fill": 1139.0,
+   "fill2": 0.0,
+   "ok": true,
+   "stalls": 206.0
+  },
+  {
+   "config": {
+    "ACTSRAM": 1,
+    "BANKED": 1,
+    "BANKS": 16,
+    "DBUF": 1,
+    "FILL2": 1,
+    "PIPE": 0,
+    "SRAM": 1,
+    "WRES": 0
+   },
+   "correct": 7,
+   "cycles": 3406.0,
+   "drops": 0.0,
+   "exact": true,
+   "fill": 2026.0,
+   "fill2": 396.0,
+   "ok": true,
+   "stalls": 206.0
+  },
+  {
+   "config": {
+    "ACTSRAM": 1,
+    "BANKED": 1,
+    "BANKS": 16,
+    "DBUF": 1,
+    "FILL2": 0,
+    "PIPE": 0,
+    "SRAM": 1,
+    "WRES": 0
+   },
+   "correct": 7,
+   "cycles": 3406.0,
+   "drops": 0.0,
+   "exact": true,
+   "fill": 2026.0,
+   "fill2": 0.0,
+   "ok": true,
+   "stalls": 206.0
+  },
+  {
+   "config": {
+    "ACTSRAM": 1,
+    "BANKED": 1,
+    "BANKS": 16,
+    "DBUF": 1,
+    "FILL2": 1,
+    "PIPE": 0,
+    "SRAM": 0,
+    "WRES": 0
+   },
+   "correct": 7,
+   "cycles": 3406.0,
+   "drops": 0.0,
+   "exact": true,
+   "fill": 2026.0,
+   "fill2": 396.0,
+   "ok": true,
+   "stalls": 206.0
+  },
+  {
+   "config": {
+    "ACTSRAM": 1,
+    "BANKED": 1,
+    "BANKS": 16,
+    "DBUF": 1,
+    "FILL2": 0,
+    "PIPE": 0,
+    "SRAM": 0,
+    "WRES": 0
+   },
+   "correct": 7,
+   "cycles": 3406.0,
+   "drops": 0.0,
+   "exact": true,
+   "fill": 2026.0,
+   "fill2": 0.0,
+   "ok": true,
+   "stalls": 206.0
+  },
+  {
+   "config": {
+    "ACTSRAM": 1,
+    "BANKED": 1,
+    "BANKS": 32,
+    "DBUF": 1,
+    "FILL2": 1,
+    "PIPE": 0,
+    "SRAM": 0,
+    "WRES": 0
+   },
+   "correct": 4,
+   "cycles": 3406.0,
+   "drops": 0.0,
+   "exact": false,
+   "fill": 2026.0,
+   "fill2": 396.0,
+   "ok": true,
+   "stalls": 206.0
+  },
+  {
+   "config": {
+    "ACTSRAM": 0,
+    "BANKED": 1,
+    "BANKS": 16,
+    "DBUF": 1,
+    "FILL2": 0,
+    "PIPE": 0,
+    "SRAM": 0,
+    "WRES": 1
+   },
+   "correct": 7,
+   "cycles": 3406.0,
+   "drops": 0.0,
+   "exact": true,
+   "fill": 1139.0,
+   "fill2": 0.0,
+   "ok": true,
+   "stalls": 206.0
+  },
+  {
+   "config": {
+    "ACTSRAM": 0,
+    "BANKED": 1,
+    "BANKS": 16,
+    "DBUF": 1,
+    "FILL2": 0,
+    "PIPE": 0,
+    "SRAM": 0,
+    "WRES": 0
+   },
+   "correct": 7,
+   "cycles": 3406.0,
+   "drops": 0.0,
+   "exact": true,
+   "fill": 2026.0,
+   "fill2": 0.0,
+   "ok": true,
+   "stalls": 206.0
+  },
+  {
+   "config": {
+    "ACTSRAM": 1,
+    "BANKED": 1,
+    "BANKS": 16,
+    "DBUF": 1,
+    "FILL2": 0,
+    "PIPE": 0,
+    "SRAM": 0,
+    "WRES": 1
+   },
+   "correct": 7,
+   "cycles": 3406.0,
+   "drops": 0.0,
+   "exact": true,
+   "fill": 1139.0,
+   "fill2": 0.0,
+   "ok": true,
+   "stalls": 206.0
+  },
+  {
+   "config": {
+    "ACTSRAM": 1,
+    "BANKED": 1,
+    "BANKS": 16,
+    "DBUF": 1,
+    "FILL2": 0,
+    "PIPE": 1,
+    "SRAM": 1,
+    "WRES": 1
+   },
+   "correct": 7,
+   "cycles": 3460.0,
+   "drops": 0.0,
+   "exact": true,
+   "fill": 1141.0,
+   "fill2": 0.0,
+   "ok": true,
+   "stalls": 206.0
+  },
+  {
+   "config": {
+    "ACTSRAM": 1,
+    "BANKED": 1,
+    "BANKS": 16,
+    "DBUF": 1,
+    "FILL2": 1,
+    "PIPE": 1,
+    "SRAM": 1,
+    "WRES": 0
+   },
+   "correct": 7,
+   "cycles": 3460.0,
+   "drops": 0.0,
+   "exact": true,
+   "fill": 2028.0,
+   "fill2": 396.0,
+   "ok": true,
+   "stalls": 206.0
+  },
+  {
+   "config": {
+    "ACTSRAM": 0,
+    "BANKED": 1,
+    "BANKS": 16,
+    "DBUF": 1,
+    "FILL2": 0,
+    "PIPE": 1,
+    "SRAM": 0,
+    "WRES": 0
+   },
+   "correct": 7,
+   "cycles": 3460.0,
+   "drops": 0.0,
+   "exact": true,
+   "fill": 2028.0,
+   "fill2": 0.0,
+   "ok": true,
+   "stalls": 206.0
+  },
+  {
+   "config": {
+    "ACTSRAM": 1,
+    "BANKED": 1,
+    "BANKS": 32,
+    "DBUF": 1,
+    "FILL2": 1,
+    "PIPE": 1,
+    "SRAM": 0,
+    "WRES": 1
+   },
+   "correct": 4,
+   "cycles": 3460.0,
+   "drops": 0.0,
+   "exact": false,
+   "fill": 887.0,
+   "fill2": 396.0,
+   "ok": true,
+   "stalls": 206.0
+  },
+  {
+   "config": {
+    "ACTSRAM": 1,
+    "BANKED": 1,
+    "BANKS": 32,
+    "DBUF": 0,
+    "FILL2": 1,
+    "PIPE": 0,
+    "SRAM": 1,
+    "WRES": 1
+   },
+   "correct": 0,
+   "cycles": 3941.0,
+   "drops": 0.0,
+   "exact": false,
+   "fill": 3785.0,
+   "fill2": 396.0,
+   "ok": true,
+   "stalls": 741.0
+  },
+  {
+   "config": {
+    "ACTSRAM": 1,
+    "BANKED": 1,
+    "BANKS": 16,
+    "DBUF": 0,
+    "FILL2": 1,
+    "PIPE": 1,
+    "SRAM": 0,
+    "WRES": 1
+   },
+   "correct": 7,
+   "cycles": 3995.0,
+   "drops": 0.0,
+   "exact": true,
+   "fill": 3838.0,
+   "fill2": 396.0,
+   "ok": true,
+   "stalls": 741.0
+  },
+  {
+   "config": {
+    "ACTSRAM": 1,
+    "BANKED": 1,
+    "BANKS": 16,
+    "DBUF": 0,
+    "FILL2": 1,
+    "PIPE": 1,
+    "SRAM": 1,
+    "WRES": 1
+   },
+   "correct": 7,
+   "cycles": 3995.0,
+   "drops": 0.0,
+   "exact": true,
+   "fill": 3838.0,
+   "fill2": 396.0,
+   "ok": true,
+   "stalls": 741.0
+  },
+  {
+   "config": {
+    "ACTSRAM": 1,
+    "BANKED": 1,
+    "BANKS": 16,
+    "DBUF": 0,
+    "FILL2": 0,
+    "PIPE": 0,
+    "SRAM": 0,
+    "WRES": 1
+   },
+   "correct": 7,
+   "cycles": 4195.0,
+   "drops": 0.0,
+   "exact": true,
+   "fill": 4039.0,
+   "fill2": 0.0,
+   "ok": true,
+   "stalls": 995.0
+  },
+  {
+   "config": {
+    "ACTSRAM": 0,
+    "BANKED": 1,
+    "BANKS": 16,
+    "DBUF": 0,
+    "FILL2": 0,
+    "PIPE": 0,
+    "SRAM": 1,
+    "WRES": 1
+   },
+   "correct": 7,
+   "cycles": 4195.0,
+   "drops": 0.0,
+   "exact": true,
+   "fill": 4039.0,
+   "fill2": 0.0,
+   "ok": true,
+   "stalls": 995.0
+  },
+  {
+   "config": {
+    "ACTSRAM": 0,
+    "BANKED": 1,
+    "BANKS": 16,
+    "DBUF": 0,
+    "FILL2": 0,
+    "PIPE": 1,
+    "SRAM": 0,
+    "WRES": 1
+   },
+   "correct": 7,
+   "cycles": 4249.0,
+   "drops": 0.0,
+   "exact": true,
+   "fill": 4092.0,
+   "fill2": 0.0,
+   "ok": true,
+   "stalls": 995.0
+  },
+  {
+   "config": {
+    "ACTSRAM": 0,
+    "BANKED": 1,
+    "BANKS": 16,
+    "DBUF": 0,
+    "FILL2": 0,
+    "PIPE": 1,
+    "SRAM": 1,
+    "WRES": 1
+   },
+   "correct": 7,
+   "cycles": 4249.0,
+   "drops": 0.0,
+   "exact": true,
+   "fill": 4092.0,
+   "fill2": 0.0,
+   "ok": true,
+   "stalls": 995.0
+  },
+  {
+   "config": {
+    "ACTSRAM": 1,
+    "BANKED": 1,
+    "BANKS": 32,
+    "DBUF": 0,
+    "FILL2": 0,
+    "PIPE": 0,
+    "SRAM": 1,
+    "WRES": 0
+   },
+   "correct": 0,
+   "cycles": 5082.0,
+   "drops": 0.0,
+   "exact": false,
+   "fill": 4926.0,
+   "fill2": 0.0,
+   "ok": true,
+   "stalls": 1882.0
+  },
+  {
+   "config": {
+    "ACTSRAM": 1,
+    "BANKED": 1,
+    "BANKS": 32,
+    "DBUF": 0,
+    "FILL2": 0,
+    "PIPE": 0,
+    "SRAM": 0,
+    "WRES": 0
+   },
+   "correct": 4,
+   "cycles": 5082.0,
+   "drops": 0.0,
+   "exact": false,
+   "fill": 4926.0,
+   "fill2": 0.0,
+   "ok": true,
+   "stalls": 1882.0
+  },
+  {
+   "config": {
+    "ACTSRAM": 1,
+    "BANKED": 1,
+    "BANKS": 16,
+    "DBUF": 0,
+    "FILL2": 1,
+    "PIPE": 0,
+    "SRAM": 1,
+    "WRES": 0
+   },
+   "correct": 7,
+   "cycles": 5082.0,
+   "drops": 0.0,
+   "exact": true,
+   "fill": 4926.0,
+   "fill2": 396.0,
+   "ok": true,
+   "stalls": 1882.0
+  },
+  {
+   "config": {
+    "ACTSRAM": 1,
+    "BANKED": 1,
+    "BANKS": 32,
+    "DBUF": 0,
+    "FILL2": 0,
+    "PIPE": 1,
+    "SRAM": 0,
+    "WRES": 0
+   },
+   "correct": 4,
+   "cycles": 5136.0,
+   "drops": 0.0,
+   "exact": false,
+   "fill": 4979.0,
+   "fill2": 0.0,
+   "ok": true,
+   "stalls": 1882.0
+  },
+  {
+   "config": {
+    "ACTSRAM": 1,
+    "BANKED": 1,
+    "BANKS": 32,
+    "DBUF": 0,
+    "FILL2": 0,
+    "PIPE": 1,
+    "SRAM": 1,
+    "WRES": 0
+   },
+   "correct": 0,
+   "cycles": 5136.0,
+   "drops": 0.0,
+   "exact": false,
+   "fill": 4979.0,
+   "fill2": 0.0,
+   "ok": true,
+   "stalls": 1882.0
+  },
+  {
+   "config": {
+    "ACTSRAM": 1,
+    "BANKED": 1,
+    "BANKS": 16,
+    "DBUF": 0,
+    "FILL2": 1,
+    "PIPE": 1,
+    "SRAM": 1,
+    "WRES": 0
+   },
+   "correct": 7,
+   "cycles": 5136.0,
+   "drops": 0.0,
+   "exact": true,
+   "fill": 4979.0,
+   "fill2": 396.0,
+   "ok": true,
+   "stalls": 1882.0
+  },
+  {
+   "config": {
+    "ACTSRAM": 1,
+    "BANKED": 1,
+    "BANKS": 32,
+    "DBUF": 0,
+    "FILL2": 1,
+    "PIPE": 1,
+    "SRAM": 0,
+    "WRES": 0
+   },
+   "correct": 4,
+   "cycles": 5136.0,
+   "drops": 0.0,
+   "exact": false,
+   "fill": 4979.0,
+   "fill2": 396.0,
+   "ok": true,
+   "stalls": 1882.0
+  }
+ ],
+ "milestone": "M4",
+ "oracle": "Icarus simulation of npu_top, every layer against the integer reference",
+ "rtl_runs_spent": 31,
+ "screen_images": 8,
+ "seeds": 3,
+ "space": {
+  "ACTSRAM": [
+   0,
+   1
+  ],
+  "BANKED": [
+   0,
+   1
+  ],
+  "BANKS": [
+   16,
+   32
+  ],
+  "DBUF": [
+   0,
+   1
+  ],
+  "FILL2": [
+   0,
+   1
+  ],
+  "PIPE": [
+   0,
+   1
+  ],
+  "SRAM": [
+   0,
+   1
+  ],
+  "WRES": [
+   0,
+   1
+  ]
+ },
+ "summary": {
+  "gp": {
+   "best_mean": 3406.0,
+   "best_median": 3406.0,
+   "found_at_mean": 2.0,
+   "loo_error_mean": 809.1381435611734
+  },
+  "random": {
+   "best_mean": 3424.0,
+   "best_median": 3406.0,
+   "found_at_mean": 2.3333333333333335,
+   "loo_error_mean": 309.83635007169096
+  }
+ },
+ "wall_s": 136.1,
+ "what": "hardware in the loop: surrogate proposes, RTL decides"
+}

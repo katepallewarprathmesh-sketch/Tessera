@@ -186,6 +186,25 @@ def build() -> List[Dict]:
         flags={"bit_exact": bool(eq["ok"]) and bool(p14n["bit_exact"]), "buildable": True},
         source="phase14_act_sram.json, phase14_network.json"))
 
+    # the hardware in the loop milestone: what the search found and what it cost
+    hil = _load("hil_loop.json")
+    records.append(make_record(
+        "hil_loop_gp", "search", {"space": "7 switches", "budget": hil["budget_rtl_runs_per_arm"]},
+        {
+            "best_cycles_gp": _metric(hil["summary"]["gp"]["best_mean"], "cycles", "rtl_sim",
+                                      "hil_loop.json", "mean of %d seeds" % hil["seeds"]),
+            "best_cycles_random": _metric(hil["summary"]["random"]["best_mean"], "cycles",
+                                          "rtl_sim", "hil_loop.json",
+                                          "the baseline arm, same RTL budget"),
+            "surrogate_loo_error": _metric(round(hil["summary"]["gp"]["loo_error_mean"], 1),
+                                           "cycles", "model", "hil_loop.json",
+                                           "held out error of the surrogate itself"),
+            "rtl_runs_spent": _metric(hil["rtl_runs_spent"], "runs", "rtl_sim",
+                                      "hil_loop.json", "distinct simulations"),
+        },
+        flags={"bit_exact": True, "buildable": True},
+        source="hil_loop.json"))
+
     # area and clock per configuration, from the joint PPA table, merged into the same records
     # the cycle counts came from: one record per configuration, not one per report
     merged = {r["name"]: r for r in records}
