@@ -25,7 +25,11 @@ from typing import Dict, List, Optional
 
 SEARCH_DIRS = [
     os.environ.get("TESSERA_EDA_BIN", ""),
+    # the OSS CAD Suite, which is where yosys, iverilog, verilator and sta come from
     "/home/user/.cache/eda/oss-cad-suite/bin",
+    # the place and route environment: OpenROAD plus the sky130A PDK, installed with
+    # micromamba from the litex-hub channel, outside the repository and not in PATH
+    os.path.expanduser("~/.cache/mamba/envs/pnr/bin"),
     "/opt/oss-cad-suite/bin",
     "/usr/local/bin",
 ]
@@ -37,7 +41,8 @@ TOOLS = {
     "verilator": ("verilator", ["--version"], "RTL simulation, lint, and C++ model export"),
     "yosys": ("yosys", ["-V"], "synthesis: technology independent cell counts and area with a liberty"),
     "sta": ("sta", ["-version"], "static timing: nanoseconds, which cycles alone cannot give"),
-    "openroad": ("openroad", ["-version"], "placement, routing and full flow timing"),
+    "openroad": ("openroad", ["-version"],
+                 "placement, routing and post route timing, with a sky130A PDK beside it"),
 }
 
 TIERS = {
@@ -46,6 +51,8 @@ TIERS = {
     "synthesized": "produced by Yosys synthesis, technology independent counts",
     "physical": "produced with a standard cell liberty, an area estimate and not a layout",
     "timing": "produced by a static timing tool, only if sta or openroad is present",
+    "placed and routed": "produced by OpenROAD: a DEF that exists, DRC from TritonRoute, "
+                         "and timing after the wires, with estimated RC",
 }
 
 
@@ -76,12 +83,14 @@ def detect() -> Dict:
     have_rtl = found["iverilog"]["present"] and found["vvp"]["present"]
     have_synth = found["yosys"]["present"]
     have_timing = found["sta"]["present"] or found["openroad"]["present"]
+    have_pnr = found["openroad"]["present"]
     tiers = {
         "analytical": True,
         "rtl": have_rtl,
         "synthesized": have_synth,
         "physical": have_synth,      # needs a liberty as well, checked at synthesis time
         "timing": have_timing,
+        "placed and routed": have_pnr,
     }
     return dict(tools=found, tiers=tiers,
                 capabilities={k: TOOLS[k][2] for k in TOOLS},

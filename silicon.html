@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Tessera · the silicon after phase 12</title>
+<title>Tessera · the silicon after phase 16</title>
 <meta name="description" content="Tessera's hardware after phase 12: a whole network running end to end in 3,406 cycles, streaming buffers a memory compiler could build, double buffering, and a joint area and timing table — with the basis of every number stated.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23070a0e'/%3E%3Cg fill='%23ffb454'%3E%3Crect x='7' y='7' width='7' height='7' rx='1.6'/%3E%3Crect x='18' y='7' width='7' height='7' rx='1.6' opacity='.5'/%3E%3Crect x='7' y='18' width='7' height='7' rx='1.6' opacity='.5'/%3E%3Crect x='18' y='18' width='7' height='7' rx='1.6'/%3E%3C/g%3E%3C/svg%3E">
 <style>
@@ -83,6 +83,7 @@
   .badge:before{content:"";width:5px;height:5px;border-radius:50%;background:currentColor}
   .b-sim{color:var(--acc)} .b-ref{color:var(--conv)} .b-syn{color:var(--b)}
   .b-sta{color:var(--a)} .b-model{color:var(--out)} .b-none{color:var(--bad)}
+  .b-route{color:var(--acc)}
 
   .legend{display:grid;grid-template-columns:repeat(auto-fit,minmax(215px,1fr));gap:10px}
   .leg{background:var(--panel);border:1px solid var(--line);border-radius:var(--r-md);padding:12px 13px}
@@ -178,7 +179,7 @@
       </svg>
       <span>
         <span class="markName">Tessera</span><br>
-        <span class="markSub">the silicon, phase 12</span>
+        <span class="markSub">the silicon, phase 16</span>
       </span>
     </a>
     <nav class="nav">
@@ -189,7 +190,7 @@
   </div>
 
   <header class="hero">
-    <div class="kicker">phases 7 &rarr; 12 &middot; built, measured, and here in full</div>
+    <div class="kicker">phases 7 &rarr; 16 &middot; built, placed, routed, measured</div>
     <h1>What the chip does, how fast it is, <em>and what produced every number.</em></h1>
     <p class="lede">
       Two convolution layers and a classifier on an 8 by 8 systolic mesh, driven end to end as a
@@ -305,9 +306,9 @@
       </div>
       <div class="leg">
         <h3><span class="badge b-none">phase 15</span></h3>
-        <p>Power, memory macro area and access times, and wire delay belong to the physical flow.
-          They arrive with a memory compiler and a placed and routed design, and until then no
-          number on this page leans on them.</p>
+        <p>Memory macro area, access times and macro power belong to the physical flow. Phase 16
+          supplied wire delay and post-route power for seven routed blocks; the macros are still
+          black boxes, so nothing on this page leans on their numbers.</p>
       </div>
     </div>
   </section>
@@ -724,45 +725,96 @@
   </section>
 
   <section>
-    <h2 class="sec"><span>roadmap</span>Phases 13 to 15, and what counts as done</h2>
+    <h2 class="sec"><span>phase 16</span>Placed, routed, and timed on the wires</h2>
     <p class="sub">
-      Each phase carries the measurement that decides whether it worked. Phase 12 reordered the rest:
-      the mesh is no longer the binding block, so the frequency ceiling sits in the streaming buffers
-      and the memory work comes first.
+      The design now exists as geometry. Seven of its blocks were placed, routed and timed on real
+      wires with <b>zero design-rule violations</b>, and each block's clock comes from the delay of
+      the wires that were actually drawn instead of from a zero-delay clock. The 8 by 8 mesh tile is
+      still unrouted, so this is a block-by-block result rather than a full-chip one.
+    </p>
+    <div class="card" style="overflow-x:auto">
+      <table>
+        <thead>
+          <tr><th>block</th><th>logic cells</th><th>routed area</th><th>longest path</th>
+            <th>closes at</th><th>power</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>the zero gate</td><td>145</td><td>0.0015&nbsp;mm²</td><td>3.75&nbsp;ns</td><td>267&nbsp;MHz</td><td>0.5&nbsp;mW</td></tr>
+          <tr><td>the accumulator</td><td>196</td><td>0.0018&nbsp;mm²</td><td>4.26&nbsp;ns</td><td>235&nbsp;MHz</td><td>0.6&nbsp;mW</td></tr>
+          <tr><td>the stream buffer</td><td>177</td><td>0.0029&nbsp;mm²</td><td>3.81&nbsp;ns</td><td>263&nbsp;MHz</td><td>1.1&nbsp;mW</td></tr>
+          <tr><td>a multiply-accumulate element</td><td>607</td><td>0.0051&nbsp;mm²</td><td>9.81&nbsp;ns</td><td>102&nbsp;MHz</td><td>2.1&nbsp;mW</td></tr>
+          <tr><td>the window buffer</td><td>932</td><td>0.0131&nbsp;mm²</td><td>5.12&nbsp;ns</td><td>195&nbsp;MHz</td><td>4.7&nbsp;mW</td></tr>
+          <tr><td>the requantiser</td><td>4,379</td><td>0.0280&nbsp;mm²</td><td>18.46&nbsp;ns</td><td>54&nbsp;MHz</td><td>14.6&nbsp;mW</td></tr>
+          <tr><td>the memory controller</td><td>2,624</td><td>0.0317&nbsp;mm²</td><td>10.00&nbsp;ns</td><td><b>100&nbsp;MHz</b></td><td>10.4&nbsp;mW</td></tr>
+          <tr><td><b>seven blocks</b></td><td><b>9,060</b></td><td><b>0.0840&nbsp;mm²</b></td><td>—</td><td>0 design-rule violations</td><td>34.0&nbsp;mW</td></tr>
+        </tbody>
+      </table>
+      <p class="sub" style="margin:12px 0 0;font-size:12.5px">
+        One standard-cell library, typical corner, a 5&nbsp;ns target with a tenth of a cycle of
+        skew allowance. Power is post-route switching power for every routed block. Wire delay is
+        estimated from the routed geometry at that single corner; a full extraction over corners is
+        a later phase, so these are post-route estimates and are not presented as final numbers.
+      </p>
+    </div>
+
+    <div class="card" style="margin-top:14px">
+      <h3><span class="ph">the lesson</span>The wires take back what the arithmetic gave</h3>
+      <p>The memory controller closed at <b>305.8&nbsp;MHz</b> before layout and closes at
+        <b>100.0&nbsp;MHz</b> routed — a factor of 3.1 that no amount of pipeline work inside the
+        datapath would have revealed, because the paths that broke it are the ones through the
+        routed wires rather than through the logic — and the pre-layout estimate could not have flagged
+        it, because before layout those wires had no delay at all.</p>
+      <p class="m">every routed block re-simulated against the register-transfer source it was built
+        from: seven mapped designs, 1,000 cycles each, <b>7,000 cycles, 0 mismatches</b> · routed
+        layouts drawn to scale for all seven</p>
+      <p><span class="badge b-route">post-route timing</span>
+        <span class="badge b-route">post-route power</span>
+        <span class="badge b-route">design-rule clean</span>
+        <span class="badge b-sim">simulation</span></p>
+    </div>
+  </section>
+
+  <section>
+    <h2 class="sec"><span>roadmap</span>What phase 16 leaves open, and what counts as done</h2>
+    <p class="sub">
+      Three things stand between the routed blocks and a chip. Each carries the measurement that
+      decides whether it is finished, and each keeps its numbers off the headline until it is.
     </p>
     <div class="road">
       <div class="roadCard">
-        <h3>Phase 13 · wider streaming</h3>
-        <div class="goal">target: two lines per cycle instead of one</div>
+        <h3>Phase 17 &middot; real memory macros</h3>
+        <div class="goal">target: replace black-box storage with characterised macros</div>
         <ul>
-          <li>the fix that models 206 stalls down to 106</li>
-          <li>the classifier is where it pays: 131 modelled to 67</li>
-          <li>the weight stream widens on its own; the activation stream widens with phase 14</li>
+          <li>macro area, access times and power from a compiler, not a model</li>
+          <li>a gate-level check per layer through the real macros, so the storage swap is provably bit exact</li>
+          <li>the one open defect closes here: the fill port on the activation store reads back as
+            unknown in the current gate-level bench</li>
         </ul>
-        <div class="judge">judged by: measured stalls and network cycles against the 106 target ·
-          controller area · timing impact · bit exact</div>
+        <div class="judge">judged by: every layer bit exact through the macros &middot; macro area and
+          access times reported with their corner</div>
       </div>
       <div class="roadCard">
-        <h3>Phase 14 · bank the activation store</h3>
-        <div class="goal">target: 8 reads and 8 writes a cycle become a realisable memory</div>
+        <h3>Phase 18 &middot; the whole mesh</h3>
+        <div class="goal">target: a routed number for the 8 by 8 tile</div>
         <ul>
-          <li>keep the requantiser's write schedule exactly</li>
-          <li>hazard free: prove it against the integer reference, layer by layer</li>
-          <li>measure cycles and storage, never trade correctness for area</li>
+          <li>at 43,351 cells the tile is nine times the largest block routed so far</li>
+          <li>it is the block the pipelining in phase 12 was for, so its routed clock is the one that
+            decides the machine's</li>
+          <li>hierarchy if flat placement keeps running out of room, and the same zero-violation bar</li>
         </ul>
-        <div class="judge">judged by: every layer bit exact · cycles and bits reported · conflicts and
-          out-of-bounds counted, not assumed</div>
+        <div class="judge">judged by: placed and routed with no design-rule violations &middot; clock
+          reported against the 162.0 MHz pre-layout estimate &middot; bit exact</div>
       </div>
       <div class="roadCard">
-        <h3>Phase 15 · physical validation</h3>
-        <div class="goal">target: replace estimates with characterised numbers</div>
+        <h3>Phase 19 &middot; clock tree, grid, package</h3>
+        <div class="goal">target: distribution instead of an ideal clock</div>
         <ul>
-          <li>a real memory macro or a memory compiler</li>
-          <li>macro area, access times, power, realistic constraints</li>
-          <li>and the buffers' own 122.8 MHz path, now the ceiling on everything</li>
+          <li>a clock tree with measured skew, and a power grid with measured drop</li>
+          <li>extraction over corners, so the single-corner estimates become a real timing picture</li>
+          <li>pad ring, package and pin-out, and a floorplan for the full chip</li>
         </ul>
-        <div class="judge">judged by: every number sourced to a model, a corner and a tool · each one
-          labelled by what produced it</div>
+        <div class="judge">judged by: skew, drop and corner timing measured and labelled &middot; the
+          headline clock replaced by the extracted one</div>
       </div>
     </div>
   </section>
@@ -775,8 +827,10 @@
         compared against an independent integer model. Cycle counts, stall counts, conflicts and
         accuracy come from that simulation. Area comes from mapping the design onto a standard-cell
         library; frequency comes from an analytical timing analysis with an ideal clock, no wire
-        delay and one typical corner, which makes both of them estimates of the same design. Power
-        and memory macro behaviour come with the physical flow in phase 15.
+        delay and one typical corner, which makes both of them estimates of the same design. Phase 16
+        then placed and routed seven blocks and re-timed them on the wires that were drawn, so those
+        blocks carry a post-route clock and post-route power as well; memory macro behaviour still
+        waits on a compiler.
       </p>
       <p class="sub" style="margin:0;font-size:12.5px">
         Where a claim is a prediction it is labelled as one, and where a prediction and a measurement
@@ -790,8 +844,9 @@
     <a href="index.html">← the demo</a> &nbsp;·&nbsp; <a href="design.html">the chip deep dive →</a><br>
     Cycle counts, stalls and accuracy: the whole design simulated on 400 held-out images, bit exact
     against an independent integer reference. Area: a synthesis estimate onto a standard-cell
-    library, without wiring or memory macros. Frequency: a timing estimate with an ideal clock and
-    zero wire delay. Power and memory macro behaviour arrive with the physical flow in phase 15.
+    library, without wiring or memory macros. Frequency: an analytical timing estimate with an
+    ideal clock and zero wire delay, alongside a post-route estimate on real wires for the seven
+    routed blocks. Memory macro behaviour still waits on a compiler.
   </footer>
 </div>
 

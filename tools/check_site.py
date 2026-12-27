@@ -43,6 +43,9 @@ VERIFIED = {
     "400": "held out images",
     "206": "cold start cycles the next phase goes after",
     "162.0": "the pipelined mesh's estimated clock",
+    "305.8": "the controller's pre-layout clock, the figure the routed one is compared against",
+    "100.0": "the controller's post-route clock",
+    "43,351": "the mesh tile's cell count, the block still without a routed number",
 }
 
 # The pages sell the machine, so they carry the basis of every number rather than a list of
