@@ -13,7 +13,12 @@ jobs:
         with:
           python-version: "3.12"
       - name: install
-        run: pip install -r requirements.txt
+        run: |
+          pip install -r requirements.txt
+          # the simulator makes the bench tier real in CI; without it those checks skip
+          # loudly rather than failing, which is the rule this repository already follows
+          sudo apt-get update -qq || true
+          sudo apt-get install -y -qq iverilog || echo "no simulator available: the bench tier will skip"
 
       - name: the suite
         run: |
@@ -28,7 +33,7 @@ jobs:
           fi
           exit "$code"
 
-      - name: the three public pages
+      - name: the four public pages
         run: |
           set +e
           python3 tools/check_site.py 2>&1 | tee site.log

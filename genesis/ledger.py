@@ -95,7 +95,10 @@ def claims_from_logs(outdir: str) -> Dict[str, Optional[float]]:
     out["mismatches"] = 0.0 if "RESULT: PASS" in sim else (
         float(re.search(r"RESULT: FAIL \((\d+) mismatches\)", sim).group(1))
         if re.search(r"RESULT: FAIL \((\d+) mismatches\)", sim) else None)
-    out["bench_passed"] = 1.0 if "RESULT: PASS" in sim else 0.0
+    # no log means unknown, not zero: a candidate that was never simulated must not read as
+    # a candidate that failed, or every unsigned candidate looks like evidence of a failure
+    out["bench_passed"] = (1.0 if "RESULT: PASS" in sim
+                           else 0.0 if "RESULT: FAIL" in sim else None)
 
     a = re.search(r"Chip area for module '\\\\?systolic_array':\s*([0-9.]+)", syn)
     out["area_um2"] = float(a.group(1)) if a else None
@@ -119,6 +122,10 @@ CLAIM_TIERS = {
 
 
 # --------------------------------------------------------------------- bundling
+class NothingToSign(Exception):
+    """A bundle needs artifacts. A record on its own is a claim, not evidence."""
+
+
 def build_bundle(digest: str) -> Dict[str, object]:
     """Assemble the evidence for one candidate and sign it."""
     outdir = os.path.join(lab.BUILD, digest)
@@ -138,6 +145,14 @@ def build_bundle(digest: str) -> Dict[str, object]:
                            "present": os.path.isfile(path)}
 
     claims = claims_from_logs(outdir)
+    # A bundle signed where nothing was measured is a signature over an empty claim list:
+    # it verifies forever and proves nothing. Refuse it instead, so "the bundle exists" can
+    # only ever mean "the artifacts were on the machine that signed it".
+    if not any(v is not None for v in claims.values()):
+        raise NothingToSign(
+            f"{digest}: no bench or mapper output in {os.path.relpath(outdir, lab.ROOT)}. "
+            f"A bundle is signed over artifacts, not over a record, so there is nothing to "
+            f"sign here — run the candidate on a machine with the tools.")
     claim_rows = []
     for key, value in claims.items():
         tier, source = CLAIM_TIERS.get(key, ("rtl_sim", "unknown"))

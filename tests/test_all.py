@@ -587,6 +587,13 @@ def main() -> int:
             return True
         return False
 
+    _tools = _lab.toolchain()
+    _have_sim = bool(_tools.get("simulator"))
+    _have_synth = bool(_tools.get("synthesis")) and _lab.liberty() is not None
+    if not (_have_sim and _have_synth):
+        print(f"  note: this machine has simulator={_have_sim}, synthesis={_have_synth}; "
+              f"a missing tool is a skipped tier, not a passed claim")
+
     _base = _gen0()
     _base.validate()
     _files = _emit.emit(_base)
@@ -598,16 +605,22 @@ def main() -> int:
           and len(_files) == 3, "pe, array and shim emitted from the same code path")
 
     _rec = _lab.evaluate(_base, synth=False, record=False)
-    check("generated generation 0 passes the hand written bench, unmodified",
-          _rec["verify"]["status"] == "pass",
-          f"{_rec['verify'].get('tiles')} tiles, "
-          f"{_rec['verify'].get('accumulators_checked')} accumulators, "
-          f"{_rec['verify'].get('macs_exercised')} MACs, "
-          f"{_rec['verify'].get('mismatches')} mismatches")
+    if _have_sim:
+        check("generated generation 0 passes the hand written bench, unmodified",
+              _rec["verify"]["status"] == "pass",
+              f"{_rec['verify'].get('tiles')} tiles, "
+              f"{_rec['verify'].get('accumulators_checked')} accumulators, "
+              f"{_rec['verify'].get('macs_exercised')} MACs, "
+              f"{_rec['verify'].get('mismatches')} mismatches")
+    else:
+        skip("generated generation 0 passes the hand written bench, unmodified",
+             "no simulator on this machine: the bench tier is skipped, not claimed")
+    # this one is a property of the description, so it holds on every machine
     check("the generated baseline declares its own latency instead of borrowing the bench's",
-          _rec["verify"].get("latency_at_spec_n") == 2 * 8 + 8 - 2,
-          f"{_rec['verify'].get('latency_at_spec_n')} cycles at 8 by 8 "
-          f"({_rec['verify'].get('latency_rule')})")
+          _base.fabric.latency_at(8, 8) == 2 * 8 + 8 - 2
+          and _base.fabric.latency_rule() == "2N + klen - 2",
+          f"{_base.fabric.latency_at(8, 8)} cycles at 8 by 8 "
+          f"({_base.fabric.latency_rule()}), derived from the description")
 
     _g1 = os.path.join(root_dir, "reports/genesis/generation1.json")
     check("generation 1 is on disk with its negative result kept",
@@ -671,10 +684,18 @@ def main() -> int:
           "lat_acc" in _emit.emit(_pp)["array.sv"] and "p_q" in _emit.emit(_pp)["pe.sv"]
           and "lat_acc" not in _files["array.sv"] and "p_q" not in _files["pe.sv"],
           "one code path, two machines, no branch on anything but the fields")
-    _vr = _lab.verify(_pl, _lab.materialise(_pl))
-    check("cutting the delay chains keeps the machine identical to the bench",
-          _vr["status"] == "pass" and _vr["latency_at_spec_n"] == _base.fabric.latency(8),
-          f"passes with {_vr.get('mismatches')} mismatches at the same latency")
+    if _have_sim:
+        _vr = _lab.verify(_pl, _lab.materialise(_pl))
+        check("cutting the delay chains keeps the machine identical to the bench",
+              _vr["status"] == "pass" and _vr["latency_at_spec_n"] == _base.fabric.latency(8),
+              f"passes with {_vr.get('mismatches')} mismatches at the same latency")
+    else:
+        skip("cutting the delay chains keeps the machine identical to the bench",
+             "no simulator on this machine")
+    check("the cut chains declare the same latency as the chains they replace",
+          _pl.fabric.latency(8) == _base.fabric.latency(8)
+          and _pl.fabric.latency_rule() == _base.fabric.latency_rule(),
+          f"{_pl.fabric.latency_rule()} either way: a structure changes, a number does not")
 
     _measured = [n for n in os.listdir(os.path.join(root_dir, "reports/genesis/candidates"))
                  if (json.load(open(os.path.join(root_dir, "reports/genesis/candidates", n)))
@@ -726,34 +747,68 @@ def main() -> int:
     from genesis import ledger as _ledger
     import copy as _copy
     _dig = _rec["digest"]
-    _bpath = _ledger.write_bundle(_dig)
-    _ok, _probs, _bun = _ledger.verify_bundle(_bpath)
-    check("the bundle for the generated baseline verifies",
-          _ok and not _probs,
-          f"{_dig}, signature {_bun['signature'][:12]}, "
-          f"{len(_bun['artifacts'])} artifacts hashed, {len(_bun['claims'])} claims")
 
-    _b = json.load(open(_bpath, encoding="utf-8"))
-    _t = _copy.deepcopy(_b)
-    for _row in _t["claims"]:
-        if _row["claim"] == "cells" and _row["value"]:
-            _row["value"] = 1.0
-    _tp = os.path.join(root_dir, "build", "genesis", "tampered.json")
-    os.makedirs(os.path.dirname(_tp), exist_ok=True)
-    json.dump(_t, open(_tp, "w"), indent=1, sort_keys=True)
-    _ok2, _p2, _ = _ledger.verify_bundle(_tp)
-    check("editing a claim breaks verification, and says which claim",
-          (not _ok2) and any("claim cells" in p for p in _p2),
-          next((p for p in _p2 if "claim cells" in p), (_p2[0] if _p2 else "none"))[:88])
+    # a bundle cannot be signed where nothing was measured: otherwise a signature over an
+    # empty claim list verifies forever and proves nothing. This is what made the first
+    # attempt at these checks pass on this machine and fail on a machine without tools.
+    _real_build, _real_records = _lab.BUILD, _lab.RECORDS
+    _empty = os.path.join(root_dir, "build", "genesis-empty")
+    _fake_records = os.path.join(_empty, "records")
+    os.makedirs(os.path.join(_empty, _dig), exist_ok=True)
+    os.makedirs(_fake_records, exist_ok=True)
+    _rec_path = os.path.join(_real_records, _dig + ".json")
+    if os.path.isfile(_rec_path):
+        json.dump(json.load(open(_rec_path)), open(os.path.join(_fake_records, _dig + ".json"), "w"))
+    else:
+        json.dump(_rec, open(os.path.join(_fake_records, _dig + ".json"), "w"))
+    _lab.BUILD, _lab.RECORDS = _empty, _fake_records
+    try:
+        _refused = False
+        try:
+            _ledger.write_bundle(_dig)
+        except _ledger.NothingToSign:
+            _refused = True
+    finally:
+        _lab.BUILD, _lab.RECORDS = _real_build, _real_records
+    check("a bundle with no artifacts behind it is refused, not signed",
+          _refused, "nothing to sign: a record is a claim, the artifacts are the evidence")
 
-    _lpath = os.path.join(_lab.BUILD, _dig, "synth.log")
-    _orig = open(_lpath).read()
-    open(_lpath, "w").write(_orig.replace("Chip area for module", "Chip area for modulE"))
-    _ok3, _p3, _ = _ledger.verify_bundle(_bpath)
-    open(_lpath, "w").write(_orig)
-    check("editing an artifact breaks verification, and the restored artifact passes",
-          (not _ok3) and _ledger.verify_bundle(_bpath)[0],
-          (_p3[0] if _p3 else "none")[:88])
+    _evidence = os.path.isfile(os.path.join(_real_build, _dig, "synth.log")) and _have_synth
+    if _evidence:
+        _bpath = _ledger.write_bundle(_dig)
+        _ok, _probs, _bun = _ledger.verify_bundle(_bpath)
+        check("the bundle for the generated baseline verifies",
+              _ok and not _probs,
+              f"{_dig}, signature {_bun['signature'][:12]}, "
+              f"{len(_bun['artifacts'])} artifacts hashed, {len(_bun['claims'])} claims")
+
+        _b = json.load(open(_bpath, encoding="utf-8"))
+        _t = _copy.deepcopy(_b)
+        for _row in _t["claims"]:
+            if _row["claim"] == "cells" and _row["value"]:
+                _row["value"] = 1.0
+        _tp = os.path.join(root_dir, "build", "genesis", "tampered.json")
+        os.makedirs(os.path.dirname(_tp), exist_ok=True)
+        json.dump(_t, open(_tp, "w"), indent=1, sort_keys=True)
+        _ok2, _p2, _ = _ledger.verify_bundle(_tp)
+        check("editing a claim breaks verification, and says which claim",
+              (not _ok2) and any("claim cells" in p for p in _p2),
+              next((p for p in _p2 if "claim cells" in p), (_p2[0] if _p2 else "none"))[:88])
+
+        _lpath = os.path.join(_real_build, _dig, "synth.log")
+        _orig = open(_lpath).read()
+        open(_lpath, "w").write(_orig.replace("Chip area for module", "Chip area for modulE"))
+        _ok3, _p3, _ = _ledger.verify_bundle(_bpath)
+        open(_lpath, "w").write(_orig)
+        check("editing an artifact breaks verification, and the restored artifact passes",
+              (not _ok3) and _ledger.verify_bundle(_bpath)[0],
+              (_p3[0] if _p3 else "none")[:88])
+    else:
+        for _name in ("the bundle for the generated baseline verifies",
+                      "editing a claim breaks verification, and says which claim",
+                      "editing an artifact breaks verification, and the restored artifact passes"):
+            skip(_name, "this machine produces no mapper output for the baseline, so the "
+                        "signed-evidence tier is skipped rather than asserted")
 
     try:
         _ArchSpec.from_dict(dict(name="bad_case", fabric=dict(

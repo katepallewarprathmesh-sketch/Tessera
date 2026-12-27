@@ -118,7 +118,7 @@ def cmd_bundle(argv: List[str]) -> int:
     for d in digests:
         try:
             path = ledger.write_bundle(d)
-        except FileNotFoundError as e:
+        except (FileNotFoundError, ledger.NothingToSign) as e:
             print(f"  {d}: {e}")
             continue
         b = json.load(open(path))
