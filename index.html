@@ -546,20 +546,20 @@
   <div class="hwStrip">
     <div class="hd">
       <h2><span>the silicon</span>What this page is a view of</h2>
-      <a href="silicon.html">↗ the hardware results, phases 7 to 11</a>
+      <a href="silicon.html">↗ the hardware results, phases 7 to 12</a>
     </div>
     <div class="hwGrid">
       <div class="hwCell">
         <span class="v">3,406</span>
         <div class="k">cycles per batch of 8</div>
-        <div class="n">The whole network in RTL, banked ping-pong buffers: 426 cycles a digit.</div>
-        <span class="hwBadge hw-sim">rtl sim</span>
+        <div class="n">The whole network end to end, with realisable banked memory: 426 cycles a digit.</div>
+        <span class="hwBadge hw-sim">simulation</span>
       </div>
       <div class="hwCell">
         <span class="v">98.75<small> %</small></span>
         <div class="k">400 held-out images</div>
-        <div class="n">Bit exact against the integer reference, 5 wrong.</div>
-        <span class="hwBadge hw-sim">rtl sim</span>
+        <div class="n">Bit exact against an independent integer reference, 5 wrong.</div>
+        <span class="hwBadge hw-sim">simulation</span>
       </div>
       <div class="hwCell">
         <span class="v">122.8<small> MHz</small></span>
@@ -569,24 +569,23 @@
       </div>
       <div class="hwCell">
         <span class="v">0.530<small> mm²</small></span>
-        <div class="k">mapped logic area</div>
-        <div class="n">No placement, no routing, no SRAM macro area.</div>
-        <span class="hwBadge hw-syn">synthesis</span>
+        <div class="k">estimated logic area</div>
+        <div class="n">Standard cells only: no wiring, no placement, no memory macros.</div>
+        <span class="hwBadge hw-syn">synthesis estimate</span>
       </div>
     </div>
     <p class="hwNote">
       <b>Two different machines, one number.</b> The drawing pad below is scored by an integer engine
-      in JavaScript that mirrors the RTL bit exactly, so the digit you get in the browser is the digit
-      the hardware would produce. The <b>cycle counts</b> come from simulating the Verilog, not from the
-      browser, and the frequency and area are estimates from a timing pass and a synthesis mapping.
-      <a href="silicon.html">The hardware page</a> keeps those four kinds of number apart, and lists
-      what the design still cannot claim.<br><br>
+      that matches the hardware reference exactly, so the digit you get in the browser is the digit the
+      chip would produce. The <b>cycle counts</b> come from simulating the whole network, not from the
+      browser; the frequency and the area are estimates, one analytical and one from synthesis.
+      <a href="silicon.html">The hardware page</a> keeps those kinds of number apart, and lists what the
+      design still cannot claim.<br><br>
       <b>Why this page counts 2,482 cycles and the hardware page counts 3,406.</b> The number on this
-      page is a compute model: 54 tiles of mesh time, with no requantisation and no hand-off in it.
-      Simulating the same tiles in Verilog gives 2,542, and simulating the whole network gives 3,082 on
-      the register file memory and <b>3,406 on the SRAM-compatible buffers</b>. The model was 19.5 %
-      optimistic about compute, and the RTL figure is the one to quote. <code>CYCLE_REPORT.md</code>
-      reconciles all four.
+      page is a compute model: 54 tiles of mesh time, with no requantisation and no data movement in
+      it. Simulated one tile at a time the same tiles cost 2,542; simulated as a whole network with an
+      ideal memory they cost 3,082; with realisable banked memory, <b>3,406</b>. The model was 19.5 %
+      optimistic about compute, and the simulated figure is the one to quote.
     </p>
   </div>
 

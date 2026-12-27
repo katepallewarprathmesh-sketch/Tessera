@@ -77,3 +77,20 @@ well, so a stale page fails the same command that fails a broken RTL change.
 a marker string that only exists in the new build. The deploy that carries this file's first
 version was verified that way; the markers used were the nav label `silicon &amp; results` and
 the string `3,406`.
+
+## The public pages expose no implementation detail
+
+The site shows the architecture, the results and the limits. It does not show how the work was
+done. That rule is enforced, not remembered: `tools/check_site.py` scans `silicon.html` and the
+demo page's results strip for repository paths, source file names, tool and library names, internal
+module and parameter names, build commands, test infrastructure and development-process words, and
+fails the deploy check if any of them appear.
+
+What stays on the page is the language a reader needs to judge a number: what was simulated, how
+many images, what the reference model is, what a synthesis estimate does and does not include, why
+an analytical timing estimate is an upper bound, and what is simply not measured. Methodology, yes;
+workbench, no.
+
+The pre-existing deep-dive page (`design.html`) and the demo page's footer still name source files
+and tools, because those pages are an RTL walkthrough by design. Whether they get the same
+treatment is an open question for the owner, not something to change underneath them.

@@ -51,9 +51,30 @@ HONESTY = {
     "ideal clock": "the clock assumption must be stated",
     "zero wire delay": "the wire assumption must be stated",
     "not physically realisable": "the register file build must not be sold as buildable",
-    "not SRAM realisable": "the activation store must not be sold as SRAM",
+    "not buildable as one sram": "the activation store must not be sold as SRAM",
     "not measured": "power must stay unmeasured rather than guessed",
-    "no end to end gain": "phase 12 must not be sold as an end to end speedup",
+    "no end-to-end gain": "phase 12 must not be sold as an end to end speedup",
+}
+
+# Nothing on the public page may expose how the work was done: no source files, no paths, no
+# tool names, no internal signal or parameter names, no repository commands. The audience gets
+# the architecture, the results and the limits; the bench stays in the workshop.
+LEAKS = {
+    r"chip/": "a repository path",
+    r"hardware/": "a repository path",
+    r"tools/": "a repository path",
+    r"reports/": "a repository path",
+    r"[\w\-]+\.(v|sv|py|md|json|lib|ys)\b": "a source or build file name",
+    r"\bmake [a-z0-9]": "a build command",
+    r"(?i)\byosys\b|\babc\b|iverilog|verilator|\bicarus\b": "a tool name",
+    r"(?i)\bverilog\b|\bsystemverilog\b": "a source language",
+    r"(?i)liberty|\bsky130\b|opensta|\bnetlist\b": "a named library or tool",
+    r"(?i)\bact_mem\b|\bbank_buf\w*\b|\bmac_pe\b|\bsystolic_array\b": "an internal module name",
+    r"(?i)\bdma_ctrl\b|\bnpu_top\b|\brequant_unit\b|\bdeep_acc\b|\bbank_mem\b": "an internal module name",
+    r"\bLANES\b|\bBANKS\b|\bPIPE\b|\bWRES\b|\bDBUF\b|\bSTARVE_DBG\b": "an internal parameter name",
+    r"(?i)\btestbench\b|\btb_\w+\b": "test infrastructure",
+    r"(?i)\bgit\b|\bcommit\b|\breproducib\w*": "the development process",
+    r"\bPHASE\d|\breports?\b\.json": "an internal document",
 }
 
 FAILS: list[str] = []
@@ -119,10 +140,24 @@ def static_checks() -> None:
         check(f"states {num}", num in hw, why)
 
     print("\n--- the hardware page keeps the four kinds of number apart ---")
-    for label in ["rtl sim", "synthesis", "timing est", "analytical", "integer ref"]:
+    for label in ["simulation", "integer reference", "synthesis estimate", "timing estimate",
+                  "analytical", "not measured"]:
         check(f"carries a {label!r} label", label in hw, "measurement badge")
     for phrase, why in HONESTY.items():
         check(f'says "{phrase}"', phrase.lower() in hw.lower(), why)
+
+    print("\n--- the public page keeps the workshop out of the shop window ---")
+    strip_start = read("index.html").find('<div class="hwStrip">')
+    strip = ""
+    if strip_start >= 0:
+        strip = read("index.html")[strip_start:read("index.html").find("</div>\n\n  <footer>", strip_start)]
+    for label, text in (("silicon.html", hw), ("the demo page's results strip", strip)):
+        leaks = []
+        for pattern, why in LEAKS.items():
+            for m in re.finditer(pattern, text):
+                leaks.append(f"{m.group(0)} ({why})")
+        check(f"{label} exposes no implementation detail", not leaks,
+              "; ".join(sorted(set(leaks))[:3]) if leaks else "architecture, results and limits only")
 
     print("\n--- the deploy actually ships the pages ---")
     cfg = json.load(open(os.path.join(ROOT, "vercel.json")))
