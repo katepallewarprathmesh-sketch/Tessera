@@ -1,0 +1,867 @@
+{
+ "measured_tiers": [
+  "rtl_sim",
+  "silicon"
+ ],
+ "records": [
+  {
+   "config": {
+    "BANKED": 1,
+    "BANKS": 16,
+    "DBUF": 1,
+    "SRAM": 1,
+    "WRES": 1
+   },
+   "flags": {
+    "bit_exact": true,
+    "buffer_build": "sram",
+    "buildable": true
+   },
+   "id": "1b4540aa3672",
+   "metrics": {
+    "accuracy": {
+     "note": "5 wrong out of 400",
+     "scope": "design",
+     "source": "phase8_rtl.json",
+     "tier": "rtl_sim",
+     "unit": "%",
+     "value": 98.75
+    },
+    "area_um2": {
+     "note": "standard cells summed, no placement, no routing, no macros",
+     "scope": "design",
+     "source": "phase11_ppa.json",
+     "tier": "synth",
+     "unit": "um2",
+     "value": 530327.0
+    },
+    "buffer_storage_bits": {
+     "note": "packed macro storage",
+     "scope": "design",
+     "source": "phase11_ppa.json",
+     "tier": "synth",
+     "unit": "bits",
+     "value": 24576
+    },
+    "cycles_per_batch": {
+     "note": "copied from the phase 7 RTL column",
+     "scope": "design",
+     "source": "phase11_ppa.json",
+     "tier": "rtl_sim",
+     "unit": "cycles",
+     "value": 3406.0
+    },
+    "digits_per_s": {
+     "note": "the same arithmetic, inverted",
+     "scope": "design",
+     "source": "phase11_ppa.json",
+     "tier": "sta",
+     "unit": "digits/s",
+     "value": 288432.0
+    },
+    "fmax_mhz": {
+     "note": "static timing over mapped logic, ideal clock, zero wire delay",
+     "scope": "design",
+     "source": "phase11_ppa.json",
+     "tier": "sta",
+     "unit": "MHz",
+     "value": 122.8
+    },
+    "stall_cycles": {
+     "note": "counted, not modelled",
+     "scope": "design",
+     "source": "phase8_rtl.json",
+     "tier": "rtl_sim",
+     "unit": "cycles",
+     "value": 206.0
+    },
+    "us_per_digit": {
+     "note": "cycles over the estimated clock, arithmetic on two metrics",
+     "scope": "design",
+     "source": "phase11_ppa.json",
+     "tier": "sta",
+     "unit": "us",
+     "value": 3.467
+    }
+   },
+   "name": "banked_double_wres_sram",
+   "source": "phase8_rtl.json",
+   "sources": [
+    "phase11_ppa.json",
+    "phase8_rtl.json"
+   ],
+   "workload": "digits-8batch"
+  },
+  {
+   "config": {
+    "BANKED": 1,
+    "BANKS": 16,
+    "DBUF": 1,
+    "WRES": 1
+   },
+   "flags": {
+    "bit_exact": true,
+    "buffer_build": "ff",
+    "buildable": true
+   },
+   "id": "338f5d6b0eda",
+   "metrics": {
+    "accuracy": {
+     "note": "5 wrong out of 400",
+     "scope": "design",
+     "source": "phase7_rtl.json",
+     "tier": "rtl_sim",
+     "unit": "%",
+     "value": 98.75
+    },
+    "area_um2": {
+     "note": "standard cells summed, no placement, no routing, no macros",
+     "scope": "design",
+     "source": "phase11_ppa.json",
+     "tier": "synth",
+     "unit": "um2",
+     "value": 2886795.9
+    },
+    "buffer_storage_bits": {
+     "note": "packed macro storage",
+     "scope": "design",
+     "source": "phase11_ppa.json",
+     "tier": "synth",
+     "unit": "bits",
+     "value": 24576
+    },
+    "cycles_per_batch": {
+     "note": "copied from the phase 7 RTL column",
+     "scope": "design",
+     "source": "phase11_ppa.json",
+     "tier": "rtl_sim",
+     "unit": "cycles",
+     "value": 3406.0
+    },
+    "cycles_per_digit": {
+     "note": "one batch classifies eight digits",
+     "scope": "design",
+     "source": "phase7_rtl.json",
+     "tier": "rtl_sim",
+     "unit": "cycles",
+     "value": 425.75
+    },
+    "digits_per_s": {
+     "note": "the same arithmetic, inverted",
+     "scope": "design",
+     "source": "phase11_ppa.json",
+     "tier": "sta",
+     "unit": "digits/s",
+     "value": 288432.0
+    },
+    "fmax_mhz": {
+     "note": "static timing over mapped logic, ideal clock, zero wire delay",
+     "scope": "design",
+     "source": "phase11_ppa.json",
+     "tier": "sta",
+     "unit": "MHz",
+     "value": 122.8
+    },
+    "requant_cycles": {
+     "note": "requantiser occupancy",
+     "scope": "design",
+     "source": "phase7_rtl.json",
+     "tier": "rtl_sim",
+     "unit": "cycles",
+     "value": 432.0
+    },
+    "stall_cycles": {
+     "note": "counted, not modelled",
+     "scope": "design",
+     "source": "phase7_rtl.json",
+     "tier": "rtl_sim",
+     "unit": "cycles",
+     "value": 206.0
+    },
+    "tiles": {
+     "note": "per batch",
+     "scope": "design",
+     "source": "phase7_rtl.json",
+     "tier": "rtl_sim",
+     "unit": "tiles",
+     "value": 54.0
+    },
+    "us_per_digit": {
+     "note": "cycles over the estimated clock, arithmetic on two metrics",
+     "scope": "design",
+     "source": "phase11_ppa.json",
+     "tier": "sta",
+     "unit": "us",
+     "value": 3.467
+    }
+   },
+   "name": "banked_double_wres",
+   "source": "phase7_rtl.json",
+   "sources": [
+    "phase11_ppa.json",
+    "phase7_rtl.json"
+   ],
+   "workload": "digits-8batch"
+  },
+  {
+   "config": {
+    "BANKED": 1,
+    "BANKS": 16,
+    "DBUF": 1
+   },
+   "flags": {
+    "bit_exact": true,
+    "buffer_build": "ff",
+    "buildable": true
+   },
+   "id": "4ecd84ec2bf2",
+   "metrics": {
+    "accuracy": {
+     "note": "5 wrong out of 400",
+     "scope": "design",
+     "source": "phase7_rtl.json",
+     "tier": "rtl_sim",
+     "unit": "%",
+     "value": 98.75
+    },
+    "area_um2": {
+     "note": "standard cells summed, no placement, no routing, no macros",
+     "scope": "design",
+     "source": "phase11_ppa.json",
+     "tier": "synth",
+     "unit": "um2",
+     "value": 3724887.2
+    },
+    "buffer_storage_bits": {
+     "note": "packed macro storage",
+     "scope": "design",
+     "source": "phase11_ppa.json",
+     "tier": "synth",
+     "unit": "bits",
+     "value": 32768
+    },
+    "cycles_per_batch": {
+     "note": "copied from the phase 7 RTL column",
+     "scope": "design",
+     "source": "phase11_ppa.json",
+     "tier": "rtl_sim",
+     "unit": "cycles",
+     "value": 3406.0
+    },
+    "cycles_per_digit": {
+     "note": "one batch classifies eight digits",
+     "scope": "design",
+     "source": "phase7_rtl.json",
+     "tier": "rtl_sim",
+     "unit": "cycles",
+     "value": 425.75
+    },
+    "digits_per_s": {
+     "note": "the same arithmetic, inverted",
+     "scope": "design",
+     "source": "phase11_ppa.json",
+     "tier": "sta",
+     "unit": "digits/s",
+     "value": 288432.0
+    },
+    "fmax_mhz": {
+     "note": "static timing over mapped logic, ideal clock, zero wire delay",
+     "scope": "design",
+     "source": "phase11_ppa.json",
+     "tier": "sta",
+     "unit": "MHz",
+     "value": 122.8
+    },
+    "requant_cycles": {
+     "note": "requantiser occupancy",
+     "scope": "design",
+     "source": "phase7_rtl.json",
+     "tier": "rtl_sim",
+     "unit": "cycles",
+     "value": 432.0
+    },
+    "stall_cycles": {
+     "note": "counted, not modelled",
+     "scope": "design",
+     "source": "phase7_rtl.json",
+     "tier": "rtl_sim",
+     "unit": "cycles",
+     "value": 206.0
+    },
+    "tiles": {
+     "note": "per batch",
+     "scope": "design",
+     "source": "phase7_rtl.json",
+     "tier": "rtl_sim",
+     "unit": "tiles",
+     "value": 54.0
+    },
+    "us_per_digit": {
+     "note": "cycles over the estimated clock, arithmetic on two metrics",
+     "scope": "design",
+     "source": "phase11_ppa.json",
+     "tier": "sta",
+     "unit": "us",
+     "value": 3.467
+    }
+   },
+   "name": "banked_double",
+   "source": "phase7_rtl.json",
+   "sources": [
+    "phase11_ppa.json",
+    "phase7_rtl.json"
+   ],
+   "workload": "digits-8batch"
+  },
+  {
+   "config": {
+    "PIPE": 0
+   },
+   "flags": {
+    "bit_exact": true,
+    "buildable": true
+   },
+   "id": "7505c9778837",
+   "metrics": {
+    "accuracy": {
+     "note": "5 wrong",
+     "scope": "design",
+     "source": "phase12_pipeline.json",
+     "tier": "rtl_sim",
+     "unit": "%",
+     "value": 98.75
+    },
+    "area_um2": {
+     "note": "mapped cells",
+     "scope": "mesh",
+     "source": "phase12_pipeline.json",
+     "tier": "synth",
+     "unit": "um2",
+     "value": 340998.3
+    },
+    "cycles_per_batch": {
+     "note": "50 batches over 400 images",
+     "scope": "design",
+     "source": "phase12_pipeline.json",
+     "tier": "rtl_sim",
+     "unit": "cycles",
+     "value": 3406.0
+    },
+    "fmax_mhz": {
+     "note": "mapped logic",
+     "scope": "mesh",
+     "source": "phase12_pipeline.json",
+     "tier": "sta",
+     "unit": "MHz",
+     "value": 118.4
+    }
+   },
+   "name": "mesh-pipe0",
+   "source": "phase12_pipeline.json",
+   "sources": [
+    "phase12_pipeline.json"
+   ],
+   "workload": "digits-8batch"
+  },
+  {
+   "config": {
+    "BANKED": 1,
+    "BANKS": 16,
+    "DBUF": 0
+   },
+   "flags": {
+    "bit_exact": true,
+    "buffer_build": "ff",
+    "buildable": true
+   },
+   "id": "8041f6259892",
+   "metrics": {
+    "accuracy": {
+     "note": "5 wrong out of 400",
+     "scope": "design",
+     "source": "phase7_rtl.json",
+     "tier": "rtl_sim",
+     "unit": "%",
+     "value": 98.75
+    },
+    "area_um2": {
+     "note": "standard cells summed, no placement, no routing, no macros",
+     "scope": "design",
+     "source": "phase11_ppa.json",
+     "tier": "synth",
+     "unit": "um2",
+     "value": 2048704.6
+    },
+    "buffer_storage_bits": {
+     "note": "packed macro storage",
+     "scope": "design",
+     "source": "phase11_ppa.json",
+     "tier": "synth",
+     "unit": "bits",
+     "value": 16384
+    },
+    "cycles_per_batch": {
+     "note": "copied from the phase 7 RTL column",
+     "scope": "design",
+     "source": "phase11_ppa.json",
+     "tier": "rtl_sim",
+     "unit": "cycles",
+     "value": 5082.0
+    },
+    "cycles_per_digit": {
+     "note": "one batch classifies eight digits",
+     "scope": "design",
+     "source": "phase7_rtl.json",
+     "tier": "rtl_sim",
+     "unit": "cycles",
+     "value": 635.25
+    },
+    "digits_per_s": {
+     "note": "the same arithmetic, inverted",
+     "scope": "design",
+     "source": "phase11_ppa.json",
+     "tier": "sta",
+     "unit": "digits/s",
+     "value": 193310.0
+    },
+    "fmax_mhz": {
+     "note": "static timing over mapped logic, ideal clock, zero wire delay",
+     "scope": "design",
+     "source": "phase11_ppa.json",
+     "tier": "sta",
+     "unit": "MHz",
+     "value": 122.8
+    },
+    "requant_cycles": {
+     "note": "requantiser occupancy",
+     "scope": "design",
+     "source": "phase7_rtl.json",
+     "tier": "rtl_sim",
+     "unit": "cycles",
+     "value": 432.0
+    },
+    "stall_cycles": {
+     "note": "counted, not modelled",
+     "scope": "design",
+     "source": "phase7_rtl.json",
+     "tier": "rtl_sim",
+     "unit": "cycles",
+     "value": 1882.0
+    },
+    "tiles": {
+     "note": "per batch",
+     "scope": "design",
+     "source": "phase7_rtl.json",
+     "tier": "rtl_sim",
+     "unit": "tiles",
+     "value": 54.0
+    },
+    "us_per_digit": {
+     "note": "cycles over the estimated clock, arithmetic on two metrics",
+     "scope": "design",
+     "source": "phase11_ppa.json",
+     "tier": "sta",
+     "unit": "us",
+     "value": 5.173
+    }
+   },
+   "name": "banked_single",
+   "source": "phase7_rtl.json",
+   "sources": [
+    "phase11_ppa.json",
+    "phase7_rtl.json"
+   ],
+   "workload": "digits-8batch"
+  },
+  {
+   "config": {
+    "PIPE": 1
+   },
+   "flags": {
+    "bit_exact": true,
+    "buildable": true
+   },
+   "id": "8c2f58bd2683",
+   "metrics": {
+    "accuracy": {
+     "note": "5 wrong",
+     "scope": "design",
+     "source": "phase12_pipeline.json",
+     "tier": "rtl_sim",
+     "unit": "%",
+     "value": 98.75
+    },
+    "area_um2": {
+     "note": "mapped cells",
+     "scope": "mesh",
+     "source": "phase12_pipeline.json",
+     "tier": "synth",
+     "unit": "um2",
+     "value": 368150.6
+    },
+    "cycles_per_batch": {
+     "note": "50 batches over 400 images",
+     "scope": "design",
+     "source": "phase12_pipeline.json",
+     "tier": "rtl_sim",
+     "unit": "cycles",
+     "value": 3460.0
+    },
+    "fmax_mhz": {
+     "note": "mapped logic",
+     "scope": "mesh",
+     "source": "phase12_pipeline.json",
+     "tier": "sta",
+     "unit": "MHz",
+     "value": 162.0
+    }
+   },
+   "name": "mesh-pipe1",
+   "source": "phase12_pipeline.json",
+   "sources": [
+    "phase12_pipeline.json"
+   ],
+   "workload": "digits-8batch"
+  },
+  {
+   "config": {
+    "BANKED": 0,
+    "BANKS": 16,
+    "DBUF": 1
+   },
+   "flags": {
+    "bit_exact": true,
+    "buffer_build": "ff",
+    "buildable": false
+   },
+   "id": "a97d890fea35",
+   "metrics": {
+    "accuracy": {
+     "note": "5 wrong out of 400",
+     "scope": "design",
+     "source": "phase7_rtl.json",
+     "tier": "rtl_sim",
+     "unit": "%",
+     "value": 98.75
+    },
+    "area_um2": {
+     "note": "standard cells summed, no placement, no routing, no macros",
+     "scope": "design",
+     "source": "phase11_ppa.json",
+     "tier": "synth",
+     "unit": "um2",
+     "value": 2048704.6
+    },
+    "buffer_storage_bits": {
+     "note": "packed macro storage",
+     "scope": "design",
+     "source": "phase11_ppa.json",
+     "tier": "synth",
+     "unit": "bits",
+     "value": 16384
+    },
+    "cycles_per_batch": {
+     "note": "copied from the phase 7 RTL column",
+     "scope": "design",
+     "source": "phase11_ppa.json",
+     "tier": "rtl_sim",
+     "unit": "cycles",
+     "value": 3082.0
+    },
+    "cycles_per_digit": {
+     "note": "one batch classifies eight digits",
+     "scope": "design",
+     "source": "phase7_rtl.json",
+     "tier": "rtl_sim",
+     "unit": "cycles",
+     "value": 385.25
+    },
+    "digits_per_s": {
+     "note": "the same arithmetic, inverted",
+     "scope": "design",
+     "source": "phase11_ppa.json",
+     "tier": "sta",
+     "unit": "digits/s",
+     "value": 332511.0
+    },
+    "fmax_mhz": {
+     "note": "static timing over mapped logic, ideal clock, zero wire delay",
+     "scope": "design",
+     "source": "phase11_ppa.json",
+     "tier": "sta",
+     "unit": "MHz",
+     "value": 128.1
+    },
+    "requant_cycles": {
+     "note": "requantiser occupancy",
+     "scope": "design",
+     "source": "phase7_rtl.json",
+     "tier": "rtl_sim",
+     "unit": "cycles",
+     "value": 432.0
+    },
+    "stall_cycles": {
+     "note": "counted, not modelled",
+     "scope": "design",
+     "source": "phase7_rtl.json",
+     "tier": "rtl_sim",
+     "unit": "cycles",
+     "value": 0.0
+    },
+    "tiles": {
+     "note": "per batch",
+     "scope": "design",
+     "source": "phase7_rtl.json",
+     "tier": "rtl_sim",
+     "unit": "tiles",
+     "value": 54.0
+    },
+    "us_per_digit": {
+     "note": "cycles over the estimated clock, arithmetic on two metrics",
+     "scope": "design",
+     "source": "phase11_ppa.json",
+     "tier": "sta",
+     "unit": "us",
+     "value": 3.007
+    }
+   },
+   "name": "register_file",
+   "source": "phase7_rtl.json",
+   "sources": [
+    "phase11_ppa.json",
+    "phase7_rtl.json"
+   ],
+   "workload": "digits-8batch"
+  },
+  {
+   "config": {
+    "BANKED": 1,
+    "BANKS": 16,
+    "DBUF": 0,
+    "WRES": 1
+   },
+   "flags": {
+    "bit_exact": true,
+    "buffer_build": "ff",
+    "buildable": true
+   },
+   "id": "cc5dc67d502a",
+   "metrics": {
+    "accuracy": {
+     "note": "5 wrong out of 400",
+     "scope": "design",
+     "source": "phase7_rtl.json",
+     "tier": "rtl_sim",
+     "unit": "%",
+     "value": 98.75
+    },
+    "area_um2": {
+     "note": "standard cells summed, no placement, no routing, no macros",
+     "scope": "design",
+     "source": "phase11_ppa.json",
+     "tier": "synth",
+     "unit": "um2",
+     "value": 2048704.6
+    },
+    "buffer_storage_bits": {
+     "note": "packed macro storage",
+     "scope": "design",
+     "source": "phase11_ppa.json",
+     "tier": "synth",
+     "unit": "bits",
+     "value": 16384
+    },
+    "cycles_per_batch": {
+     "note": "copied from the phase 7 RTL column",
+     "scope": "design",
+     "source": "phase11_ppa.json",
+     "tier": "rtl_sim",
+     "unit": "cycles",
+     "value": 4195.0
+    },
+    "cycles_per_digit": {
+     "note": "one batch classifies eight digits",
+     "scope": "design",
+     "source": "phase7_rtl.json",
+     "tier": "rtl_sim",
+     "unit": "cycles",
+     "value": 524.375
+    },
+    "digits_per_s": {
+     "note": "the same arithmetic, inverted",
+     "scope": "design",
+     "source": "phase11_ppa.json",
+     "tier": "sta",
+     "unit": "digits/s",
+     "value": 234184.0
+    },
+    "fmax_mhz": {
+     "note": "static timing over mapped logic, ideal clock, zero wire delay",
+     "scope": "design",
+     "source": "phase11_ppa.json",
+     "tier": "sta",
+     "unit": "MHz",
+     "value": 122.8
+    },
+    "requant_cycles": {
+     "note": "requantiser occupancy",
+     "scope": "design",
+     "source": "phase7_rtl.json",
+     "tier": "rtl_sim",
+     "unit": "cycles",
+     "value": 432.0
+    },
+    "stall_cycles": {
+     "note": "counted, not modelled",
+     "scope": "design",
+     "source": "phase7_rtl.json",
+     "tier": "rtl_sim",
+     "unit": "cycles",
+     "value": 995.0
+    },
+    "tiles": {
+     "note": "per batch",
+     "scope": "design",
+     "source": "phase7_rtl.json",
+     "tier": "rtl_sim",
+     "unit": "tiles",
+     "value": 54.0
+    },
+    "us_per_digit": {
+     "note": "cycles over the estimated clock, arithmetic on two metrics",
+     "scope": "design",
+     "source": "phase11_ppa.json",
+     "tier": "sta",
+     "unit": "us",
+     "value": 4.27
+    }
+   },
+   "name": "banked_single_wres",
+   "source": "phase7_rtl.json",
+   "sources": [
+    "phase11_ppa.json",
+    "phase7_rtl.json"
+   ],
+   "workload": "digits-8batch"
+  },
+  {
+   "config": {
+    "BANKED": 1,
+    "BANKS": 8,
+    "DBUF": 1,
+    "WRES": 0
+   },
+   "flags": {
+    "bit_exact": false,
+    "buffer_build": "ff",
+    "buildable": false
+   },
+   "id": "ebfc40f3589c",
+   "metrics": {
+    "accuracy": {
+     "note": "187 wrong out of 400",
+     "scope": "design",
+     "source": "phase7_rtl.json",
+     "tier": "rtl_sim",
+     "unit": "%",
+     "value": 53.25
+    },
+    "area_um2": {
+     "note": "standard cells summed, no placement, no routing, no macros",
+     "scope": "design",
+     "source": "phase11_ppa.json",
+     "tier": "synth",
+     "unit": "um2",
+     "value": 2886795.9
+    },
+    "buffer_storage_bits": {
+     "note": "packed macro storage",
+     "scope": "design",
+     "source": "phase11_ppa.json",
+     "tier": "synth",
+     "unit": "bits",
+     "value": 24576
+    },
+    "cycles_per_batch": {
+     "note": "copied from the phase 7 RTL column",
+     "scope": "design",
+     "source": "phase11_ppa.json",
+     "tier": "rtl_sim",
+     "unit": "cycles",
+     "value": 3406.0
+    },
+    "cycles_per_digit": {
+     "note": "one batch classifies eight digits",
+     "scope": "design",
+     "source": "phase7_rtl.json",
+     "tier": "rtl_sim",
+     "unit": "cycles",
+     "value": 425.75
+    },
+    "digits_per_s": {
+     "note": "the same arithmetic, inverted",
+     "scope": "design",
+     "source": "phase11_ppa.json",
+     "tier": "sta",
+     "unit": "digits/s",
+     "value": 288432.0
+    },
+    "fmax_mhz": {
+     "note": "static timing over mapped logic, ideal clock, zero wire delay",
+     "scope": "design",
+     "source": "phase11_ppa.json",
+     "tier": "sta",
+     "unit": "MHz",
+     "value": 122.8
+    },
+    "requant_cycles": {
+     "note": "requantiser occupancy",
+     "scope": "design",
+     "source": "phase7_rtl.json",
+     "tier": "rtl_sim",
+     "unit": "cycles",
+     "value": 432.0
+    },
+    "stall_cycles": {
+     "note": "counted, not modelled",
+     "scope": "design",
+     "source": "phase7_rtl.json",
+     "tier": "rtl_sim",
+     "unit": "cycles",
+     "value": 206.0
+    },
+    "tiles": {
+     "note": "per batch",
+     "scope": "design",
+     "source": "phase7_rtl.json",
+     "tier": "rtl_sim",
+     "unit": "tiles",
+     "value": 54.0
+    },
+    "us_per_digit": {
+     "note": "cycles over the estimated clock, arithmetic on two metrics",
+     "scope": "design",
+     "source": "phase11_ppa.json",
+     "tier": "sta",
+     "unit": "us",
+     "value": 3.467
+    }
+   },
+   "name": "banked_double_8banks",
+   "source": "phase7_rtl.json",
+   "sources": [
+    "phase11_ppa.json",
+    "phase7_rtl.json"
+   ],
+   "workload": "digits-8batch"
+  }
+ ],
+ "schema": 1,
+ "tiers": {
+  "model": 1,
+  "rtl_sim": 4,
+  "silicon": 5,
+  "sta": 3,
+  "synth": 3
+ }
+}

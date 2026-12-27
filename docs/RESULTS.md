@@ -12,6 +12,11 @@ cost model, valid for ranking, not for quoting as measurement.
 
 ---
 
+**Where these come from.** `reports/measurements.json` holds one record per configuration, and every
+metric inside it names its own basis and the report it was copied from. `make db` rebuilds it,
+`make dbcheck` validates it against the reports, and a value recorded as modelled cannot be returned
+by a query that asks for measured data. The tables below are that file, written out.
+
 ## The dashboard
 
 | metric | value | basis |

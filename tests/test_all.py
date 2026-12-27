@@ -457,6 +457,49 @@ def main() -> int:
     else:
         check("the phase 12 report exists", False, p12_path)
 
+    print("\n--- the measurement database knows what kind of evidence it holds ---")
+    sys.path.insert(0, root_dir)
+    from experiments import measure_db as MDB
+    built = MDB.build()
+    path_a = MDB.write(built, os.path.join(root_dir, "reports/measurements.json"))
+    first = open(path_a, encoding="utf-8").read()
+    MDB.write(MDB.build(), path_a)
+    second = open(path_a, encoding="utf-8").read()
+    check("the database rebuilds byte for byte", first == second,
+          f"{len(built)} records, deterministic")
+    check("every record names its evidence",
+          MDB.check(built, {"phase11_ppa.json": json.load(open(
+              os.path.join(root_dir, "reports/phase11_ppa.json")))}) == [],
+          f"{len(built)} records validated against the reports")
+
+    shipped = next(r for r in built if r["name"] == "banked_double_wres_sram")
+    check("the shipped build is recorded at its measured values",
+          shipped["metrics"]["cycles_per_batch"]["value"] == 3406.0 and
+          shipped["metrics"]["area_um2"]["value"] == 530327.0,
+          f"{shipped['metrics']['cycles_per_batch']['value']:,.0f} cycles, "
+          f"{shipped['metrics']['area_um2']['value']:,.0f} um2")
+    check("a cycle count is a simulation, not a model",
+          shipped["metrics"]["cycles_per_batch"]["tier"] == "rtl_sim",
+          shipped["metrics"]["cycles_per_batch"]["tier"])
+
+    front = MDB.pareto(built, ["cycles_per_batch", "area_um2"],
+                       constraints={"bit_exact": True, "buildable": True})
+    check("the Pareto front over the whole design is the build we ship",
+          [r["name"] for r in front] == ["banked_double_wres_sram"],
+          ", ".join(r["name"] for r in front) or "empty")
+
+    # a mesh-only area must never be compared with a whole-design area
+    check("mesh figures stay out of the design comparison",
+          all(r["name"] not in ("mesh-pipe0", "mesh-pipe1") for r in front),
+          "scope respected")
+
+    forged = json.loads(json.dumps(built))
+    bad = next(r for r in forged if r["name"] == "banked_double_wres")
+    bad["metrics"]["cycles_per_batch"]["tier"] = "model"
+    check("a model value may not be stored as a measurement",
+          any("bit exact" in p for p in MDB.check(forged)),
+          "forged record rejected")
+
     print("\n--- the three public pages are consistent and deployable ---")
     site = os.path.join(root_dir, "tools/check_site.py")
     if os.path.exists(site):

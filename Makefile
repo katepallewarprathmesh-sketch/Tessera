@@ -7,7 +7,7 @@ CHIP ?= chip
 PY   ?= python3
 
 .PHONY: help sim net netbanked netsram membuf memequiv mem synth p7 p7-cal p7-synth \
-        p7-policy p71 p8 p9 p10 p11 p12 repro space site sitebrowser tests all clean
+        p7-policy p71 p8 p9 p10 p11 p12 repro space site sitebrowser tests all clean db dbcheck
 
 help:
 	@echo "make sim         mesh self check, 12 tile configurations"
@@ -28,6 +28,8 @@ help:
 	@echo "make p10         where the starvation is (phase 10)"
 	@echo "make p11         joint PPA (phase 11)"
 	@echo "make repro       p71 + p10 + p11, the quick evidence run"
+	@echo "make db          rebuild the measurement database from the reports"
+	@echo "make dbcheck     validate the committed database against the reports"
 	@echo "make site        check the three public pages before a deploy"
 	@echo "make sitebrowser the same, driven through a headless browser"
 	@echo "make p12         pipeline the mesh, measure it, keep it off by default"
@@ -102,7 +104,13 @@ meshp:
 	  chip/rtl/mac_pe.v chip/rtl/systolic_array.v
 	vvp build/phase12/mesh_pipe.vvp
 
-# the public pages: links, numbers, honesty labels, and the deploy that ships them
+# the measurement database: rebuild it from the reports, or validate what is committed
+db:
+	$(PY) experiments/measure_db.py --build
+
+dbcheck:
+	$(PY) experiments/measure_db.py --check
+
 site:
 	$(PY) tools/check_site.py
 
