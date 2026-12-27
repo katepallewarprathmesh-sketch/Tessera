@@ -624,6 +624,39 @@ def main() -> int:
               all(v.strip() for v in _g["mutations_deferred"].values()),
               "; ".join(sorted(_g["mutations_deferred"]))[:90])
 
+    print("\n--- genesis ledger: a claim that is not backed by the artifacts fails ---")
+    from genesis import ledger as _ledger
+    import copy as _copy
+    _dig = _rec["digest"]
+    _bpath = _ledger.write_bundle(_dig)
+    _ok, _probs, _bun = _ledger.verify_bundle(_bpath)
+    check("the bundle for the generated baseline verifies",
+          _ok and not _probs,
+          f"{_dig}, signature {_bun['signature'][:12]}, "
+          f"{len(_bun['artifacts'])} artifacts hashed, {len(_bun['claims'])} claims")
+
+    _b = json.load(open(_bpath, encoding="utf-8"))
+    _t = _copy.deepcopy(_b)
+    for _row in _t["claims"]:
+        if _row["claim"] == "cells" and _row["value"]:
+            _row["value"] = 1.0
+    _tp = os.path.join(root_dir, "build", "genesis", "tampered.json")
+    os.makedirs(os.path.dirname(_tp), exist_ok=True)
+    json.dump(_t, open(_tp, "w"), indent=1, sort_keys=True)
+    _ok2, _p2, _ = _ledger.verify_bundle(_tp)
+    check("editing a claim breaks verification, and says which claim",
+          (not _ok2) and any("claim cells" in p for p in _p2),
+          next((p for p in _p2 if "claim cells" in p), (_p2[0] if _p2 else "none"))[:88])
+
+    _lpath = os.path.join(_lab.BUILD, _dig, "synth.log")
+    _orig = open(_lpath).read()
+    open(_lpath, "w").write(_orig.replace("Chip area for module", "Chip area for modulE"))
+    _ok3, _p3, _ = _ledger.verify_bundle(_bpath)
+    open(_lpath, "w").write(_orig)
+    check("editing an artifact breaks verification, and the restored artifact passes",
+          (not _ok3) and _ledger.verify_bundle(_bpath)[0],
+          (_p3[0] if _p3 else "none")[:88])
+
     try:
         _ArchSpec.from_dict(dict(name="bad_case", fabric=dict(
             rows=8, cols=8, dataflow="output_stationary",
@@ -704,7 +737,7 @@ def main() -> int:
           all(m["needs"] for m in p15["not_measured"]),
           "post-route timing, power and DRC move to measured; die area and LVS do not")
 
-    print("\n--- the three public pages are consistent and deployable ---")
+    print("\n--- the public pages are consistent and deployable ---")
     site = os.path.join(root_dir, "tools/check_site.py")
     if os.path.exists(site):
         run = subprocess.run([sys.executable, site], cwd=root_dir,

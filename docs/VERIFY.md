@@ -162,6 +162,23 @@ Reports: `reports/genesis/generation1.json`, one record per candidate under
 `internal/GENESIS_PLAN.md`. No number here comes from a model — latency is simulated,
 cells and area are mapped, and each is labelled.
 
+### The claim ledger
+
+`make genesis-verify` signs every candidate's evidence and then verifies it. A bundle holds
+the hash of every artifact — the description, the emitted RTL, the bench log, the mapper log,
+the netlist — plus the tool versions, the library hash, the exclusion list hash, the synth
+script hash and **the hash of the reference bench itself**, because the bench is part of the
+claim rather than context. Verification parses the numbers out of the logs again and compares
+them with what the bundle asserts, so:
+
+- editing a claim fails (`claim cells: bundle says 1.0, artifacts say 42192.0`)
+- editing an artifact fails (`synth.log: hash ... != recorded ...`)
+- moving the library, the bench or the exclusion list fails
+
+All three are asserted in `tests/test_all.py`, not merely described. The residual gap is
+stated: log plus hash plus re-sign is a consistent forgery, which is why `--rerun` rebuilds
+and re-simulates from the description. The commercial plan is `docs/MASTER_PLAN.md`.
+
 ## The defect that was open, and how it closed
 
 `make memequiv` compares the macro-backed buffer against the behavioural one, lane by lane, on the

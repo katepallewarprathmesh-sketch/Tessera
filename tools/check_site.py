@@ -30,7 +30,7 @@ import sys
 import tempfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-PAGES = ["index.html", "design.html", "silicon.html"]
+PAGES = ["index.html", "design.html", "silicon.html", "genesis.html"]
 
 # numbers that were measured, and the page that must keep stating them
 VERIFIED = {

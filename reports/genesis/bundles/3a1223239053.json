@@ -1,0 +1,151 @@
+{
+ "artifacts": {
+  "array.sv": {
+   "present": true,
+   "sha256": "1e77104bf2d3939b50d92dd900e9e4a22055285008fd2e488389c756fa779ed5",
+   "why": "the emitted compute array"
+  },
+  "netlist.v": {
+   "present": true,
+   "sha256": "e06e72f1c5a9961b4566b57f84c1362f78e133dbc30cabcfc8c924b522c978cc",
+   "why": "the mapped netlist"
+  },
+  "pe.sv": {
+   "present": true,
+   "sha256": "a42f92fb64ccdca8ba611933ae4973c6dbdee5205f3be20dad3c856bc839a503",
+   "why": "the emitted processing element"
+  },
+  "shim.sv": {
+   "present": true,
+   "sha256": "9f63332710b5402cb1f9e672bd1a8b13fd1074e9d2dd0eab096d1179f3a78383",
+   "why": "the generated design under the hand written module name"
+  },
+  "sim.log": {
+   "present": true,
+   "sha256": "6ad6a7c4602b9d74cbbc5ac3643c5b2003f85ddee757c57996d69c6428170d05",
+   "why": "the unmodified Generation 0 bench's output for this design"
+  },
+  "spec.json": {
+   "present": true,
+   "sha256": "686baba272f5f2cb6ef85f02ce047b9c5512e649b53492d98883ad6f5a85825f",
+   "why": "the architecture description the candidate was built from"
+  },
+  "synth.log": {
+   "present": true,
+   "sha256": "1448eff0c7dcd02aac3a65c70d6062c2e14cd67b5005fb0a9aadaeaa3b391dac",
+   "why": "the mapper's output for this design"
+  }
+ },
+ "candidate": "g1_bcastb_outreg_gen0_mesh8x8",
+ "claims": [
+  {
+   "claim": "tiles",
+   "derived_from": "sim.log",
+   "produced_by": "chip/tb/tb_systolic_array.v",
+   "tier": "rtl_sim",
+   "value": 200.0
+  },
+  {
+   "claim": "accumulators_checked",
+   "derived_from": "sim.log",
+   "produced_by": "chip/tb/tb_systolic_array.v",
+   "tier": "rtl_sim",
+   "value": 3200.0
+  },
+  {
+   "claim": "macs_exercised",
+   "derived_from": "sim.log",
+   "produced_by": "chip/tb/tb_systolic_array.v",
+   "tier": "rtl_sim",
+   "value": 12800.0
+  },
+  {
+   "claim": "mismatches",
+   "derived_from": "sim.log",
+   "produced_by": "chip/tb/tb_systolic_array.v",
+   "tier": "rtl_sim",
+   "value": 0.0
+  },
+  {
+   "claim": "bench_passed",
+   "derived_from": "sim.log",
+   "produced_by": "chip/tb/tb_systolic_array.v",
+   "tier": "rtl_sim",
+   "value": 1.0
+  },
+  {
+   "claim": "area_um2",
+   "derived_from": "synth.log",
+   "produced_by": "physical/synth.tcl + standard cell liberty",
+   "tier": "synth",
+   "value": 378823.3216
+  },
+  {
+   "claim": "cells",
+   "derived_from": "synth.log",
+   "produced_by": "physical/synth.tcl + standard cell liberty",
+   "tier": "synth",
+   "value": 44461.0
+  },
+  {
+   "claim": "flops",
+   "derived_from": "synth.log",
+   "produced_by": "physical/synth.tcl + standard cell liberty",
+   "tier": "synth",
+   "value": 5457.0
+  }
+ ],
+ "declared": {
+  "latency_at_spec_n": 23,
+  "latency_rule": "2N + klen - 2 + 1 readout"
+ },
+ "digest": "3a1223239053",
+ "environment": {
+  "bench": "chip/tb/tb_systolic_array.v",
+  "bench_sha256": "77e330a2df3d617b74d17d90219ad6e94bd6ec74d0f7fe60b946232d3de8d3f7",
+  "dont_use_sha256": "88cd93a6c2feb1fb6f5bf0b2e38d965f1d25bcccf59bce366eecd5379183c68c",
+  "library_sha256": "41109b3f17709fe3808cde48b2588b6568b5ef8f489547a57dd998aaf1db4204",
+  "python": "Python 3.13.18",
+  "race": "sky130_fd_sc_hd__tt_025C_1v80_nolp.lib",
+  "simulator": "Icarus Verilog version 14.0 (devel) (s20260301-1737-g2ddf78877-dirty)",
+  "synth_script_sha256": "eb818fc406ab3babe0fb8fc5eaf26ee2cdf563a33674edefdb87f28574d77d0c",
+  "synthesis": "Yosys 0.72+120 (git sha1 792a22c39, Release, Clang /usr/bin/clang++ 21.1.8)"
+ },
+ "format": "tessera-genesis-bundle/1",
+ "mutation": "crossover of the output register and the B broadcast",
+ "note": "claims are re-derived from the artifacts at verification time; this file is a summary and a signature, not the source",
+ "parents": [
+  "g1_bcastb_g1_outreg_gen0_mesh8x8"
+ ],
+ "signature": "2ee53abf769213d59d0edc693f13aa2ef6af5f4bde4b5a7b6f32a3ff5a798319",
+ "spec": {
+  "digest": "3a1223239053",
+  "fabric": {
+   "acc": {
+    "readout": "registered",
+    "style": "per_pe",
+    "width": 32
+   },
+   "cols": 8,
+   "dataflow": "output_stationary",
+   "pe": {
+    "acc_width": 32,
+    "style": "bcast_b",
+    "width": 8
+   },
+   "rows": 8,
+   "schedule": "wavefront",
+   "skew": {
+    "style": "shift"
+   }
+  },
+  "generation": 3,
+  "mutation": "crossover of the output register and the B broadcast",
+  "name": "g1_bcastb_outreg_gen0_mesh8x8",
+  "parents": [
+   "g1_bcastb_g1_outreg_gen0_mesh8x8"
+  ],
+  "schema_version": 1
+ },
+ "structure_digest": "3a1223239053"
+}

@@ -1,0 +1,151 @@
+{
+ "artifacts": {
+  "array.sv": {
+   "present": true,
+   "sha256": "9f8b8b4d7c543c1050506225781ab73b13e3dd2d79c079126ba40232917390b4",
+   "why": "the emitted compute array"
+  },
+  "netlist.v": {
+   "present": true,
+   "sha256": "c02dd8aeeb0d47c3a2ca366bde8c3b06f9e05111d35f903fb75c8f65b8109961",
+   "why": "the mapped netlist"
+  },
+  "pe.sv": {
+   "present": true,
+   "sha256": "9f4129c2b6e21913565db9c95b9a4212a3839868a2587a12723365c1911d01ad",
+   "why": "the emitted processing element"
+  },
+  "shim.sv": {
+   "present": true,
+   "sha256": "d50a56a8c923117fa54bedea654fb14f78af5efd7e23971cd03d5e72e61a8b69",
+   "why": "the generated design under the hand written module name"
+  },
+  "sim.log": {
+   "present": true,
+   "sha256": "6ad6a7c4602b9d74cbbc5ac3643c5b2003f85ddee757c57996d69c6428170d05",
+   "why": "the unmodified Generation 0 bench's output for this design"
+  },
+  "spec.json": {
+   "present": true,
+   "sha256": "e014046567c0ac4fbdce1fde26890f4b5aba8573cbef6df5b9414de6860b96f5",
+   "why": "the architecture description the candidate was built from"
+  },
+  "synth.log": {
+   "present": true,
+   "sha256": "958dc0d5a0672229181e1a18fd77eca2ed99ef33da4db4ce1db67202fb82fce4",
+   "why": "the mapper's output for this design"
+  }
+ },
+ "candidate": "g1_outreg_gen0_mesh8x8",
+ "claims": [
+  {
+   "claim": "tiles",
+   "derived_from": "sim.log",
+   "produced_by": "chip/tb/tb_systolic_array.v",
+   "tier": "rtl_sim",
+   "value": 200.0
+  },
+  {
+   "claim": "accumulators_checked",
+   "derived_from": "sim.log",
+   "produced_by": "chip/tb/tb_systolic_array.v",
+   "tier": "rtl_sim",
+   "value": 3200.0
+  },
+  {
+   "claim": "macs_exercised",
+   "derived_from": "sim.log",
+   "produced_by": "chip/tb/tb_systolic_array.v",
+   "tier": "rtl_sim",
+   "value": 12800.0
+  },
+  {
+   "claim": "mismatches",
+   "derived_from": "sim.log",
+   "produced_by": "chip/tb/tb_systolic_array.v",
+   "tier": "rtl_sim",
+   "value": 0.0
+  },
+  {
+   "claim": "bench_passed",
+   "derived_from": "sim.log",
+   "produced_by": "chip/tb/tb_systolic_array.v",
+   "tier": "rtl_sim",
+   "value": 1.0
+  },
+  {
+   "claim": "area_um2",
+   "derived_from": "synth.log",
+   "produced_by": "physical/synth.tcl + standard cell liberty",
+   "tier": "synth",
+   "value": 377786.0768
+  },
+  {
+   "claim": "cells",
+   "derived_from": "synth.log",
+   "produced_by": "physical/synth.tcl + standard cell liberty",
+   "tier": "synth",
+   "value": 44478.0
+  },
+  {
+   "claim": "flops",
+   "derived_from": "synth.log",
+   "produced_by": "physical/synth.tcl + standard cell liberty",
+   "tier": "synth",
+   "value": 5457.0
+  }
+ ],
+ "declared": {
+  "latency_at_spec_n": 23,
+  "latency_rule": "2N + klen - 2 + 1 readout"
+ },
+ "digest": "8f7ac7f376b4",
+ "environment": {
+  "bench": "chip/tb/tb_systolic_array.v",
+  "bench_sha256": "77e330a2df3d617b74d17d90219ad6e94bd6ec74d0f7fe60b946232d3de8d3f7",
+  "dont_use_sha256": "88cd93a6c2feb1fb6f5bf0b2e38d965f1d25bcccf59bce366eecd5379183c68c",
+  "library_sha256": "41109b3f17709fe3808cde48b2588b6568b5ef8f489547a57dd998aaf1db4204",
+  "python": "Python 3.13.18",
+  "race": "sky130_fd_sc_hd__tt_025C_1v80_nolp.lib",
+  "simulator": "Icarus Verilog version 14.0 (devel) (s20260301-1737-g2ddf78877-dirty)",
+  "synth_script_sha256": "eb818fc406ab3babe0fb8fc5eaf26ee2cdf563a33674edefdb87f28574d77d0c",
+  "synthesis": "Yosys 0.72+120 (git sha1 792a22c39, Release, Clang /usr/bin/clang++ 21.1.8)"
+ },
+ "format": "tessera-genesis-bundle/1",
+ "mutation": "an output register between the accumulators and the pin, with out_valid one cycle later: one pipeline stage bought for one cycle of latency",
+ "note": "claims are re-derived from the artifacts at verification time; this file is a summary and a signature, not the source",
+ "parents": [
+  "gen0_mesh8x8"
+ ],
+ "signature": "8460da40779595d6a6b3267314b4f5d25a4d2dbd4dd74a4636cab0fde8a7e12a",
+ "spec": {
+  "digest": "8f7ac7f376b4",
+  "fabric": {
+   "acc": {
+    "readout": "registered",
+    "style": "per_pe",
+    "width": 32
+   },
+   "cols": 8,
+   "dataflow": "output_stationary",
+   "pe": {
+    "acc_width": 32,
+    "style": "fwd",
+    "width": 8
+   },
+   "rows": 8,
+   "schedule": "wavefront",
+   "skew": {
+    "style": "shift"
+   }
+  },
+  "generation": 1,
+  "mutation": "an output register between the accumulators and the pin, with out_valid one cycle later: one pipeline stage bought for one cycle of latency",
+  "name": "g1_outreg_gen0_mesh8x8",
+  "parents": [
+   "gen0_mesh8x8"
+  ],
+  "schema_version": 1
+ },
+ "structure_digest": "8f7ac7f376b4"
+}
