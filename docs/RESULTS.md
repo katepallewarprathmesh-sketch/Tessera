@@ -81,6 +81,31 @@ banks is two collisions per fetch, and a collision returns stale data rather tha
 cycle count, same counters, 45 percentage points of accuracy gone. The memory search now
 rejects that configuration before it is built rather than after.
 
+### The lane by lane bench, which was failing and now passes
+
+`make memequiv` replays one stimulus into the behavioural buffer and into the macro-backed one and
+compares every lane on every read. It failed for a while, and both causes are recorded because both
+were real:
+
+| `make memequiv` | before | after |
+| --- | --- | --- |
+| lane reads compared | 235 | 235 |
+| mismatches | 235 | **0** |
+| conflicts, out of window reads, reads | agree at 11, 34, 35 | agree at 11, 34, 35 |
+
+The bench was written before phase 13A added a second fill port and left `f2_we`, `f2_line` and
+`f2_data` floating; tying them off took 235 mismatches to 230. The remaining 230 were a genuine RTL
+defect: `bank_buf_sram.v` muxed the lane byte with an `always @(*)` block over `bank_rdata`, an
+unpacked array of nets driven by the macro instances inside a `generate`, so the block was sensitive
+to the two index registers and not to the array. A macro write landed, the bank data bus carried the
+right line, and `r_data` stayed unknown for the whole run. The mux is now one continuous `assign`
+per lane inside a `generate`.
+
+The fix moves no published number. The macro-backed network was re-run at 400 held out images
+afterwards: 3,406 cycles a batch, 98.75 %, bit exact, 50 of 50 batches — identical to the
+behavioural build. The network's schedule happened to hide the sensitivity bug; the lane by lane
+bench did not, which is the argument for keeping both.
+
 ---
 
 ## The activation store, as memory

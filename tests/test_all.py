@@ -381,9 +381,10 @@ def main() -> int:
         r = subprocess.run(["vvp", os.path.join(build, "eq.vvp")], cwd=chiprdir,
                            capture_output=True, text=True, env=env)
         out = r.stdout + r.stderr
-        # this one is expected to fail: the bench predates the second fill port that phase 13A
-        # added and leaves it floating, so the macro backed reads come back unknown. It is
-        # reported rather than skipped, because a skipped check is how it stayed wrong.
+        # this one failed for a year of phases and is now a real check: the bench had to be
+        # given the second fill port phase 13A added, and the byte mux in the macro build had to
+        # stop being an always @(*) block over an array of nets. Reported, never skipped: a
+        # skipped check is how the wrong claim survived.
         check("the macro buffer matches the behavioural one lane by lane",
               "SRAM_EQUIV PASS" in out, "235 lane reads, 0 errors" if
               "SRAM_EQUIV PASS" in out else "OPEN: " + out.strip().splitlines()[-2][:160])

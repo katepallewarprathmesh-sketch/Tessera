@@ -59,6 +59,10 @@ module tb_sram_equiv;
     bank_buf #(.W(W), .LINE(LINE), .BANKS(BANKS), .LINES(LINES), .LANES(LANES),
                .DBUF(1), .AB(AB)) u_beh (
         .clk(clk), .rst_n(rst_n), .f_we(f_we), .f_line(f_line), .f_data(f_data),
+        // phase 13A added a second fill port; this bench fills one line a cycle, so
+        // the port is tied off. Left floating it reads as unknown and the comparison
+        // is meaningless, which is what it was before this tie off.
+        .f2_we(1'b0), .f2_line({AB{1'b0}}), .f2_data({LINE*W{1'b0}}), .f2_ok(),
         .f_done(f_done), .r_en(r_en), .cnt_en(cnt_en), .r_addr(r_addr),
         .r_data(d_beh), .r_valid(v_beh), .shift_sel(shift_sel), .swap(swap),
         .prime(prime), .front(front_beh), .fill_lines(occ_beh), .ready(ready_beh),
@@ -67,6 +71,7 @@ module tb_sram_equiv;
     bank_buf_sram #(.W(W), .LINE(LINE), .BANKS(BANKS), .LINES(LINES), .LANES(LANES),
                     .DBUF(1), .AB(AB)) u_sram (
         .clk(clk), .rst_n(rst_n), .f_we(f_we), .f_line(f_line), .f_data(f_data),
+        .f2_we(1'b0), .f2_line({AB{1'b0}}), .f2_data({LINE*W{1'b0}}), .f2_ok(),
         .f_done(f_done), .r_en(r_en), .cnt_en(cnt_en), .r_addr(r_addr),
         .r_data(d_sram), .r_valid(v_sram), .shift_sel(shift_sel), .swap(swap),
         .prime(prime), .front(front_sram), .fill_lines(occ_sram), .ready(ready_sram),

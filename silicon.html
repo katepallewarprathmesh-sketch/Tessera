@@ -665,13 +665,17 @@
             banks of 64-bit lines with one read and one write per bank per cycle, and proved the new
             buffer gives the same answers as the old one by pushing randomised traffic through both
             and comparing every read.</p>
-          <p class="m">235 random reads, <b>235 mismatches</b> · <span class="x">open defect, see VERIFY</span></p>
-          <p>This card used to claim zero errors and that was wrong. The equivalence bench was
-            written before phase 13A gave both buffers a second fill port, so it leaves those inputs
-            floating; tying them off takes it from 235 mismatches to 230 and the rest are reads that
-            come back unknown. The network itself is unaffected &mdash; <code>make p14net</code> runs
-            the macro-backed buffer over 400 images and is bit exact with zero dropped writes &mdash;
-            but the lane by lane claim is withdrawn until the bench drives every port.</p>
+          <p class="m">235 random reads, <b>0 mismatches</b> · 11 bank conflicts and 34 reads
+            outside the window, agreed by both builds</p>
+          <p>This claim was wrong for a while, and both halves of the mistake are worth stating. The
+            comparison bench had been written before phase 13A gave the buffers a second fill port,
+            so it left that port floating. Underneath it there was a real defect: the byte mux at the
+            read port was a combinational block over an array of nets driven by the memory macros,
+            and it never re-evaluated when a macro returned data, so every read came back unknown
+            while the banks underneath were correct. Both are now fixed &mdash; the bench drives every
+            port, and the mux is one continuous assignment per lane &mdash; and the counters agree as
+            well as the data. The macro-backed network re-run afterwards is unchanged: 3,406 cycles a
+            batch and 98.75&nbsp;%.</p>
           <p><span class="badge b-sim">simulation</span> <span class="badge b-none">macro area · phase 15</span></p>
         </div>
       </div>
@@ -787,8 +791,7 @@
         <ul>
           <li>macro area, access times and power from a compiler, not a model</li>
           <li>a gate-level check per layer through the real macros, so the storage swap is provably bit exact</li>
-          <li>the one open defect closes here: the fill port on the activation store reads back as
-            unknown in the current gate-level bench</li>
+          <li>the same lane-by-lane equivalence standard the streaming buffers now meet</li>
         </ul>
         <div class="judge">judged by: every layer bit exact through the macros &middot; macro area and
           access times reported with their corner</div>

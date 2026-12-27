@@ -236,22 +236,28 @@ module bank_buf_sram #(
     reg        rd_buf_q;
 
     // Column mux and tri gate: pick the copy, then the bank the lane was granted,
-    // then the byte inside the line. Written as one combinational block rather than
-    // eight generate assigns because a variable part select out of an unpacked array
-    // inside a generate block is the kind of thing simulators disagree about.
-    reg [LANES*W-1:0] mux_q;
-    integer q;
-    always @(*) begin
-        for (q = 0; q < LANES; q = q + 1) begin
-            if (NCOPY == 1)
-                mux_q[q*W +: W] = bank_rdata[lane_bank_q[q]][lane_sel_q[q]*W +: W];
-            else
-                mux_q[q*W +: W] = bank_rdata[rd_buf_q ? (BANKS + lane_bank_q[q])
-                                                      : lane_bank_q[q]]
-                                            [lane_sel_q[q]*W +: W];
+    // then the byte inside the line.
+    //
+    // This was one always @(*) block over an unpacked array of wires, and it was the
+    // bug that made the whole SRAM build read back unknown: bank_rdata is driven by
+    // the macro instances inside a generate, the block was only sensitive to the two
+    // index registers, and the simulator never re-evaluated it when the macro output
+    // changed, so r_data stayed x for the life of the run while every bank read was
+    // correct. A continuous assign per lane has no sensitivity list to get wrong, and
+    // that is why it is written this way.
+    genvar gq;
+    generate
+        for (gq = 0; gq < LANES; gq = gq + 1) begin : g_mux
+            if (NCOPY == 1) begin : g_one
+                assign r_data[gq*W +: W] =
+                    bank_rdata[lane_bank_q[gq]][lane_sel_q[gq]*W +: W];
+            end else begin : g_two
+                assign r_data[gq*W +: W] =
+                    bank_rdata[rd_buf_q ? (BANKS + lane_bank_q[gq]) : lane_bank_q[gq]]
+                              [lane_sel_q[gq]*W +: W];
+            end
         end
-    end
-    assign r_data = mux_q;
+    endgenerate
 
     // ----------------------------------------------------------------- counters
     integer k;

@@ -48,7 +48,8 @@ SIMFLAGS = -P tb_network.BANKED=$(BANKED) -P tb_network.DBUF=$(DBUF) \
            -P tb_network.SRAM=$(SRAM)
 
 NETRTL   = rtl/mac_pe.v rtl/skew_fifo.v rtl/systolic_array.v rtl/deep_acc.v \
-           rtl/requant_unit.v rtl/act_mem.v rtl/layer_seq.v rtl/bank_buf_any.v \
+           rtl/requant_unit.v rtl/act_mem.v rtl/act_mem_sram.v rtl/act_store_any.v \
+           rtl/layer_seq.v rtl/bank_buf_any.v \
            rtl/bank_buf.v rtl/bank_buf_sram.v rtl/sram_1r1w.v rtl/dma_ctrl.v \
            rtl/npu_top.v
 net: | $(BUILD)

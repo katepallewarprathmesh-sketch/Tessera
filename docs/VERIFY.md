@@ -39,7 +39,7 @@ Each row is one question and the command that answers it. Runtimes are on a four
 | Which memory can actually be built? | `make p7` | ~20 min | six architectures, 400 digits each, one bit exact winner |
 | Does the cost model agree with the machine? | `make p7-cal` | 2 min | model against simulation, stage by stage |
 | What does the memory logic cost? | `make p7-synth` | ~10 min | cells and area of the new buffers |
-| Are the two buffer builds equivalent? | `make memequiv` | 2 min | **open defect**: 235 mismatches; see below |
+| Are the two buffer builds equivalent? | `make memequiv` | 2 s | 235 lane reads, 0 errors, 11 conflicts and 34 out of bounds agreed; see "The defect that was open" |
 | How fast is it? | `make p9` | ~10 min | static timing on both mappings |
 | Where does the idle time come from? | `make p10` | 3 min | 206 cycles, located to two tiles |
 | What is the best build overall? | `make p11` | 5 min | one Pareto point: 3,406 cycles, 0.530 mm² |
@@ -127,18 +127,39 @@ Two things had to be learned the hard way and are worth knowing before touching 
   23 ns critical path. `physical/filter_liberty.py` builds a library without them, and the same
   filtered library is given to both synthesis and timing.
 
+## The defect that was open, and how it closed
+
+`make memequiv` compares the macro-backed buffer against the behavioural one, lane by lane, on the
+same stimulus. It failed, the failure was published, and it is now fixed. Both halves are worth
+keeping because each one was a real mistake:
+
+- **The bench was stale.** It was written before phase 13A added a second fill port, and it left
+  `f2_we`, `f2_line` and `f2_data` floating. Floating inputs read as unknown and that alone made
+  comparisons meaningless: tying them off took the count from 235 to 230.
+- **The macro build had a real bug.** `bank_buf_sram.v` muxed the byte out of the lane's bank with
+  an `always @(*)` block over `bank_rdata`, an unpacked array of nets driven by the macro instances
+  inside a `generate`. The block was sensitive to the two index registers, not to the array, so
+  when a macro returned data the mux did not re-evaluate and `r_data` stayed unknown for the whole
+  run — while every bank read underneath it was correct. The comment above the block already said
+  simulators disagree about variable part selects out of arrays; the fix is to make it per-lane
+  continuous `assign`s inside a `generate`, where there is no sensitivity list to get wrong.
+
+With both fixed: **235 lane reads compared, 0 errors, 235 cycles**, counters agreeing (11 conflicts,
+34 reads outside the window, 35 reads).
+
+The fix does not move any published number. The macro-backed network was re-run at 400 images
+afterwards — 3,406 cycles a batch, 98.75 %, bit exact — identical to the behavioural build. The
+defect was in the lane mux's sensitivity, and the network's schedule happened to hide it; the
+lane-by-lane bench is what did not.
+
+One thing stays open from the same episode: **CI cannot see this class of failure.** The check only
+runs where a simulator is on `PATH`, and on the CI runner it skips. The skip is now stated on the
+page rather than papered over.
+
 ## Known open failures
 
-- **`make memequiv` does not pass.** The macro-backed buffer and the behavioural one disagree on
-  every lane, and the bench as committed cannot prove otherwise: it was written before phase 13A
-  added the second fill port and leaves `f2_we`, `f2_line` and `f2_data` floating. Driving those
-  inputs in a scratch copy takes the count from 235 to 230. The remaining cause is localised: the
-  macro writes land, the bank data bus `bank_rdata` carries the right line, and the lane mux output
-  `r_data` is still unknown, so the defect is the `always @(*)` block that muxes bytes out of the
-  unpacked array of nets `bank_rdata` — the RTL comment above it already warns that simulators
-  disagree about variable part selects out of arrays, and this one evidently is not re-evaluated.
-  The fix is to move that byte mux into the generate block as per-instance `assign`s. The published
-  network numbers do not depend on this bench — `make p14net` runs the macro-backed buffer over 400 images, bit exact, zero dropped
-  writes — but the lane by lane claim is withdrawn from the public page until it is fixed.
-- **CI cannot see it.** The check only runs where a simulator is on `PATH`; on the CI runner it
-  skips. That is exactly how a wrong claim survived, and the skip is now stated on the page.
+- **`systolic_array` has no routed number.** At 43,351 cells it is nine times the largest block
+  phase 16 placed and routed, and it is the block the machine's clock depends on. Reported as open
+  on every page that shows the routed table.
+- **Memory macros are still black boxes.** No memory compiler here, so macro area, access times and
+  macro power are absent, and the routed figures cover standard-cell logic only.
