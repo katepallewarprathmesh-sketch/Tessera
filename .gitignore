@@ -16,3 +16,6 @@ __pycache__/
 
 # open-source EDA toolchain, fetched on demand by chip/tools/get_eda.sh
 .eda/
+
+# duplicate of index.html, built by chip/model/build_page.py
+npu-1.html
