@@ -34,3 +34,6 @@ build/
 
 # keep planning and working notes local: the public tree carries the code, the site and docs/
 internal/
+
+suite.log
+site.log

@@ -14,7 +14,28 @@ jobs:
           python-version: "3.12"
       - name: install
         run: pip install -r requirements.txt
+
       - name: the suite
-        run: python3 tests/test_all.py
+        run: |
+          set +e
+          python3 tests/test_all.py 2>&1 | tee suite.log
+          code=${PIPESTATUS[0]}
+          if [ "$code" -ne 0 ]; then
+            echo "the suite exited $code; the failing lines are reported as annotations"
+            grep -aE "FAIL |Traceback|Error|assert" suite.log | head -15 | while IFS= read -r line; do
+              echo "::error title=suite::$line"
+            done
+          fi
+          exit "$code"
+
       - name: the three public pages
-        run: python3 tools/check_site.py
+        run: |
+          set +e
+          python3 tools/check_site.py 2>&1 | tee site.log
+          code=${PIPESTATUS[0]}
+          if [ "$code" -ne 0 ]; then
+            grep -aE "FAIL |Traceback|Error|assert" site.log | head -15 | while IFS= read -r line; do
+              echo "::error title=site::$line"
+            done
+          fi
+          exit "$code"
