@@ -40,6 +40,7 @@ class ArraySpec:
     local_bytes: int = 32 * 1024
     dram_bw: int = 16
     pack: bool = False           # let the next tile's rows enter while this one drains
+    mesh_fixed: bool = False      # the array is a fixed mesh and small tiles still cross it
 
     def __post_init__(self):
         if self.dataflow not in DATAFLOWS:
@@ -136,7 +137,14 @@ def simulate_layer(tag: str, M: int, K: int, N: int, spec: ArraySpec,
     # which is exact and stays cheap when a layer has thousands of tiles.
     per_tile_total = n_k * n_n * M + n_m * n_n * K + n_m * n_k * N - 2 * n_m * n_n * n_k
     tiles = n_m * n_n
-    if mapping.pack or spec.pack:
+    if spec.mesh_fixed:
+        # Measured on the RTL: a tile of 4 by 4 on an 8 by 8 mesh costs the same as an
+        # 8 by 8 tile with the same K, because the wavefront crosses the whole mesh
+        # whether or not the far lanes carry live data. The tile dependent formula
+        # below describes an array that is shaped to the tile, which is what a
+        # sub-array partition would give and what this RTL does not have.
+        cycles = tiles * (2 * spec.rows + K - 2) if n_k == 1 else tiles * n_k * (2 * spec.rows + tk - 2)
+    elif mapping.pack or spec.pack:
         # one ramp per band, then K cycles per output tile with the pipeline
         # never draining between tiles
         cycles = ceil(tiles / bands) * K + (tm + tn - 2)

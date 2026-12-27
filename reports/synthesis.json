@@ -1,0 +1,83 @@
+{
+ "claim": "Yosys synthesis. Cell counts are technology independent. Area is summed from mapped cell counts and liberty cell areas, with no placement, routing or timing.",
+ "tools": {
+  "yosys": "Yosys 0.72+120 (git sha1 792a22c39, Release, Clang /usr/bin/clang++ 21.1.8)",
+  "present": true
+ },
+ "library": "sky130_hd.lib",
+ "timing": "no static timing tool present, so no frequency and no nanosecond figure is reported",
+ "designs": [
+  {
+   "design": "systolic_array N=4",
+   "params": {
+    "N": 4,
+    "W": 8,
+    "ACCW": 32
+   },
+   "cells_generic": 13376,
+   "cells_mapped": 9665,
+   "flops": 1920,
+   "comb": 11456,
+   "multipliers": 17,
+   "adders": 21,
+   "area_um2": 87804.2,
+   "library": "sky130_hd.lib",
+   "claim": "synthesized",
+   "notes": ""
+  },
+  {
+   "design": "systolic_array N=8",
+   "params": {
+    "N": 8,
+    "W": 8,
+    "ACCW": 32
+   },
+   "cells_generic": 52460,
+   "cells_mapped": 38355,
+   "flops": 7584,
+   "comb": 44876,
+   "multipliers": 65,
+   "adders": 69,
+   "area_um2": 349869.3,
+   "library": "sky130_hd.lib",
+   "claim": "synthesized",
+   "notes": ""
+  },
+  {
+   "design": "systolic_array N=16",
+   "params": {
+    "N": 16,
+    "W": 8,
+    "ACCW": 32
+   },
+   "cells_generic": 208874,
+   "cells_mapped": 157069,
+   "flops": 30432,
+   "comb": 178442,
+   "multipliers": 257,
+   "adders": 261,
+   "area_um2": 1400421.9,
+   "library": "sky130_hd.lib",
+   "claim": "synthesized",
+   "notes": ""
+  },
+  {
+   "design": "npu_top N=8",
+   "params": {
+    "N": 8,
+    "W": 8,
+    "ACCW": 32
+   },
+   "cells_generic": 47284,
+   "cells_mapped": 0,
+   "flops": 8777,
+   "comb": 38507,
+   "multipliers": 67,
+   "adders": 261,
+   "area_um2": null,
+   "library": null,
+   "claim": "synthesized",
+   "notes": "buffers dominate the count"
+  }
+ ]
+}

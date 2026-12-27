@@ -1,0 +1,366 @@
+{
+ "claim": "cycles rtl per tile where the mesh was simulated, analytical otherwise; area synthesized with sky130_hd; energy and traffic analytical; no timing",
+ "library": "sky130_hd.lib",
+ "workloads": {
+  "digits": {
+   "layers": [
+    {
+     "layer": "conv1",
+     "M": 288,
+     "K": 9,
+     "N": 8,
+     "tiles": 18,
+     "cycles_rtl": 720,
+     "cycles_analytic": 702,
+     "claim": "rtl"
+    },
+    {
+     "layer": "conv2",
+     "M": 128,
+     "K": 72,
+     "N": 8,
+     "tiles": 8,
+     "cycles_rtl": 824,
+     "cycles_analytic": 816,
+     "claim": "rtl mesh latency, but the weight buffer cannot stream this layer"
+    },
+    {
+     "layer": "dense",
+     "M": 8,
+     "K": 128,
+     "N": 10,
+     "tiles": 1,
+     "cycles_rtl": 159,
+     "cycles_analytic": 158,
+     "claim": "rtl mesh latency, but the weight buffer cannot stream this layer"
+    }
+   ],
+   "arrays": [
+    {
+     "array": "4x4",
+     "cycles": 8170,
+     "claim": "rtl where every layer is streamable, analytical otherwise",
+     "rtl_share": 1.0,
+     "area_um2": 87804.2,
+     "area_claim": "synthesized, sky130_hd, no placement or routing",
+     "energy_pj": 92197.8,
+     "energy_claim": "analytical",
+     "dram_bytes": 53376,
+     "dram_claim": "analytical",
+     "macs": 104704,
+     "util": 0.801,
+     "cells": 13376,
+     "flops": 1920
+    },
+    {
+     "array": "8x8",
+     "cycles": 2542,
+     "claim": "rtl where every layer is streamable, analytical otherwise",
+     "rtl_share": 1.0,
+     "area_um2": 349869.3,
+     "area_claim": "synthesized, sky130_hd, no placement or routing",
+     "energy_pj": 57936.3,
+     "energy_claim": "analytical",
+     "dram_bytes": 27712,
+     "dram_claim": "analytical",
+     "macs": 104704,
+     "util": 0.6436,
+     "cells": 52460,
+     "flops": 7584
+    },
+    {
+     "array": "16x16",
+     "cycles": 1694,
+     "claim": "rtl where every layer is streamable, analytical otherwise",
+     "rtl_share": 0.425,
+     "area_um2": 1400421.9,
+     "area_claim": "synthesized, sky130_hd, no placement or routing",
+     "energy_pj": 57936.3,
+     "energy_claim": "analytical",
+     "dram_bytes": 27712,
+     "dram_claim": "analytical",
+     "macs": 104704,
+     "util": 0.2414,
+     "cells": 208874,
+     "flops": 30432
+    }
+   ],
+   "pareto": [
+    "16x16",
+    "8x8",
+    "4x4"
+   ],
+   "chosen": "16x16"
+  },
+  "resnet18": {
+   "layers": [
+    {
+     "layer": "stem",
+     "M": 12544,
+     "K": 147,
+     "N": 64,
+     "tiles": 3136,
+     "cycles_rtl": 558208,
+     "cycles_analytic": 555072,
+     "claim": "rtl mesh latency, but the weight buffer cannot stream this layer"
+    },
+    {
+     "layer": "s1b0a",
+     "M": 3136,
+     "K": 576,
+     "N": 64,
+     "tiles": 784,
+     "cycles_rtl": 475888,
+     "cycles_analytic": 475104,
+     "claim": "rtl mesh latency, but the weight buffer cannot stream this layer"
+    },
+    {
+     "layer": "s1b0b",
+     "M": 3136,
+     "K": 576,
+     "N": 64,
+     "tiles": 784,
+     "cycles_rtl": 475888,
+     "cycles_analytic": 475104,
+     "claim": "rtl mesh latency, but the weight buffer cannot stream this layer"
+    },
+    {
+     "layer": "s1b1a",
+     "M": 3136,
+     "K": 576,
+     "N": 64,
+     "tiles": 784,
+     "cycles_rtl": 475888,
+     "cycles_analytic": 475104,
+     "claim": "rtl mesh latency, but the weight buffer cannot stream this layer"
+    },
+    {
+     "layer": "s1b1b",
+     "M": 3136,
+     "K": 576,
+     "N": 64,
+     "tiles": 784,
+     "cycles_rtl": 475888,
+     "cycles_analytic": 475104,
+     "claim": "rtl mesh latency, but the weight buffer cannot stream this layer"
+    },
+    {
+     "layer": "s2b0a",
+     "M": 784,
+     "K": 576,
+     "N": 128,
+     "tiles": 392,
+     "cycles_rtl": 237944,
+     "cycles_analytic": 237552,
+     "claim": "rtl mesh latency, but the weight buffer cannot stream this layer"
+    },
+    {
+     "layer": "s2b0b",
+     "M": 784,
+     "K": 1152,
+     "N": 128,
+     "tiles": 392,
+     "cycles_rtl": 463736,
+     "cycles_analytic": 463344,
+     "claim": "rtl mesh latency, but the weight buffer cannot stream this layer"
+    },
+    {
+     "layer": "s2ds",
+     "M": 784,
+     "K": 64,
+     "N": 128,
+     "tiles": 392,
+     "cycles_rtl": 37240,
+     "cycles_analytic": 36848,
+     "claim": "rtl"
+    },
+    {
+     "layer": "s2b1a",
+     "M": 784,
+     "K": 1152,
+     "N": 128,
+     "tiles": 392,
+     "cycles_rtl": 463736,
+     "cycles_analytic": 463344,
+     "claim": "rtl mesh latency, but the weight buffer cannot stream this layer"
+    },
+    {
+     "layer": "s2b1b",
+     "M": 784,
+     "K": 1152,
+     "N": 128,
+     "tiles": 392,
+     "cycles_rtl": 463736,
+     "cycles_analytic": 463344,
+     "claim": "rtl mesh latency, but the weight buffer cannot stream this layer"
+    },
+    {
+     "layer": "s3b0a",
+     "M": 196,
+     "K": 1152,
+     "N": 256,
+     "tiles": 208,
+     "cycles_rtl": 246064,
+     "cycles_analytic": 245856,
+     "claim": "rtl mesh latency, but the weight buffer cannot stream this layer"
+    },
+    {
+     "layer": "s3b0b",
+     "M": 196,
+     "K": 2304,
+     "N": 256,
+     "tiles": 208,
+     "cycles_rtl": 485680,
+     "cycles_analytic": 485472,
+     "claim": "rtl mesh latency, but the weight buffer cannot stream this layer"
+    },
+    {
+     "layer": "s3ds",
+     "M": 196,
+     "K": 128,
+     "N": 256,
+     "tiles": 208,
+     "cycles_rtl": 33072,
+     "cycles_analytic": 32864,
+     "claim": "rtl mesh latency, but the weight buffer cannot stream this layer"
+    },
+    {
+     "layer": "s3b1a",
+     "M": 196,
+     "K": 2304,
+     "N": 256,
+     "tiles": 208,
+     "cycles_rtl": 485680,
+     "cycles_analytic": 485472,
+     "claim": "rtl mesh latency, but the weight buffer cannot stream this layer"
+    },
+    {
+     "layer": "s3b1b",
+     "M": 196,
+     "K": 2304,
+     "N": 256,
+     "tiles": 208,
+     "cycles_rtl": 485680,
+     "cycles_analytic": 485472,
+     "claim": "rtl mesh latency, but the weight buffer cannot stream this layer"
+    },
+    {
+     "layer": "s4b0a",
+     "M": 49,
+     "K": 2304,
+     "N": 512,
+     "tiles": 128,
+     "cycles_rtl": 298880,
+     "cycles_analytic": 298752,
+     "claim": "rtl mesh latency, but the weight buffer cannot stream this layer"
+    },
+    {
+     "layer": "s4b0b",
+     "M": 49,
+     "K": 4608,
+     "N": 512,
+     "tiles": 128,
+     "cycles_rtl": 593792,
+     "cycles_analytic": 593664,
+     "claim": "rtl mesh latency, but the weight buffer cannot stream this layer"
+    },
+    {
+     "layer": "s4ds",
+     "M": 49,
+     "K": 256,
+     "N": 512,
+     "tiles": 128,
+     "cycles_rtl": 36736,
+     "cycles_analytic": 36608,
+     "claim": "rtl mesh latency, but the weight buffer cannot stream this layer"
+    },
+    {
+     "layer": "s4b1a",
+     "M": 49,
+     "K": 4608,
+     "N": 512,
+     "tiles": 128,
+     "cycles_rtl": 593792,
+     "cycles_analytic": 593664,
+     "claim": "rtl mesh latency, but the weight buffer cannot stream this layer"
+    },
+    {
+     "layer": "s4b1b",
+     "M": 49,
+     "K": 4608,
+     "N": 512,
+     "tiles": 128,
+     "cycles_rtl": 593792,
+     "cycles_analytic": 593664,
+     "claim": "rtl mesh latency, but the weight buffer cannot stream this layer"
+    },
+    {
+     "layer": "fc",
+     "M": 1,
+     "K": 512,
+     "N": 1000,
+     "tiles": 63,
+     "cycles_rtl": 34209,
+     "cycles_analytic": 34146,
+     "claim": "rtl mesh latency, but the weight buffer cannot stream this layer"
+    }
+   ],
+   "arrays": [
+    {
+     "array": "4x4",
+     "cycles": 116045468,
+     "claim": "rtl where every layer is streamable, analytical otherwise",
+     "rtl_share": 0.0778,
+     "area_um2": 87804.2,
+     "area_claim": "synthesized, sky130_hd, no placement or routing",
+     "energy_pj": 1591532093.4,
+     "energy_claim": "analytical",
+     "dram_bytes": 920387584,
+     "dram_claim": "analytical",
+     "macs": 1814073344,
+     "util": 0.977,
+     "cells": 13376,
+     "flops": 1920
+    },
+    {
+     "array": "8x8",
+     "cycles": 30001942,
+     "claim": "rtl where every layer is streamable, analytical otherwise",
+     "rtl_share": 0.0079,
+     "area_um2": 349869.3,
+     "area_claim": "synthesized, sky130_hd, no placement or routing",
+     "energy_pj": 991855390.7,
+     "energy_claim": "analytical",
+     "dram_bytes": 471191552,
+     "dram_claim": "analytical",
+     "macs": 1814073344,
+     "util": 0.9448,
+     "cells": 52460,
+     "flops": 7584
+    },
+    {
+     "array": "16x16",
+     "cycles": 8005946,
+     "claim": "rtl where every layer is streamable, analytical otherwise",
+     "rtl_share": 0.0047,
+     "area_um2": 1400421.9,
+     "area_claim": "synthesized, sky130_hd, no placement or routing",
+     "energy_pj": 692027975.7,
+     "energy_claim": "analytical",
+     "dram_bytes": 246601728,
+     "dram_claim": "analytical",
+     "macs": 1814073344,
+     "util": 0.8851,
+     "cells": 208874,
+     "flops": 30432
+    }
+   ],
+   "pareto": [
+    "16x16",
+    "8x8",
+    "4x4"
+   ],
+   "chosen": "16x16"
+  }
+ }
+}

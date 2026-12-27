@@ -25,13 +25,20 @@ module systolic_array #(
     input  wire                  clk,
     input  wire                  rst_n,
     input  wire                  start,      // 1-cycle pulse: begin a new tile
+    input  wire [15:0]           klen,       // taps streamed this tile; 0 keeps 3N-2
     input  wire                  in_valid,   // operand stream valid (feed phase)
     input  wire [N*W-1:0]        a_col,      // a_col[i] = A[i][k]  (k-th column of A)
     input  wire [N*W-1:0]        b_row,      // b_row[j] = B[k][j]  (k-th row of B)
     output wire [N*N*ACCW-1:0]   c_flat,     // c_flat[(i*N+j)*ACCW +: ACCW] = C[i][j]
     output wire                  out_valid   // C is valid this cycle
 );
+    // The wavefront needs (N-1) to fill, klen-1 to stream and (N-1) to drain, plus
+    // one to retire: 2N + klen - 2. The old constant 3N-2 is that formula evaluated
+    // at klen = N, which is why a tile with K of 9 on an 8 by 8 mesh used to retire a
+    // cycle early and drop its last tap. klen = 0 keeps the old behaviour so that a
+    // testbench which does not drive it still sees 3N-2.
     localparam integer LAT = 3*N - 2;
+    wire [15:0] lat_now = (klen == 16'd0) ? LAT[15:0] : (2*N + klen - 16'd2);
 
     // ---------------------------------------------------------------- timing
     reg [15:0] cyc;
@@ -43,9 +50,9 @@ module systolic_array #(
 
     wire en    = in_valid | (cyc != 16'd0) | start;   // array is live during a tile
     wire clear = (cyc == 16'd0);                      // frame boundary -> seed acc
-    wire acc_en = en & (cyc < LAT[15:0]);             // window guard: stop accumulating once the tile has left the mesh
+    wire acc_en = en & (cyc < lat_now);               // window guard: stop accumulating once the tile has left the mesh
 
-    assign out_valid = (cyc == LAT[15:0]);
+    assign out_valid = (cyc == lat_now);
 
     // ------------------------------------------------------- operand unpacking
     wire signed [W-1:0] a_el [0:N-1];

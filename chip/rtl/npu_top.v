@@ -28,7 +28,8 @@ module npu_top #(
     parameter integer ACCW = 32,
     parameter integer IMG  = 8,
     parameter integer MAP  = 6,          // conv1 output map is MAP x MAP
-    parameter integer MAP2 = 4           // conv2 output map is MAP2 x MAP2
+    parameter integer MAP2 = 4,          // conv2 output map is MAP2 x MAP2
+    parameter integer LAYER_STRIDE = 1024 // weight block per layer inside wbuf
 ) (
     input  wire                    clk,
     input  wire                    rst_n,
@@ -107,7 +108,11 @@ module npu_top #(
             skew_fifo #(.W(W), .DEPTH(8), .PTRW(3)) u_bq (
                 .clk(clk), .rst_n(rst_n), .flush(layer_start),
                 .push(busy), .pop(busy),
-                .din(wbuf[(cyc_i % 16) * N + i]),
+                // The mesh reads row k of the weight block at cycle k of the tile. The
+                // old address was cyc_i % 16, which wrapped every 16 cycles and could
+                // only ever reach 128 of the 4096 entries, so any layer with K above 16
+                // silently reused the wrong weights. layer_id selects the block.
+                .din(wbuf[layer_id * LAYER_STRIDE + cyc_i * N + i]),
                 .dout(b_q[i]), .empty(), .full(), .level(b_lvl[i])
             );
         end
@@ -127,7 +132,7 @@ module npu_top #(
 
     systolic_array #(.N(N), .W(W), .ACCW(ACCW)) u_mesh (
         .clk(clk), .rst_n(rst_n),
-        .start(layer_start), .in_valid(busy),
+        .start(layer_start), .in_valid(busy), .klen(klen),
         .a_col(a_col), .b_row(b_row),
         .c_flat(c_flat), .out_valid(mesh_valid)
     );

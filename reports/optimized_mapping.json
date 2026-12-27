@@ -1,44 +1,212 @@
 {
- "workload": "digits",
+ "workload": "resnet18",
  "array": {
-  "rows": 8,
-  "cols": 8,
-  "pes": 64,
+  "rows": 16,
+  "cols": 16,
+  "pes": 256,
   "precision": "int8",
   "local_bytes": 32768,
   "dram_bw": 16
  },
  "layers": [
   {
-   "layer": "conv1",
+   "layer": "stem",
    "op": "conv",
-   "M": 288,
-   "K": 9,
-   "N": 8,
+   "M": 12544,
+   "K": 147,
+   "N": 64,
    "tile": {
-    "tm": 8,
-    "tn": 8,
-    "tk": 9
+    "tm": 16,
+    "tn": 16,
+    "tk": 147
    },
    "order": [
     "m",
     "n",
     "k"
    ],
-   "resident": "weights",
+   "resident": "both",
    "subarrays": 1,
    "pack": true,
-   "action": "tile 8, os, weights, k/1, packed"
+   "action": "tile 16, os, both, k/1, packed"
   },
   {
-   "layer": "conv2",
+   "layer": "s1b0a",
    "op": "conv",
-   "M": 128,
-   "K": 72,
-   "N": 8,
+   "M": 3136,
+   "K": 576,
+   "N": 64,
    "tile": {
-    "tm": 8,
-    "tn": 8,
+    "tm": 16,
+    "tn": 16,
+    "tk": 144
+   },
+   "order": [
+    "m",
+    "n",
+    "k"
+   ],
+   "resident": "both",
+   "subarrays": 1,
+   "pack": true,
+   "action": "tile 16, os, both, k/4, packed"
+  },
+  {
+   "layer": "s1b0b",
+   "op": "conv",
+   "M": 3136,
+   "K": 576,
+   "N": 64,
+   "tile": {
+    "tm": 16,
+    "tn": 16,
+    "tk": 144
+   },
+   "order": [
+    "m",
+    "n",
+    "k"
+   ],
+   "resident": "both",
+   "subarrays": 1,
+   "pack": true,
+   "action": "tile 16, os, both, k/4, packed"
+  },
+  {
+   "layer": "s1b1a",
+   "op": "conv",
+   "M": 3136,
+   "K": 576,
+   "N": 64,
+   "tile": {
+    "tm": 16,
+    "tn": 16,
+    "tk": 144
+   },
+   "order": [
+    "m",
+    "n",
+    "k"
+   ],
+   "resident": "both",
+   "subarrays": 1,
+   "pack": true,
+   "action": "tile 16, os, both, k/4, packed"
+  },
+  {
+   "layer": "s1b1b",
+   "op": "conv",
+   "M": 3136,
+   "K": 576,
+   "N": 64,
+   "tile": {
+    "tm": 16,
+    "tn": 16,
+    "tk": 144
+   },
+   "order": [
+    "m",
+    "n",
+    "k"
+   ],
+   "resident": "both",
+   "subarrays": 1,
+   "pack": true,
+   "action": "tile 16, os, both, k/4, packed"
+  },
+  {
+   "layer": "s2b0a",
+   "op": "conv",
+   "M": 784,
+   "K": 576,
+   "N": 128,
+   "tile": {
+    "tm": 16,
+    "tn": 16,
+    "tk": 144
+   },
+   "order": [
+    "m",
+    "n",
+    "k"
+   ],
+   "resident": "both",
+   "subarrays": 1,
+   "pack": true,
+   "action": "tile 16, os, both, k/4, packed"
+  },
+  {
+   "layer": "s2b0b",
+   "op": "conv",
+   "M": 784,
+   "K": 1152,
+   "N": 128,
+   "tile": {
+    "tm": 16,
+    "tn": 16,
+    "tk": 288
+   },
+   "order": [
+    "m",
+    "n",
+    "k"
+   ],
+   "resident": "both",
+   "subarrays": 1,
+   "pack": true,
+   "action": "tile 16, os, both, k/4, packed"
+  },
+  {
+   "layer": "s2ds",
+   "op": "conv",
+   "M": 784,
+   "K": 64,
+   "N": 128,
+   "tile": {
+    "tm": 16,
+    "tn": 16,
+    "tk": 64
+   },
+   "order": [
+    "m",
+    "n",
+    "k"
+   ],
+   "resident": "both",
+   "subarrays": 1,
+   "pack": true,
+   "action": "tile 16, os, both, k/1, packed"
+  },
+  {
+   "layer": "s2b1a",
+   "op": "conv",
+   "M": 784,
+   "K": 1152,
+   "N": 128,
+   "tile": {
+    "tm": 16,
+    "tn": 16,
+    "tk": 288
+   },
+   "order": [
+    "m",
+    "n",
+    "k"
+   ],
+   "resident": "both",
+   "subarrays": 1,
+   "pack": true,
+   "action": "tile 16, os, both, k/4, packed"
+  },
+  {
+   "layer": "s2b1b",
+   "op": "conv",
+   "M": 784,
+   "K": 1152,
+   "N": 128,
+   "tile": {
+    "tm": 16,
+    "tn": 16,
     "tk": 72
    },
    "order": [
@@ -46,20 +214,62 @@
     "n",
     "k"
    ],
-   "resident": "weights",
+   "resident": "both",
    "subarrays": 1,
    "pack": true,
-   "action": "tile 8, os, weights, k/1, packed"
+   "action": "tile 16, os, both, k/16, packed"
   },
   {
-   "layer": "dense",
-   "op": "gemm",
-   "M": 8,
-   "K": 128,
-   "N": 10,
+   "layer": "s3b0a",
+   "op": "conv",
+   "M": 196,
+   "K": 1152,
+   "N": 256,
    "tile": {
-    "tm": 8,
-    "tn": 8,
+    "tm": 16,
+    "tn": 16,
+    "tk": 288
+   },
+   "order": [
+    "m",
+    "n",
+    "k"
+   ],
+   "resident": "both",
+   "subarrays": 1,
+   "pack": true,
+   "action": "tile 16, os, both, k/4, packed"
+  },
+  {
+   "layer": "s3b0b",
+   "op": "conv",
+   "M": 196,
+   "K": 2304,
+   "N": 256,
+   "tile": {
+    "tm": 16,
+    "tn": 16,
+    "tk": 144
+   },
+   "order": [
+    "m",
+    "n",
+    "k"
+   ],
+   "resident": "both",
+   "subarrays": 1,
+   "pack": true,
+   "action": "tile 16, os, both, k/16, packed"
+  },
+  {
+   "layer": "s3ds",
+   "op": "conv",
+   "M": 196,
+   "K": 128,
+   "N": 256,
+   "tile": {
+    "tm": 16,
+    "tn": 16,
     "tk": 128
    },
    "order": [
@@ -67,26 +277,194 @@
     "n",
     "k"
    ],
-   "resident": "acts",
+   "resident": "both",
    "subarrays": 1,
    "pack": true,
-   "action": "tile 8, os, acts, k/1, packed"
+   "action": "tile 16, os, both, k/1, packed"
+  },
+  {
+   "layer": "s3b1a",
+   "op": "conv",
+   "M": 196,
+   "K": 2304,
+   "N": 256,
+   "tile": {
+    "tm": 16,
+    "tn": 16,
+    "tk": 144
+   },
+   "order": [
+    "m",
+    "n",
+    "k"
+   ],
+   "resident": "both",
+   "subarrays": 1,
+   "pack": true,
+   "action": "tile 16, os, both, k/16, packed"
+  },
+  {
+   "layer": "s3b1b",
+   "op": "conv",
+   "M": 196,
+   "K": 2304,
+   "N": 256,
+   "tile": {
+    "tm": 16,
+    "tn": 16,
+    "tk": 144
+   },
+   "order": [
+    "m",
+    "n",
+    "k"
+   ],
+   "resident": "both",
+   "subarrays": 1,
+   "pack": true,
+   "action": "tile 16, os, both, k/16, packed"
+  },
+  {
+   "layer": "s4b0a",
+   "op": "conv",
+   "M": 49,
+   "K": 2304,
+   "N": 512,
+   "tile": {
+    "tm": 16,
+    "tn": 16,
+    "tk": 144
+   },
+   "order": [
+    "m",
+    "n",
+    "k"
+   ],
+   "resident": "both",
+   "subarrays": 1,
+   "pack": true,
+   "action": "tile 16, os, both, k/16, packed"
+  },
+  {
+   "layer": "s4b0b",
+   "op": "conv",
+   "M": 49,
+   "K": 4608,
+   "N": 512,
+   "tile": {
+    "tm": 16,
+    "tn": 16,
+    "tk": 72
+   },
+   "order": [
+    "m",
+    "n",
+    "k"
+   ],
+   "resident": "both",
+   "subarrays": 1,
+   "pack": true,
+   "action": "tile 16, os, both, k/64, packed"
+  },
+  {
+   "layer": "s4ds",
+   "op": "conv",
+   "M": 49,
+   "K": 256,
+   "N": 512,
+   "tile": {
+    "tm": 16,
+    "tn": 16,
+    "tk": 64
+   },
+   "order": [
+    "m",
+    "n",
+    "k"
+   ],
+   "resident": "both",
+   "subarrays": 1,
+   "pack": true,
+   "action": "tile 16, os, both, k/4, packed"
+  },
+  {
+   "layer": "s4b1a",
+   "op": "conv",
+   "M": 49,
+   "K": 4608,
+   "N": 512,
+   "tile": {
+    "tm": 16,
+    "tn": 16,
+    "tk": 72
+   },
+   "order": [
+    "m",
+    "n",
+    "k"
+   ],
+   "resident": "both",
+   "subarrays": 1,
+   "pack": true,
+   "action": "tile 16, os, both, k/64, packed"
+  },
+  {
+   "layer": "s4b1b",
+   "op": "conv",
+   "M": 49,
+   "K": 4608,
+   "N": 512,
+   "tile": {
+    "tm": 16,
+    "tn": 16,
+    "tk": 288
+   },
+   "order": [
+    "m",
+    "n",
+    "k"
+   ],
+   "resident": "both",
+   "subarrays": 1,
+   "pack": true,
+   "action": "tile 16, os, both, k/16, packed"
+  },
+  {
+   "layer": "fc",
+   "op": "gemm",
+   "M": 1,
+   "K": 512,
+   "N": 1000,
+   "tile": {
+    "tm": 4,
+    "tn": 4,
+    "tk": 512
+   },
+   "order": [
+    "m",
+    "n",
+    "k"
+   ],
+   "resident": "both",
+   "subarrays": 4,
+   "pack": false,
+   "action": "tile 4, os, both, k/1, 4 bands"
   }
  ],
  "provenance": {
-  "generated": "2026-12-27T07:05:11+00:00",
+  "generated": "2026-12-27T07:51:48+00:00",
   "simulator": "hardware/cycle_simulator.py",
   "claim": "analytical model",
   "note": "cycles, bytes and energy are produced by hardware/cycle_simulator.py and hardware/energy_model.py. They are analytical model output, not RTL simulation and not silicon measurement."
  },
  "metrics": {
-  "cycles": 1774,
-  "compute_cycles": 1774,
-  "util": 0.92221,
-  "dram_bytes": 8872,
-  "energy_pj": 33017.88,
+  "cycles": 7706836,
+  "compute_cycles": 7706836,
+  "util": 0.91947,
+  "dram_bytes": 21746624,
+  "energy_pj": 392020271.68,
   "feasible": true
  },
- "objective": "balanced",
+ "objective": "latency",
  "selected_by": "joint cross layer search"
 }

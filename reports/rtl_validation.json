@@ -1,0 +1,241 @@
+{
+ "claim": "rtl simulation with Icarus Verilog",
+ "toolchain": {
+  "iverilog": {
+   "present": true,
+   "version": "Icarus Verilog version 14.0 (devel) (s20260301-1737-g2ddf78877-dirty)"
+  },
+  "vvp": {
+   "present": true,
+   "version": "Icarus Verilog runtime version 14.0 (devel) (s20260301-1737-g2ddf78877-dirty)"
+  },
+  "verilator": {
+   "present": true,
+   "version": "Verilator 5.055 devel rev v5.054-701-gfd909f1ff (mod)"
+  },
+  "yosys": {
+   "present": true,
+   "version": "Yosys 0.72+120 (git sha1 792a22c39, Release, Clang /usr/bin/clang++ 21.1.8)"
+  },
+  "sta": {
+   "present": false,
+   "version": null
+  },
+  "openroad": {
+   "present": false,
+   "version": null
+  }
+ },
+ "tiers": {
+  "analytical": true,
+  "rtl": true,
+  "synthesized": true,
+  "physical": true,
+  "timing": false
+ },
+ "capabilities": [
+  {
+   "field": "tile rows and columns, 1 to N",
+   "implementable": true,
+   "evidence": "the mesh is N by N and out_valid ignores dead lanes; live lanes are exact"
+  },
+  {
+   "field": "tile shape equal to the whole array",
+   "implementable": true,
+   "evidence": "runtime drain present: klen port present"
+  },
+  {
+   "field": "K depth, any value up to KMAX",
+   "implementable": true,
+   "evidence": "out_valid fires at 2N + klen - 2; before this fix the mesh retired at a compile time 3N-2 and dropped the last tap whenever K differed from N"
+  },
+  {
+   "field": "K split across tiles with accumulator carried",
+   "implementable": false,
+   "evidence": "the mesh clears its frame at every start, so a split reduction loses the partial sum; the dense layer with K of 128 is therefore not runnable in one pass on this array and not runnable split either"
+  },
+  {
+   "field": "sub-arrays or bands inside the mesh",
+   "implementable": false,
+   "evidence": "no partition ports exist; the optimiser's sub-array lever is priced and not implementable"
+  },
+  {
+   "field": "packed tile ramps with double buffered refill",
+   "implementable": false,
+   "evidence": "each tile drains before the next starts; the packed ramp lever is priced and not implementable"
+  },
+  {
+   "field": "weight stationary or row stationary dataflow",
+   "implementable": false,
+   "evidence": "the mesh is output stationary only; other dataflows are priced and not implementable"
+  },
+  {
+   "field": "precisions other than INT8",
+   "implementable": false,
+   "evidence": "ports are W bits wide with W defaulting to 8 and the requant unit saturates to INT8, so INT4, FP16 and BF16 are priced and not implementable"
+  },
+  {
+   "field": "weights held on chip",
+   "implementable": true,
+   "evidence": "wbuf holds 4096 bytes and is addressed as layer_id * LAYER_STRIDE + cyc * N + i"
+  }
+ ],
+ "tiles": [
+  {
+   "rows": 8,
+   "cols": 8,
+   "klen": 9,
+   "N": 8,
+   "cycles_rtl": 24,
+   "cycles_model": 23,
+   "bit_exact": true,
+   "tb_pass": true,
+   "compared": 64,
+   "errors": 0,
+   "claim": "rtl"
+  },
+  {
+   "rows": 8,
+   "cols": 8,
+   "klen": 8,
+   "N": 8,
+   "cycles_rtl": 23,
+   "cycles_model": 22,
+   "bit_exact": true,
+   "tb_pass": true,
+   "compared": 64,
+   "errors": 0,
+   "claim": "rtl"
+  },
+  {
+   "rows": 8,
+   "cols": 8,
+   "klen": 16,
+   "N": 8,
+   "cycles_rtl": 31,
+   "cycles_model": 30,
+   "bit_exact": true,
+   "tb_pass": true,
+   "compared": 64,
+   "errors": 0,
+   "claim": "rtl"
+  },
+  {
+   "rows": 8,
+   "cols": 8,
+   "klen": 72,
+   "N": 8,
+   "cycles_rtl": 87,
+   "cycles_model": 86,
+   "bit_exact": true,
+   "tb_pass": true,
+   "compared": 64,
+   "errors": 0,
+   "claim": "rtl"
+  },
+  {
+   "rows": 8,
+   "cols": 8,
+   "klen": 128,
+   "N": 8,
+   "cycles_rtl": 143,
+   "cycles_model": 142,
+   "bit_exact": true,
+   "tb_pass": true,
+   "compared": 64,
+   "errors": 0,
+   "claim": "rtl"
+  },
+  {
+   "rows": 8,
+   "cols": 8,
+   "klen": 1,
+   "N": 8,
+   "cycles_rtl": 16,
+   "cycles_model": 15,
+   "bit_exact": true,
+   "tb_pass": true,
+   "compared": 64,
+   "errors": 0,
+   "claim": "rtl"
+  },
+  {
+   "rows": 4,
+   "cols": 4,
+   "klen": 4,
+   "N": 8,
+   "cycles_rtl": 19,
+   "cycles_model": 18,
+   "bit_exact": true,
+   "tb_pass": true,
+   "compared": 16,
+   "errors": 0,
+   "claim": "rtl"
+  },
+  {
+   "rows": 4,
+   "cols": 8,
+   "klen": 9,
+   "N": 8,
+   "cycles_rtl": 24,
+   "cycles_model": 23,
+   "bit_exact": true,
+   "tb_pass": true,
+   "compared": 32,
+   "errors": 0,
+   "claim": "rtl"
+  },
+  {
+   "rows": 8,
+   "cols": 4,
+   "klen": 9,
+   "N": 8,
+   "cycles_rtl": 24,
+   "cycles_model": 23,
+   "bit_exact": true,
+   "tb_pass": true,
+   "compared": 32,
+   "errors": 0,
+   "claim": "rtl"
+  },
+  {
+   "rows": 2,
+   "cols": 2,
+   "klen": 8,
+   "N": 8,
+   "cycles_rtl": 23,
+   "cycles_model": 22,
+   "bit_exact": true,
+   "tb_pass": true,
+   "compared": 4,
+   "errors": 0,
+   "claim": "rtl"
+  },
+  {
+   "rows": 1,
+   "cols": 8,
+   "klen": 8,
+   "N": 8,
+   "cycles_rtl": 23,
+   "cycles_model": 22,
+   "bit_exact": true,
+   "tb_pass": true,
+   "compared": 8,
+   "errors": 0,
+   "claim": "rtl"
+  },
+  {
+   "rows": 8,
+   "cols": 1,
+   "klen": 8,
+   "N": 8,
+   "cycles_rtl": 23,
+   "cycles_model": 22,
+   "bit_exact": true,
+   "tb_pass": true,
+   "compared": 8,
+   "errors": 0,
+   "claim": "rtl"
+  }
+ ]
+}

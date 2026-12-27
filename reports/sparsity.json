@@ -1,0 +1,52 @@
+{
+ "claim": "rtl validated integer forward pass, pruned and retrained in numpy",
+ "baseline_all": 97.83,
+ "baseline_holdout": 98.75,
+ "baseline_train": 97.57,
+ "heldout_rows": 400,
+ "pruned_holdout": 72.25,
+ "retrained_holdout": 94.5,
+ "retrained_train": 93.84,
+ "structure": {
+  "group": 4,
+  "keep": 2,
+  "constrained": 1920,
+  "total": 1928,
+  "share": 0.9959
+ },
+ "zeros_fraction": 0.4979,
+ "macs_dense": 1928,
+ "macs_sparse": 968,
+ "mac_ratio": 0.5021,
+ "cycles_saved": 0,
+ "cycles_note": "no zero skip and no 2:4 muxing in the mesh, and no accumulator carry across tiles, so pruned layers cost the same cycles as dense ones",
+ "energy_note": "the zero gate gates activations, not weights, so no energy saving is claimed",
+ "per_layer": {
+  "w1": {
+   "weights": 72,
+   "constrained": 64,
+   "kept": 40
+  },
+  "w2": {
+   "weights": 576,
+   "constrained": 576,
+   "kept": 288
+  },
+  "w3": {
+   "weights": 1280,
+   "constrained": 1280,
+   "kept": 640
+  }
+ },
+ "gradient_check": {
+  "index": [
+   93,
+   6
+  ],
+  "numeric": 0.0,
+  "note": "loss changes only when the weight crosses a rounding step, so this is a sanity check on the forward path rather than an exact gradient test"
+ },
+ "epochs": 400,
+ "lr": 0.1,
+ "training_curve": []
+}

@@ -14,7 +14,7 @@ Run order: `python3 tests/test_all.py` then
 | brief section | status | where |
 | --- | --- | --- |
 | A adaptive MAC allocation | implemented | `hardware/cycle_simulator.py`, `optimizer/mac_optimizer.py` |
-| B learned sparsity aware execution | partial, model only | `training/reward_function.py`, see gap 7 |
+| B learned sparsity aware execution | measured accuracy, zero cycle claim | `experiments/sparsity_2_4.py`, see gap 7 |
 | C predictive data reuse | implemented as residency policy | `Policy.resident`, `hardware/memory_model.py` |
 | D self learning execution policy | implemented, with one negative result | `models/policy_network.py`, `training/train_agent.py` |
 | GNN workload encoder | implemented in numpy with checked gradients | `models/graph_encoder.py` |
@@ -27,8 +27,11 @@ Run order: `python3 tests/test_all.py` then
 | benchmark suite | implemented as shape tables | `benchmarks/` |
 | ONNX parsing | implemented and round trip tested | `models/workload_parser.py` |
 | mapping generation and validation | implemented | `compiler/` |
-| RTL validation of new mappings | **missing**, see gap 5 | none |
+| RTL validation of new mappings | **done for every implementable parameter** | `hardware/rtl_validate.py`, `HARDWARE.md` |
 | measured silicon results | **not applicable**, no hardware | none |
+| synthesis, cell counts, area | done, no timing | `hardware/synth.py`, `reports/synthesis.json` |
+| hardware aware array choice | done, with the feed limit priced in | `hardware/ppa.py` |
+| five seed reproducibility | done, with an honest zero spread explained | `experiments/reproducibility.py` |
 
 ---
 
@@ -158,14 +161,61 @@ scratch.
   for a library.
 - No CI. The tests are a script you run.
 
+## 9b. What the hardware validation changed
+
+The upgrade is written up in full in `HARDWARE.md`. The short version, because it
+revises several claims made earlier in this document:
+
+**Two RTL defects were found and fixed.** The mesh retired at a constant `3N-2`,
+which is only correct when K equals N, so conv 1 with K of 9 lost its last tap. The
+weight buffer was addressed `(cyc_i % 16) * N + i` and reached 128 of its 4096
+bytes, so any layer deeper than 16 taps read the wrong weights. Neither was caught
+by the existing testbench, which only ever used K equal to N.
+
+**The wavefront formula is now RTL validated.** Twelve configurations, every one
+bit exact, latency equal to the model plus one cycle for the start pulse.
+
+**The per tile cost model was wrong for part filled tiles.** The engine charged
+`tm + tk + tn - 2`, which assumes an array shaped to the tile. The hardware takes
+`2N + klen - 2` because the wavefront crosses the whole mesh either way: a 4 by 4
+tile with K of 4 costs 19 cycles, not 10. `ArraySpec.mesh_fixed` now models this.
+
+**Four of the four levers the engine ranks highest are not implementable.** Sub
+arrays, packed ramps, K splits and non output stationary dataflows have no RTL.
+Their savings remain analytical and are now labelled as such in every report.
+
+**The bigger array is not the better design.** 16x16 is 1.5x faster on digits, but
+57.5 percent of those cycles belong to layers whose weights cannot be streamed by a
+1024 byte per layer buffer, and on ResNet18 the RTL backed share is 0.5 percent.
+Synthesis puts 16x16 at 1.4 million square micrometres against 87,804 for 4x4.
+
+**Structured 2:4 pruning costs 4.25 accuracy points and saves no cycles.** 94.50
+against 98.75 on the held out split, with 49.8 percent fewer multiplies in a
+datapath that does not exist. That is the honest state of lever B.
+
+**The policy is not safe on unseen workloads.** Five seeds, 40 episodes: on the
+held out transformer it returns the infeasibility penalty in 4 of 5 seeds. The
+pipeline stays correct because `run_optimizer.py` validates and falls back, which
+means the validator, not the policy, is what carries the legality claim.
+
+---
+
 ## 10. What I would do next, in order
 
-1. Install Yosys and Icarus in a persistent place, push the chosen mappings
-   through RTL for the 8 by 8 array, and turn the largest remaining gap (5) into a
-   measured tier. Without this, every claim stays analytical.
-2. Implement accuracy aware structured pruning and retrain the digit network, so
-   lever B has a real number with the accuracy cost attached.
+1. Get a static timing tool into the environment. Everything else on this list is
+   smaller. Without OpenSTA there is no frequency, no slack and no critical path,
+   and the three array sizes can only be compared on cycles and area.
+2. Run the whole network, conv 1 then conv 2 then the classifier, through
+   `npu_top` in one simulation. Tiles are bit exact and the layer sequence is
+   untested, which is the largest remaining functional gap.
 3. Validate the MobileNetV2 shape table against a real ONNX export, since one of
    the two totals is currently wrong.
-4. Run the policy across five seeds and report mean and spread.
+4. Make the policy safe on unseen workloads, or stop using it to emit designs at
+   all. At 40 episodes it returns an infeasible mapping on the held out
+   transformer in 4 of 5 seeds.
 5. Tighten the reference wording so no table mixes two different baselines.
+
+Items that were on this list and are now closed: RTL validation of the chosen
+mappings (section 4 of `HARDWARE.md`, twelve tiles bit exact), structured pruning
+with retraining and an accuracy cost attached (section 7), five seeds with mean and
+spread (section 8), and synthesis with a named library (section 5).

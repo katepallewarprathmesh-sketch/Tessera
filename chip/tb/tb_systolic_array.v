@@ -40,7 +40,7 @@ module tb_systolic_array;
     always #0.5 clk = ~clk;                      // 1 GHz
 
     systolic_array #(.N(N), .W(W), .ACCW(ACCW)) dut (
-        .clk(clk), .rst_n(rst_n), .start(start), .in_valid(in_valid),
+        .clk(clk), .rst_n(rst_n), .start(start), .in_valid(in_valid), .klen(N),
         .a_col(a_col), .b_row(b_row), .c_flat(c_flat), .out_valid(out_valid)
     );
 

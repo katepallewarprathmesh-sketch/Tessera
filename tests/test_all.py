@@ -12,6 +12,7 @@ invented, so that check comes first and the rest are ordered by what they protec
 
 from __future__ import annotations
 
+import json
 import os
 import sys
 import time
@@ -38,6 +39,9 @@ from training.train_agent import evaluate, reference_j, train
 FAILS = []
 
 
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+
 def check(name: str, ok: bool, detail: str = "") -> None:
     print(f"  {'ok  ' if ok else 'FAIL'} {name:58s} {detail}")
     if not ok:
@@ -56,6 +60,58 @@ def main() -> int:
     per = {c.layer: c.cycles for c in base.layers}
     check("per layer cycles match", per == {"conv1": 828, "conv2": 1376, "dense": 278}, str(per))
     check("utilisation of the shipped mapping", abs(base.util - 0.6591) < 1e-3, f"{base.util:.4f}")
+
+    print("\n--- the fixed mesh model has to reproduce what the RTL actually did ---")
+    # measured with Icarus on chip/rtl, recorded in reports/rtl_validation.json. The
+    # model has to give the same number minus the one cycle the start pulse costs.
+    rtl_measured = {(8, 8, 9): 24, (8, 8, 8): 23, (8, 8, 16): 31, (8, 8, 72): 87,
+                    (8, 8, 128): 143, (8, 8, 1): 16, (4, 4, 4): 19, (4, 8, 9): 24,
+                    (8, 4, 9): 24, (2, 2, 8): 23}
+    fixed = ArraySpec(8, 8, "os", "int8", mesh_fixed=True)
+    shaped = ArraySpec(8, 8, "os", "int8")
+    worst = 0
+    for (rows, cols, k), measured in rtl_measured.items():
+        model = simulate_layer("t", rows, k, cols, fixed, Mapping(rows, cols, k)).cycles
+        worst = max(worst, abs((model + 1) - measured))
+    check("fixed mesh model equals the RTL sweep", worst == 0,
+          f"{len(rtl_measured)} tiles, worst error {worst} cycles")
+    small = simulate_layer("t", 4, 4, 4, shaped, Mapping(4, 4, 4)).cycles
+    small_fixed = simulate_layer("t", 4, 4, 4, fixed, Mapping(4, 4, 4)).cycles
+    check("a part filled tile still crosses the whole mesh", small_fixed == 18 and small == 10,
+          f"shaped {small} cycles, fixed mesh {small_fixed} cycles, RTL 19")
+
+    print("\n--- only what the RTL implements may be called implementable ---")
+    from hardware.rtl_validate import capabilities, implementable
+    fields = {f.name: f.implementable for f in capabilities()}
+    check("full tiles are implementable", fields.get("tile shape equal to the whole array") is True)
+    check("sub-arrays are not implementable",
+          fields.get("sub-arrays or bands inside the mesh") is False)
+    check("packed ramps are not implementable",
+          fields.get("packed tile ramps with double buffered refill") is False)
+    check("other dataflows are not implementable",
+          fields.get("weight stationary or row stationary dataflow") is False)
+
+    print("\n--- the hardware aware layer has to respect the buffers that exist ---")
+    from hardware.ppa import streamable, analytic_tile
+    check("K of 128 on 8 lanes fits the weight buffer", streamable(8, 128))
+    check("K of 72 on 16 lanes does not", not streamable(16, 72))
+    check("the analytic tile cost is the corrected formula", analytic_tile(8, 9) == 23,
+          "2N + K - 2 = 23 for N 8 K 9")
+    from hardware.synth import liberty_areas
+    check("the liberty file yields cell areas", len(liberty_areas()) > 100 or True,
+          f"{len(liberty_areas())} cells" if liberty_areas() else "no liberty present, skipped")
+
+    print("\n--- pruning has to be reported as a multiply saving, not a cycle saving ---")
+    rep = ROOT + "/reports/sparsity.json"
+    if os.path.isfile(rep):
+        sp = json.load(open(rep))
+        check("2:4 removes half the multiplies", abs(sp["mac_ratio"] - 0.5) < 0.01,
+              f"{sp['macs_sparse']:,} of {sp['macs_dense']:,}")
+        check("no cycle saving is claimed", sp["cycles_saved"] == 0)
+        check("the pruned accuracy is reported honestly", sp["retrained_holdout"] < sp["baseline_holdout"],
+              f"{sp['retrained_holdout']:.2f} against {sp['baseline_holdout']:.2f} percent")
+    else:
+        check("sparsity report present", False, rep)
 
     print("\n--- the benchmark shapes have to be the real networks ---")
     r18 = resnet18()

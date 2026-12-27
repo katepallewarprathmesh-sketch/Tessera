@@ -46,11 +46,68 @@ Mean improvement on architectures the policy never trained on is 43.5 percent,
 and it comes within 7.8 percent of the full joint search while costing about
 1.3 ms instead of 12.5 s.
 
-Three things are deliberately not claimed. Energy is modelled from 45 nm switching
-figures, not extracted. Nothing in this engine has been through RTL simulation or
-synthesis, because the toolchain is not installed here. And sparsity is a power
-mechanism in the model, not a cycle mechanism, so it is not credited with speed.
-`GAP_ANALYSIS.md` lists every such hole including the ones that weaken the story.
+Two things are still deliberately not claimed. Energy is modelled from 45 nm
+switching figures, not extracted. And sparsity is a power mechanism in the model,
+not a cycle mechanism, so it is not credited with speed, which the pruning
+experiment below confirms with a number rather than an assertion.
+
+The engine now goes further than the model: the mappings that can run on the RTL
+are pushed through a simulator and a synthesis flow, and everything that cannot is
+labelled analytical rather than dressed up as measured. See the next section and
+`HARDWARE.md`.
+
+## Hardware validation
+
+The optimiser explores far more than the hardware implements, so the first job was
+to establish which is which, from the Verilog rather than from hope.
+
+| mapping parameter | implementable |
+| --- | --- |
+| tile shape and K depth, on the whole mesh | yes |
+| K split across tiles carrying an accumulator | no |
+| sub arrays or bands | no |
+| packed tile ramps with double buffering | no |
+| weight or row stationary dataflow | no |
+| INT4, FP16, BF16 | no |
+
+Twelve tile configurations, from K of 1 to K of 128 and from a 1 by 8 tile to a
+full 8 by 8, are **bit exact against an independent integer reference**, and the
+measured latency is the wavefront formula plus exactly one cycle for the start
+pulse. Two RTL defects were found on the way and fixed: the mesh retired one cycle
+early whenever K differed from N, which lost the last tap of conv 1, and the weight
+buffer could only reach 128 of its 4096 bytes.
+
+Synthesis, mapped onto `sky130_fd_sc_hd__tt_025C_1v80`, with no placement, no
+routing and no timing:
+
+| design | cells | flip flops | multipliers | area, um2 |
+| --- | --- | --- | --- | --- |
+| mesh, 4 by 4 | 9,665 | 1,920 | 17 | 87,804 |
+| mesh, 8 by 8 | 38,355 | 7,584 | 65 | 349,869 |
+| mesh, 16 by 16 | 157,069 | 30,432 | 257 | 1,400,422 |
+
+The most useful result is a negative one. The 16 by 16 array is 1.5x faster than
+the 8 by 8 on the digit network, and 57.5 percent of those cycles belong to layers
+whose weights cannot be streamed by the buffer that exists. On ResNet18 the RTL
+backed share falls to half a percent. Bigger arrays do not help networks that
+cannot be fed, and the analytical model alone could not see that.
+
+    python3 tools/check_toolchain.py     # which tiers this machine supports
+    python3 hardware/rtl_validate.py     # tiles, bit exact, cycle counts
+    python3 hardware/synth.py            # cells and area, no frequency
+    python3 hardware/ppa.py              # array choice from measured cycles
+
+Two experiments sit alongside it. **Structured 2:4 pruning** takes the shipped
+digit model from 98.75 to 94.50 percent on the held out split while removing 49.8
+percent of the multiplies, and saves **zero cycles**, because the mesh has no zero
+skip and no 2 of 4 weight muxing. **Five seed reproducibility** reports a mean gain
+of 15.95 percent against the strongest baseline, 21.27 percent on held out
+workloads, and shows the learned policy emitting an infeasible mapping on the held
+out transformer in 4 of 5 seeds unless the validator catches it.
+
+`GAP_ANALYSIS.md` lists every remaining hole including the ones that weaken the
+story, and `HARDWARE.md` states what is measured, what is modelled and what is
+missing.
 
 ## What is in the box
 
@@ -148,9 +205,18 @@ no downloads. See `chip/data/GET_DATA.md` for the optional MNIST set.
   raw. Most of that gap is preprocessing: cropping, scaling and centring first lifts it to 67.8 %.
 - 1,797 held out digits is a better test than 297, but it is still one dataset. Digits 4, 7 and 9 are
   the weakest classes (91.7 %, 93.9 %, 92.8 %) and 4 read as 9 is the single most common mistake.
-- The Verilog is written and parse checked but has not been through a simulator or synthesis, since
-  the build environment has no iverilog. Cycle counts come from the model, not from a gate level
-  run.
+- The Verilog has now been simulated and synthesised, but only a tile at a time. Twelve tile
+  configurations are bit exact in Icarus Verilog and the wavefront latency is confirmed to the
+  cycle. The whole network, conv 1 then conv 2 then the classifier, has still never run on
+  `npu_top` in sequence, and there are no gate level cycle counts.
+- There is no static timing tool on the machine this was built on, so no frequency, no slack and
+  no critical path is reported anywhere. Area is a sum of standard cell areas with no placement
+  or routing, which makes it a lower bound.
+- The weight buffer holds one layer of at most 1024 bytes, so on 8 lanes a layer can be at most
+  128 taps deep. Conv 1, conv 2 and the classifier all fit; ResNet18 and MobileNetV2 do not, and
+  their hardware numbers are model only.
+- Four of the optimiser's levers, sub arrays, packed tile ramps, K splits and non output stationary
+  dataflows, are priced by the model and cannot be built from this RTL.
 
 ## Licence
 
