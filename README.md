@@ -277,3 +277,11 @@ no downloads. See `chip/data/GET_DATA.md` for the optional MNIST set.
 ## Licence
 
 Apache 2.0, see LICENSE.
+
+## Workspace
+
+The project is expected to fit in a 128 MB, 10,000 file workspace. `make space` measures
+it the way the snapshot does and exits non-zero when it is over budget; `WORKSPACE.md`
+records what was removed to get there and why each removal was safe. Current: **9.2 MB,
+208 files**.
+
