@@ -39,7 +39,7 @@ import numpy as np
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 MODEL = os.path.join(ROOT, "chip", "model")
 SX = 1 / 16.0
-SCALE_BITS = 20          # scale_q is signed 20 bit, chosen in section 6 of HARDWARE.md
+SCALE_BITS = 20          # scale_q is signed 20 bit, fixed when the quantisation scale was chosen
 BIAS_BITS = 31           # bias_q is signed 31 bit
 
 

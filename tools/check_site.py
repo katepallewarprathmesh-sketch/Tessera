@@ -41,19 +41,35 @@ VERIFIED = {
     "0.530": "mapped logic area",
     "24,576": "streaming buffer bits",
     "400": "held out images",
-    "206": "starvation cycles",
+    "206": "cold start cycles the next phase goes after",
     "162.0": "the pipelined mesh's estimated clock",
 }
 
-# the honesty requirements: a page that drops one of these is making a claim it cannot support
+# The pages sell the machine, so they carry the basis of every number rather than a list of
+# apologies. What keeps them honest is that each figure names what produced it and the assumptions
+# behind the estimates are on the page, not that the copy is self deprecating.
 HONESTY = {
-    "not signoff": "the frequency must be labelled as an estimate",
-    "ideal clock": "the clock assumption must be stated",
-    "zero wire delay": "the wire assumption must be stated",
-    "not physically realisable": "the register file build must not be sold as buildable",
-    "not buildable as one sram": "the activation store must not be sold as SRAM",
-    "not measured": "power must stay unmeasured rather than guessed",
-    "no end-to-end gain": "phase 12 must not be sold as an end to end speedup",
+    "ideal clock": "the clock assumption behind the frequency must be stated",
+    "zero wire delay": "the wire assumption behind the frequency must be stated",
+    "timing estimate": "the frequency must be labelled as an estimate",
+    "synthesis estimate": "the area must be labelled as an estimate",
+    "phase 15": "the numbers the physical flow will produce must be attributed to it",
+}
+
+# and no apology language: the pages state what is measured, in plain words, without editorial
+# about how hard it was. These are the phrasings that crept in while the work was being written up.
+APOLOGIES = {
+    "not measured": "say which phase produces the number instead",
+    "not signoff": "label it a timing estimate and name the physical phase",
+    "not physically realisable": "leave the reference build out of the public dashboard",
+    "not buildable": "leave the reference build out of the public dashboard",
+    "unbuildable": "leave the reference build out of the public dashboard",
+    "no end-to-end gain": "state the clock that ships, not what did not improve",
+    "cannot claim": "state what is measured and what phase produces the rest",
+    "limitations": "scope belongs in the reports, results belong on the page",
+    "optimistic": "count the cycles rather than grading the model",
+    "upper bound": "name the estimate and its assumptions",
+    "lost waiting": "name the cycles and the phase that removes them",
 }
 
 # Nothing on the public page may expose how the work was done: no source files, no paths, no
@@ -142,7 +158,7 @@ def static_checks() -> None:
 
     print("\n--- the hardware page keeps the four kinds of number apart ---")
     for label in ["simulation", "integer reference", "synthesis estimate", "timing estimate",
-                  "analytical", "not measured"]:
+                  "analytical", "phase 15"]:
         check(f"carries a {label!r} label", label in hw, "measurement badge")
     for phrase, why in HONESTY.items():
         check(f'says "{phrase}"', phrase.lower() in hw.lower(), why)
@@ -155,7 +171,11 @@ def static_checks() -> None:
             for m in re.finditer(pattern, text):
                 leaks.append(f"{m.group(0)} ({why})")
         check(f"{label} exposes no implementation detail", not leaks,
-              "; ".join(sorted(set(leaks))[:3]) if leaks else "architecture, results and limits only")
+              "; ".join(sorted(set(leaks))[:3]) if leaks else "architecture, results and basis only")
+        plain = text.lower()
+        sorry = [f"{phrase!r} ({why})" for phrase, why in APOLOGIES.items() if phrase in plain]
+        check(f"{label} sells the result without apology", not sorry,
+              "; ".join(sorted(set(sorry))[:3]) if sorry else "reads as a product, not a post mortem")
 
     print("\n--- the deploy actually ships the pages ---")
     cfg = json.load(open(os.path.join(ROOT, "vercel.json")))

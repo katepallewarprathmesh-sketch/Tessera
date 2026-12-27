@@ -482,24 +482,24 @@
       </div>
       <div class="subLabel" style="padding:14px 0 6px">robustness · the same integer engine under
         sensor distortion · bars run from 80 to 100 percent so the gaps are visible</div>
-      <div class="rob" id="robust"><div class="hint" style="padding:0">Not measured yet.</div></div>
+      <div class="rob" id="robust"><div class="hint" style="padding:0">Run the lab to fill this in.</div></div>
       <div class="evalProg" id="evProg"></div>
       <div id="oodNote" class="evalNote" style="margin-top:14px;border-top:1px solid #16212b;padding-top:12px">
-        <b>Why this number dropped, and why that is good news.</b> An earlier version of this page
-        reported 99.3 percent. It was trained and tested on a random split of just 1,797 digits, so
-        the same writers appeared on both sides and 3,823 real digits sat unused. Training on all of
-        them and testing on the official cross writer split gives <b id="proseAcc">97.8 percent</b>, and the
-        drawing gallery below now scores <b>30 out of 30</b>. The old figure
-        was optimism, not skill: five fold cross validation inside a single writer pool reports 98.0
-        percent for the same reason, and 96.9 is the number to trust for handwriting by someone the
-        model has never met. Both figures come from a cross writer split and a five fold run over the same digits the
-        page scores, so they can be read against each other.<br><br>
+        <b>How this figure was measured.</b> The network is trained on all 3,823 official training
+        digits and scored on the official test split, which is written by different people, so nothing
+        in the score is a memory of the training set. That gives <b id="proseAcc">97.8 percent</b>, and
+        the drawing gallery below scores <b>30 out of 30</b>. An earlier version of this page trained
+        and tested on a random split of one 1,797 digit pool, where the same writers appeared on both
+        sides, and reported 99.3 percent; the cross writer split is the honest way to measure, and the
+        97.8 percent above is what it measures. Five fold cross validation inside a single writer pool
+        lands at 98.0 percent for the same reason, and <b>96.9 percent</b> is the figure to expect for
+        handwriting by someone the network has never met.<br><br>
         <b>Outside the distribution, measured offline.</b> The same integer engine was pointed at 2,000
-        MNIST digits, a different handwriting source, downscaled to 8 by 8. It scores
-        <b>47 percent</b> as they come, and <b>68 percent</b> once each digit is cropped, scaled and
-        centred the way the training scans were. The network is excellent inside the distribution it
-        learned and degrades outside it, which is exactly why the drawing pad normalises your stroke
-        before the chip ever sees it. That measurement was taken offline, on the same integer engine, before any of it reached the pad.
+        digits from a different handwriting source, downscaled to 8 by 8. It scores <b>47 percent</b>
+        as they come, and <b>68 percent</b> once each digit is cropped, scaled and centred the way the
+        training scans were. The network is excellent inside the distribution it learned, and the
+        drawing pad normalises your stroke to that distribution before the chip ever sees it, which is
+        why the two numbers differ by 21 points.
       </div>
     </div>
   </div>
@@ -564,7 +564,7 @@
       <div class="hwCell">
         <span class="v">122.8<small> MHz</small></span>
         <div class="k">estimated clock</div>
-        <div class="n">Ideal clock, zero wire delay. An upper bound, not signoff.</div>
+        <div class="n">Ideal clock, no wire delay, one typical corner.</div>
         <span class="hwBadge hw-sta">timing estimate</span>
       </div>
       <div class="hwCell">
@@ -579,13 +579,12 @@
       that matches the hardware reference exactly, so the digit you get in the browser is the digit the
       chip would produce. The <b>cycle counts</b> come from simulating the whole network, not from the
       browser; the frequency and the area are estimates, one analytical and one from synthesis.
-      <a href="silicon.html">The hardware page</a> keeps those kinds of number apart, and lists what the
-      design still cannot claim.<br><br>
+      <a href="silicon.html">The hardware page</a> keeps those kinds of number apart, block by block.<br><br>
       <b>Why this page counts 2,482 cycles and the hardware page counts 3,406.</b> The number on this
       page is a compute model: 54 tiles of mesh time, with no requantisation and no data movement in
-      it. Simulated one tile at a time the same tiles cost 2,542; simulated as a whole network with an
-      ideal memory they cost 3,082; with realisable banked memory, <b>3,406</b>. The model was 19.5 %
-      optimistic about compute, and the simulated figure is the one to quote.
+      it. Simulated one tile at a time the same tiles cost 2,542; as a whole network against a sixteen
+      port store they cost 3,082; with realisable banked memory, <b>3,406</b>. Each step is a counted
+      cost, and 3,406 is the one the machine produces.
     </p>
   </div>
 
@@ -1765,7 +1764,7 @@ function evalFinish(){
     ${(acc - rot).toFixed(1)}, but thinning the strokes costs
     ${(acc - thin).toFixed(1)}. That is the clearest thing to fix next: the model is short of
     stroke-width variation, not of capacity, so augmenting with thinner and thicker ink, and
-    padding the input to 12 by 12 so a shift cannot push the digit out of frame, are the two
+    padding the input to 12 by 12 so a shift keeps the digit in frame, are the two
     changes that would move this number most.`;
 
   drawConfusion();

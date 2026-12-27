@@ -31,3 +31,6 @@ stats.txt
 *.blif
 *.scl
 build/
+
+# keep planning and working notes local: the public tree carries the code, the site and docs/
+internal/

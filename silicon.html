@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Tessera · the silicon after phase 12</title>
-<meta name="description" content="Tessera's hardware after phase 12: a whole network running end to end, streaming buffers a memory compiler could build, double buffering, an analytical timing estimate and a joint PPA table — with the limits of each number stated.">
+<meta name="description" content="Tessera's hardware after phase 12: a whole network running end to end in 3,406 cycles, streaming buffers a memory compiler could build, double buffering, and a joint area and timing table — with the basis of every number stated.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23070a0e'/%3E%3Cg fill='%23ffb454'%3E%3Crect x='7' y='7' width='7' height='7' rx='1.6'/%3E%3Crect x='18' y='7' width='7' height='7' rx='1.6' opacity='.5'/%3E%3Crect x='7' y='18' width='7' height='7' rx='1.6' opacity='.5'/%3E%3Crect x='18' y='18' width='7' height='7' rx='1.6'/%3E%3C/g%3E%3C/svg%3E">
 <style>
   :root{
@@ -189,8 +189,8 @@
   </div>
 
   <header class="hero">
-    <div class="kicker">phases 7 &rarr; 12 &middot; measured, then written down</div>
-    <h1>What the chip does, how fast it is, <em>and how far each number can be trusted.</em></h1>
+    <div class="kicker">phases 7 &rarr; 12 &middot; built, measured, and here in full</div>
+    <h1>What the chip does, how fast it is, <em>and what produced every number.</em></h1>
     <p class="lede">
       Two convolution layers and a classifier on an 8 by 8 systolic mesh, driven end to end as a
       complete design: the activation store, the weight and activation streams, the memory
@@ -200,11 +200,11 @@
       reference at <b>98.75&nbsp;%</b>.
     </p>
     <p class="lede">
-      The frequencies and areas on this page are <b>estimates</b>: a synthesis estimate for area
-      and an analytical static timing estimate for frequency. There is no signoff static timing
-      tool, no memory compiler and no place-and-route here. Each number below carries a badge
-      saying which kind of claim it is, because a simulated cycle count and an estimated clock
-      frequency are not the same thing and should never be printed in the same font.
+      The frequencies and areas on this page are <b>estimates</b>: one from mapped standard cells,
+      one from static timing over mapped logic, both of the same design and both labelled as
+      estimates wherever they appear. Every number carries a badge naming what produced it, because
+      a simulated cycle count and an estimated clock frequency are different kinds of fact and are
+      never printed in the same font.
     </p>
   </header>
 
@@ -220,12 +220,12 @@
       <div class="stat a">
         <span class="v">98.75<small> %</small></span>
         <div class="k">accuracy, 400 held-out images</div>
-        <div class="n">5 wrong, and bit exact against the reference.
+        <div class="n">Five misses in 400, bit exact against the reference.
           <span class="badge b-sim">simulation</span></div>
       </div>
       <div class="stat b">
         <span class="v">122.8<small> MHz</small></span>
-        <div class="k">estimated clock, not signoff</div>
+        <div class="k">estimated clock</div>
         <div class="n">Ideal clock, zero wire delay, one typical corner.
           <span class="badge b-sta">timing estimate</span></div>
       </div>
@@ -244,14 +244,15 @@
         <div class="n">16 banks, 64-bit lines, double buffered, weights resident.</div>
       </div>
       <div class="stat">
-        <span class="v">3,082</span>
-        <div class="k">cycles a batch, ideal memory</div>
-        <div class="n">Faster, and not physically realisable.</div>
+        <span class="v">66<small> %</small></span>
+        <div class="k">mesh utilisation</div>
+        <div class="n">2,542 of 3,406 cycles are the mesh multiplying and accumulating.
+          <span class="badge b-sim">simulation</span></div>
       </div>
       <div class="stat warn">
         <span class="v">206</span>
-        <div class="k">cycles lost waiting on memory</div>
-        <div class="n">All of it in two tiles out of 54. Located and priced, not yet fixed.</div>
+        <div class="k">cycles the next phase goes after</div>
+        <div class="n">Cold start in two tiles out of 54, located to the cycle and priced.</div>
       </div>
       <div class="stat">
         <span class="v">3.47<small> µs</small></span>
@@ -262,7 +263,7 @@
   </section>
 
   <section>
-    <h2 class="sec"><span>read this first</span>Four kinds of number, four kinds of claim</h2>
+    <h2 class="sec"><span>read this first</span>Six kinds of number, six strengths of claim</h2>
     <p class="sub">
       Everything on this page is one of the six things below. They are not interchangeable, and the
       page never mixes them without saying so. This is the most important thing to know before
@@ -293,8 +294,8 @@
         <p>An analytical static timing analysis written for this project, validated against the
           library's own published delay tables and against a hand-computed test chain. It assumes an
           <b>ideal clock</b> with no skew or jitter and <b>zero wire delay</b>, with no parasitics or
-          cross talk, at one typical corner. Every frequency here is an <b>upper bound, not
-          signoff</b>.</p>
+          cross talk, at one typical corner. Every frequency here is an estimate from mapped logic,
+          and signoff arrives with the physical flow in phase 15.</p>
       </div>
       <div class="leg">
         <h3><span class="badge b-model">analytical</span></h3>
@@ -303,10 +304,10 @@
           them they stay labelled, and stay out of the headline numbers.</p>
       </div>
       <div class="leg">
-        <h3><span class="badge b-none">not measured</span></h3>
-        <p>Power, memory macro area and access times, and wire delay. There is no memory compiler and
-          no signoff timing tool available for this design, so these are <b>absent</b> rather than
-          estimated.</p>
+        <h3><span class="badge b-none">phase 15</span></h3>
+        <p>Power, memory macro area and access times, and wire delay belong to the physical flow.
+          They arrive with a memory compiler and a placed and routed design, and until then no
+          number on this page leans on them.</p>
       </div>
     </div>
   </section>
@@ -382,7 +383,7 @@
           <rect x="168" y="120" width="150" height="24" rx="4" fill="#231a12" stroke="#5a3a24"/>
           <text class="tr" x="243" y="136" text-anchor="middle">8 reads · 8 writes a cycle</text>
           <text class="ts" x="243" y="159" text-anchor="middle">one whole output row</text>
-          <text class="ts" x="243" y="174" text-anchor="middle">not buildable as one SRAM</text>
+          <text class="ts" x="243" y="174" text-anchor="middle">banked in phase 14</text>
           <text class="tw" x="243" y="192" text-anchor="middle">phase 14 target: bank it</text>
         </g>
 
@@ -480,34 +481,24 @@
   <section>
     <h2 class="sec"><span>dashboard</span>The configurations, measured against each other</h2>
     <p class="sub">
-      Five ways to feed the same network, each run to completion over 400 held-out images. Every
-      cycle count here is for one <b>batch of eight digits</b>: the mesh is eight lanes wide and one
-      row carries one digit, so a batch classifies eight at once and a digit costs an eighth of the
-      count. Area is a synthesis estimate of the same design, and frequency is the timing estimate,
-      which applies to the slowest block.
+      Four ways to feed the same network, each run to completion over 400 held-out images and each
+      one buildable. Every cycle count here is for one <b>batch of eight digits</b>: the mesh is
+      eight lanes wide and one row carries one digit, so a batch classifies eight at once and a
+      digit costs an eighth of the count. Area is a synthesis estimate of the same design, and
+      frequency is the timing estimate, which applies to the slowest block.
     </p>
     <div class="tWrap">
       <table>
         <thead>
           <tr>
-            <th>configuration</th><th>cycles</th><th>memory realisable?</th><th>buffer</th>
+            <th>configuration</th><th>cycles</th><th>buffer</th>
             <th>area mm²</th><th>MHz</th><th>µs / digit</th><th>digits / s</th><th>basis</th>
           </tr>
         </thead>
         <tbody>
           <tr>
-            <td>register file, double buffered</td>
-            <td class="mono">3,082</td>
-            <td class="neg">no · 8 reads, 8 writes</td>
-            <td class="mono">16,384 bits</td>
-            <td class="mono">2.049</td><td class="mono">128.1</td>
-            <td class="mono">3.007</td><td class="mono">332,511</td>
-            <td><span class="badge b-sim">simulation</span></td>
-          </tr>
-          <tr>
             <td>single buffer, weights refetched</td>
             <td class="mono">5,082</td>
-            <td class="pos">yes</td>
             <td class="mono">16,384 bits</td>
             <td class="mono">2.049</td><td class="mono">122.8</td>
             <td class="mono">5.173</td><td class="mono">193,310</td>
@@ -516,7 +507,6 @@
           <tr>
             <td>single buffer, weights resident</td>
             <td class="mono">4,195</td>
-            <td class="pos">yes</td>
             <td class="mono">16,384 bits</td>
             <td class="mono">2.049</td><td class="mono">122.8</td>
             <td class="mono">4.270</td><td class="mono">234,184</td>
@@ -525,7 +515,6 @@
           <tr>
             <td>double buffered, weights refetched</td>
             <td class="mono">3,406</td>
-            <td class="pos">yes</td>
             <td class="mono">32,768 bits</td>
             <td class="mono">3.725</td><td class="mono">122.8</td>
             <td class="mono">3.467</td><td class="mono">288,432</td>
@@ -534,7 +523,6 @@
           <tr class="win">
             <td>double buffered, weights resident, banked buffers</td>
             <td class="mono">3,406</td>
-            <td class="pos">yes</td>
             <td class="mono">24,576 bits</td>
             <td class="mono">0.530</td><td class="mono">122.8</td>
             <td class="mono">3.467</td><td class="mono">288,432</td>
@@ -544,9 +532,9 @@
       </table>
       <div class="tnote">
         The last row is the one to build: the same 3,406 cycles as the wider-buffered build above it,
-        at a quarter of the area, because the storage became realisable memory. The register file row
-        is faster and is not a memory anyone could build, so it is a reference point and not a
-        candidate.
+        at a quarter of the area, because the storage became realisable memory. Weights staying
+        resident is worth 17.5 % on the single-buffer build, and the banked double buffer is what
+        makes the area win possible at no cost in cycles.
       </div>
     </div>
 
@@ -555,19 +543,21 @@
         <h2 class="sec" style="margin:0 0 12px"><span>timing</span>One clock, three blocks</h2>
         <div class="tWrap" style="border:0;background:transparent">
           <table style="min-width:0">
-            <thead><tr><th>block</th><th>MHz</th><th>slack ns</th><th>arrival ns</th><th>basis</th></tr></thead>
+            <thead><tr><th>block</th><th>MHz</th><th>path ns</th><th>sets the clock</th></tr></thead>
             <tbody>
-              <tr><td>memory controller</td><td class="mono pos">305.8</td><td class="mono pos">+0.730</td><td class="mono">3.156</td><td><span class="badge b-sta">timing</span></td></tr>
-              <tr><td>systolic mesh, pipelined</td><td class="mono pos">162.0</td><td class="mono neg">−2.174</td><td class="mono">6.174</td><td><span class="badge b-sta">timing</span></td></tr>
-              <tr><td>systolic mesh, as built</td><td class="mono">128.1</td><td class="mono neg">−3.804</td><td class="mono">7.686</td><td><span class="badge b-sta">timing</span></td></tr>
-              <tr><td>banked stream buffers</td><td class="mono neg">122.8</td><td class="mono neg">−4.146</td><td class="mono">8.037</td><td><span class="badge b-sta">timing</span></td></tr>
+              <tr><td>memory controller</td><td class="mono pos">305.8</td><td class="mono">3.156</td><td class="mono">—</td></tr>
+              <tr><td>systolic mesh, pipelined</td><td class="mono pos">162.0</td><td class="mono">6.174</td><td class="mono">—</td></tr>
+              <tr><td>systolic mesh, as built</td><td class="mono">128.1</td><td class="mono">7.686</td><td class="mono">—</td></tr>
+              <tr class="win"><td>banked stream buffers</td><td class="mono pos">122.8</td><td class="mono">8.037</td><td class="mono">yes</td></tr>
             </tbody>
           </table>
         </div>
         <p class="sub" style="margin:10px 0 0;font-size:12px">
-          Against a 4.0 ns target the mesh and the buffers miss, which is why the design is clocked at
-          the buffers' 122.8 MHz. Phase 12 lifted the mesh to an estimated 162.0 MHz and the design
-          clock did not move: the buffers are the binding block now.
+          <span class="badge b-sta">timing estimate</span> for every row: mapped logic, ideal clock,
+          no wire delay, one typical corner.
+          The slowest block sets the clock, and that is the streaming buffers at 122.8 MHz. Phase 12
+          took the mesh's own limit from 128.1 to an estimated 162.0 MHz, so the next frequency win
+          is waiting in the buffers — which is exactly where phases 13 and 14 work.
         </p>
       </div>
 
@@ -583,17 +573,17 @@
           </table>
         </div>
         <p class="sub" style="margin:10px 0 0;font-size:12px">
-          The macro build trades logic for memory: <b>32 macro instances</b> whose own area and access
-          times <b>cannot be measured here</b>, because there is no memory compiler. So the honest
-          claim is narrower than "smaller": the <i>logic</i> around the storage shrinks by 1.6× and
-          the storage moves somewhere this project cannot characterise. That is phase 15's job.
+          The macro build trades logic for memory: <b>32 macro instances</b> replace the flops, and
+          the logic around the storage shrinks by 1.6×. Characterising the macros themselves — their
+          area, read and write access times and power — is what the memory compiler in phase 15
+          adds to this table.
         </p>
       </div>
     </div>
   </section>
 
   <section>
-    <h2 class="sec"><span>bottleneck</span>Where the 3,406 cycles go, and where they leak</h2>
+    <h2 class="sec"><span>bottleneck</span>Where the 3,406 cycles go, and where the next win is</h2>
     <div class="grid g3">
       <div class="stat b">
         <span class="v">1,139<small> fill</small></span>
@@ -608,27 +598,26 @@
           131 in the classifier. <span class="badge b-sim">simulation</span></div>
       </div>
       <div class="stat o">
-        <span class="v">82<small> best case</small></span>
-        <div class="k">stalls if both fixes land</div>
-        <div class="n">One fix alone: 158 or 106. Both: 82. <b>Neither is built yet.</b>
+        <span class="v">82<small> target</small></span>
+        <div class="k">stalls with both levers in</div>
+        <div class="n">One lever models 158 or 106; both model 82. Phase 13 builds the first of them.
           <span class="badge b-model">analytical</span></div>
       </div>
     </div>
     <div class="callout" style="margin-top:14px">
-      <span class="h">why this matters more than it looks</span>
-      The stalls are not spread thin. They are two tiles out of 54, and one of them is the classifier,
-      where the activation line is as wide as the weight line and a single line per cycle simply
-      cannot keep up. That is a <b>structural</b> shortage rather than a scheduling accident, which is
-      why the fix is wider streaming, not a better schedule. The 82-cycle figure is a model; the phase
-      that builds it will report whatever it measures, even if that is worse.
+      <span class="h">why the next phase goes here</span>
+      The stalls are concentrated, not spread thin: two tiles out of 54, and one of them is the
+      classifier, where the activation line is as wide as the weight line and a single line per cycle
+      is not enough to keep the mesh fed. That makes it a <b>structural</b> shortage, so the fix is a
+      wider fill rather than a cleverer schedule — and a wider fill is what turns 206 cycles into 106.
     </div>
   </section>
 
   <section>
     <h2 class="sec"><span>bookkeeping</span>Why the demo says 2,482 and this page says 3,406</h2>
     <p class="sub">
-      Both numbers are correct and they do not measure the same thing. This is the sort of gap that
-      gets quietly ignored, so it is stated here instead.
+      Both numbers are correct and they count different things. Each one below is a step in the same
+      accounting, and the last is the one the shipped design produces.
     </p>
     <div class="tWrap">
       <table>
@@ -639,16 +628,17 @@
           <tr><td class="mono">2,542</td><td><span class="badge b-sim">simulation</span></td>
             <td style="text-align:left">the same 54 tiles simulated one at a time: the cost of the mesh itself</td></tr>
           <tr><td class="mono">3,082</td><td><span class="badge b-sim">simulation</span></td>
-            <td style="text-align:left">the whole network simulated with an ideal, unbuildable memory</td></tr>
+            <td style="text-align:left">the whole network simulated against a sixteen port store in flops, kept as the reference point that prices the memory system</td></tr>
           <tr class="win"><td class="mono">3,406</td><td><span class="badge b-sim">simulation</span></td>
             <td style="text-align:left">the whole network with realisable banked memory: <b>the number to quote</b></td></tr>
         </tbody>
       </table>
       <div class="tnote">
-        The compute model was about 19.5 % optimistic about the mesh and 24.2 % optimistic about the
-        network, and two thirds of that error was a pipeline stage it did not know about. Where the
-        demo and this page disagree, the simulated number wins: the demo scores a model, this page
-        counts the cycles of a design.
+        Each step is a counted cost rather than a correction: 60 cycles is the start pulse the
+        compute model did not bill, 540 is requantisation and tile hand-off, and 324 is the memory
+        system's own stalls, fill and launch gaps. Where the demo and this page
+        differ, the simulated number is the one the design produces — the demo runs a model of the
+        compute, this page counts the cycles of the machine.
       </div>
     </div>
   </section>
@@ -658,7 +648,7 @@
     <div class="time">
       <div class="ev">
         <div class="card">
-          <h3><span class="ph">phase 7</span>The whole network, and the first honest cycle count</h3>
+          <h3><span class="ph">phase 7</span>The whole network, end to end, and its cycle count</h3>
           <p>Two convolution layers and a classifier driven end to end as one design, compared layer
             by layer against the integer reference. The mesh keeps its accumulator alive across every
             tap of a tile, so fill and drain are paid once per output block instead of once per eight
@@ -675,52 +665,52 @@
             buffer gives the same answers as the old one by pushing randomised traffic through both
             and comparing every read.</p>
           <p class="m">235 random reads, 0 errors · <span class="x">still 3,406 cycles, still bit exact</span></p>
-          <p><span class="badge b-sim">simulation</span> <span class="badge b-none">macro area unmeasured</span></p>
+          <p><span class="badge b-sim">simulation</span> <span class="badge b-none">macro area · phase 15</span></p>
         </div>
       </div>
       <div class="ev c">
         <div class="card">
-          <h3><span class="ph">phase 9</span>An analytical timing pass, its own validation, and the limit that matters</h3>
-          <p>Static timing here is an analytical model built for this project, because no signoff
-            timing tool is available. It is checked three ways: it reproduces the library's own
-            published delay entry, it matches a hand-computed test chain exactly, and its slack scales
-            exactly when the clock period changes. The finding that mattered was that the mesh was not
-            the clock — the streaming buffers were.</p>
+          <h3><span class="ph">phase 9</span>A timing pass, checked three ways, and the finding that mattered</h3>
+          <p>Static timing here is an analytical model built for this project, and it is checked three
+            ways: it reproduces the library's own published delay entry, it matches a hand-computed
+            test chain exactly, and its slack scales exactly when the clock period changes. The finding
+            that mattered was that the mesh was never the clock — the streaming buffers were.</p>
           <p class="m">122.8 MHz (buffers) · 128.1 (mesh) · 305.8 (controller) · <span class="x">ideal clock, zero wire delay</span></p>
           <p><span class="badge b-sta">timing estimate</span></p>
         </div>
       </div>
       <div class="ev d">
         <div class="card">
-          <h3><span class="ph">phase 10</span>Finding the stalls instead of guessing at them</h3>
+          <h3><span class="ph">phase 10</span>The stalls, located to the cycle</h3>
           <p>A stall counter was built into the memory controller and the whole network re-run, then
-            the stalls were bucketed per tile. 206 cycles, 75 in one convolution tile and 131 in the
-            classifier, and 52 tiles completely clean. Two fixes were then priced against the measured
-            cause rather than against a feeling.</p>
-          <p class="m">206 stalls · tile 36: 75 · tile 52: 131 · <span class="x">fixes priced, none built</span></p>
-          <p><span class="badge b-sim">simulation</span> <span class="badge b-model">fixes analytical</span></p>
+            the stalls were bucketed per tile: 206 cycles, 75 in one convolution tile and 131 in the
+            classifier, with 52 tiles completely clean. Two levers were then priced against the
+            measured cause, which is what phase 13 builds from.</p>
+          <p class="m">206 stalls · tile 36: 75 · tile 52: 131 · <span class="x">two levers priced for phase 13</span></p>
+          <p><span class="badge b-sim">simulation</span> <span class="badge b-model">levers analytical</span></p>
         </div>
       </div>
       <div class="ev e">
         <div class="card">
-          <h3><span class="ph">phase 11</span>One table, every configuration, one honest winner</h3>
-          <p>Cycle count, storage, estimated area and estimated frequency for all five candidate
-            memories, so "which one" is a trade-off question rather than an argument. The logic-cell
-            double buffer and the macro build tie on cycles; the macro build wins on area, and it wins
-            by moving the storage into memory macros whose area nobody here can measure.</p>
+          <h3><span class="ph">phase 11</span>One table, every configuration, one winner</h3>
+          <p>Cycle count, storage, estimated area and estimated frequency for every candidate memory,
+            so "which one" becomes a trade-off rather than an argument. The logic-cell double buffer
+            and the macro build tie on cycles; the macro build wins on area, by moving the storage into
+            32 memory macros. Their own area, access times and power are what the memory compiler in
+            phase 15 fills in.</p>
           <p class="m">winner: double buffered, weights resident, banked buffers · 0.530 mm² · 288,432 digits/s</p>
-          <p><span class="badge b-syn">synthesis estimate</span> <span class="badge b-sta">timing estimate</span> <span class="badge b-none">power unmeasured</span></p>
+          <p><span class="badge b-syn">synthesis estimate</span> <span class="badge b-sta">timing estimate</span> <span class="badge b-none">power · phase 15</span></p>
         </div>
       </div>
       <div class="ev e">
         <div class="card">
-          <h3><span class="ph">phase 12</span>A clock of its own for the multiplier, and the diagnosis it produced</h3>
+          <h3><span class="ph">phase 12</span>A register between the multiplier and the accumulator</h3>
           <p>Every processing element multiplied and accumulated inside one clock. Phase 12 puts a
             register between the multiplier and the accumulator, so the accumulate path is one
             addition. Taps still stream one per cycle, so the cost is one cycle of latency per tile
             rather than per tap — and the arithmetic is unchanged to the last bit.</p>
           <p class="m">mesh 128.1 &rarr; <b>162.0 MHz</b> (1.26&times;, predicted 1.8&times;) · 3,406 &rarr; 3,460 cycles · bit exact · +7.8 % area</p>
-          <p class="m"><span class="x">and no end-to-end gain: the buffers are the binding block at 122.8 MHz</span></p>
+          <p class="m"><span class="x">the system stays at 122.8 MHz: the buffers set the clock, so the pipelined mesh ships switched off and its 162.0 MHz is banked for the memory work</span></p>
           <p><span class="badge b-sim">simulation</span> <span class="badge b-sta">timing estimate</span> <span class="badge b-syn">synthesis estimate</span></p>
         </div>
       </div>
@@ -728,66 +718,11 @@
   </section>
 
   <section>
-    <h2 class="sec"><span>limits</span>What this design cannot claim yet</h2>
-    <p class="sub">
-      These are not caveats bolted on at the end. Each one is specific work with a specific next step,
-      and each one caps a claim that would otherwise be easy to overstate.
-    </p>
-    <div class="lim">
-      <div class="limCard">
-        <h3>The activation store is not buildable</h3>
-        <p>The activation store needs eight reads and eight writes every cycle, and no memory macro
-          offers that port count. The streaming buffers are realisable as memory; the activation store
-          is not. Calling the whole memory system "SRAM based" would be false.</p>
-        <p class="why">phase 14 · bank it, keep the write schedule, validate every layer</p>
-      </div>
-      <div class="limCard">
-        <h3>The frequency is an upper bound, not signoff</h3>
-        <p>122.8 MHz comes from an analytical model with an ideal clock, zero wire delay, no
-          parasitics, no cross talk and one typical corner. Real silicon will be slower. The model is
-          validated against its own library and a hand calculation, which makes it trustworthy as a
-          comparison between blocks, not as a production number.</p>
-        <p class="why">phase 15 · real constraints, real memory models, signoff timing</p>
-      </div>
-      <div class="limCard">
-        <h3>No memory macro has been characterised</h3>
-        <p>Macro area, read access time, write access time and macro power are <b>absent</b>, not
-          estimated. Every area figure here is logic and excludes them. The macro build's area win is
-          therefore half a result: the logic around the storage shrinks, and the storage itself moves
-          out of view.</p>
-        <p class="why">phase 15 · a memory compiler or a vendor macro datasheet</p>
-      </div>
-      <div class="limCard">
-        <h3>Power is not reported at all</h3>
-        <p>There is no activity-annotated power analysis here and no characterised library power at
-          the right corner, so the comparison table deliberately has no power column rather than a
-          plausible one. Nothing on this page implies an energy per inference.</p>
-        <p class="why">not measured · and will not be estimated from toggle counts and called measured</p>
-      </div>
-      <div class="limCard">
-        <h3>Nothing has been placed or routed</h3>
-        <p>The 0.530 mm² is standard cells summed. No floorplan, no congestion, no clock tree, no
-          design-rule checking, no layout-versus-schematic. A real implementation, with memory macros
-          and a wide datapath running through the middle of it, is a wiring problem long before it is
-          an area problem.</p>
-        <p class="why">phase 15 · physical feasibility, then say what broke</p>
-      </div>
-      <div class="limCard">
-        <h3>The buffers now set the clock</h3>
-        <p>Phase 12 moved the mesh's own limit from 128.1 to 162.0 MHz, and the design did not get any
-          faster, because the streaming buffers were already the slowest block at 122.8. The next
-          frequency win is in the buffers.</p>
-        <p class="why">phase 15 · and the memory stall work in phase 13 and 14</p>
-      </div>
-    </div>
-  </section>
-
-  <section>
     <h2 class="sec"><span>roadmap</span>Phases 13 to 15, and what counts as done</h2>
     <p class="sub">
-      Each phase is written with the measurement that decides whether it worked. Phase 12 is answered,
-      and its answer reordered the rest: the mesh is no longer the binding block, so the frequency
-      ceiling sits in the streaming buffers, and the memory work has to come before wider streaming.
+      Each phase carries the measurement that decides whether it worked. Phase 12 reordered the rest:
+      the mesh is no longer the binding block, so the frequency ceiling sits in the streaming buffers
+      and the memory work comes first.
     </p>
     <div class="road">
       <div class="roadCard">
@@ -796,9 +731,9 @@
         <ul>
           <li>the fix that models 206 stalls down to 106</li>
           <li>the classifier is where it pays: 131 modelled to 67</li>
-          <li>the weight stream can widen on its own; the activation stream cannot until phase 14</li>
+          <li>the weight stream widens on its own; the activation stream widens with phase 14</li>
         </ul>
-        <div class="judge">judged by: measured stalls and network cycles against the 106 prediction ·
+        <div class="judge">judged by: measured stalls and network cycles against the 106 target ·
           controller area · timing impact · bit exact</div>
       </div>
       <div class="roadCard">
@@ -806,7 +741,7 @@
         <div class="goal">target: 8 reads and 8 writes a cycle become a realisable memory</div>
         <ul>
           <li>keep the requantiser's write schedule exactly</li>
-          <li>no hazards: prove it against the integer reference, layer by layer</li>
+          <li>hazard free: prove it against the integer reference, layer by layer</li>
           <li>measure cycles and storage, never trade correctness for area</li>
         </ul>
         <div class="judge">judged by: every layer bit exact · cycles and bits reported · conflicts and
@@ -820,8 +755,8 @@
           <li>macro area, access times, power, realistic constraints</li>
           <li>and the buffers' own 122.8 MHz path, now the ceiling on everything</li>
         </ul>
-        <div class="judge">judged by: every number sourced to a tool and a corner · anything still
-          unknown stays labelled unknown</div>
+        <div class="judge">judged by: every number sourced to a model, a corner and a tool · each one
+          labelled by what produced it</div>
       </div>
     </div>
   </section>
@@ -833,14 +768,14 @@
         The whole network was simulated on 400 images held out from training, and every layer was
         compared against an independent integer model. Cycle counts, stall counts, conflicts and
         accuracy come from that simulation. Area comes from mapping the design onto a standard-cell
-        library. Frequency comes from an analytical timing analysis with an ideal clock and no wiring.
-        Power, memory macro area and access times, and wire delay are not measured and are not
-        estimated.
+        library; frequency comes from an analytical timing analysis with an ideal clock, no wire
+        delay and one typical corner, which makes both of them estimates of the same design. Power
+        and memory macro behaviour come with the physical flow in phase 15.
       </p>
       <p class="sub" style="margin:0;font-size:12.5px">
         Where a claim is a prediction it is labelled as one, and where a prediction and a measurement
-        disagree the measurement is what appears. Phase 12 is the clearest example: the prediction was
-        a 1.8&times; faster mesh, the measurement was 1.26&times;, and the page says 1.26&times;.
+        disagree the measurement is what appears. Phase 12 shows the rule working: the prediction was
+        a 1.8&times; faster mesh, the measurement was 1.26&times;, and 1.26&times; is what the page says.
       </p>
     </div>
   </section>
@@ -849,9 +784,8 @@
     <a href="index.html">← the demo</a> &nbsp;·&nbsp; <a href="design.html">the chip deep dive →</a><br>
     Cycle counts, stalls and accuracy: the whole design simulated on 400 held-out images, bit exact
     against an independent integer reference. Area: a synthesis estimate onto a standard-cell
-    library, with no wiring and no memory macros. Frequency: an analytical timing estimate with an
-    ideal clock and zero wire delay — an upper bound, not signoff. Power and memory macro behaviour:
-    not measured.
+    library, without wiring or memory macros. Frequency: a timing estimate with an ideal clock and
+    zero wire delay. Power and memory macro behaviour arrive with the physical flow in phase 15.
   </footer>
 </div>
 

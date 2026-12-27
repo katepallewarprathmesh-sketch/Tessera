@@ -16,7 +16,7 @@ What was removed, and why it was safe:
   /home/user/chip              3.2 MB, 76 files: an older copy of chip/ from before the
                                repository was the single source of truth. Diffed first;
                                everything unique to it was either superseded
-                               (HARDWARE.md) or gitignored data fetched on demand
+                               (internal/HARDWARE.md) or gitignored data fetched on demand
                                (chip/data/linaige)
   /home/user/scratch           1.4 MB: compiled simulation binaries plus the one script
                                worth keeping, now tools/run_cfg.py

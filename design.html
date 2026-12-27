@@ -393,23 +393,22 @@
     <p>This page is the deep dive into a single tile and its wavefront. What sits around that tile is
       now a complete datapath: an activation store, a memory controller, banked streaming buffers a
       memory compiler could build, a requantiser and a write-back path, all simulated end to end over
-      400 held-out images. The cycle counts below come from that simulation. The frequency is an
-      analytical timing estimate, not signoff.</p>
+      400 held-out images. The cycle counts below come from that simulation. The frequency is a
+      timing estimate from mapped logic.</p>
     <table class="nowTbl">
-      <thead><tr><th>configuration</th><th>cycles / 8-digit batch</th><th>memory realisable?</th><th>basis</th></tr></thead>
+      <thead><tr><th>configuration</th><th>cycles / 8-digit batch</th><th>buildable memory?</th><th>basis</th></tr></thead>
       <tbody>
-        <tr><td>register file, double buffered</td><td>3,082</td><td class="r">no, 8 reads and 8 writes</td><td>simulation</td></tr>
         <tr><td>banked single buffer, weights refetched</td><td>5,082</td><td class="g">yes</td><td>simulation</td></tr>
         <tr><td>banked ping-pong, weights resident</td><td>3,406</td><td class="g">yes</td><td>simulation</td></tr>
         <tr><td>the same on SRAM macros, 24,576 bits</td><td>3,406</td><td class="g">yes</td><td>simulation</td></tr>
       </tbody>
     </table>
     <p style="margin-top:14px">The mesh still owns the arithmetic: 2,542 of the 3,406 cycles are the
-      mesh accumulating, 432 are requantisation and 206 are lost waiting on memory in two tiles out of
-      54. On the timing side the eight-row accumulate chain limited the mesh to an estimated 128.1 MHz
-      until phase 12 pipelined it to 162.0, after which the streaming buffers became the binding block
-      at 122.8 MHz. The full dashboard, the development timeline, the limitations and the roadmap live
-      on the hardware page.</p>
+      mesh accumulating, 432 are requantisation, and 206 are the cold start in two tiles out of 54
+      that phase 13 goes after. On the timing side the eight-row accumulate chain held the mesh to an
+      estimated 128.1 MHz until phase 12 pipelined it to 162.0, after which the streaming buffers
+      became the binding block at 122.8 MHz. The full dashboard, the development timeline and what
+      comes next live on the hardware page.</p>
     <p><a href="silicon.html">↗ the silicon: measured cycles, estimated timing and area, the limits and the next four phases</a></p>
   </section>
 

@@ -1,0 +1,179 @@
+# Tessera: the measured numbers
+
+Every figure below names its own basis. Nothing here is copied forward from a presentation: each
+row is produced by running the machine and can be regenerated with the commands in
+[VERIFY.md](VERIFY.md).
+
+**Bases.** `simulation` — cycle-accurate simulation of the shipped design. `integer reference` —
+an independent pure integer model written separately from the hardware, used to prove the
+hardware right. `synthesis estimate` — mapped standard cells, no placement, no routing.
+`timing estimate` — a static timing pass over mapped logic, one typical corner. `analytical` — a
+cost model, valid for ranking, not for quoting as measurement.
+
+---
+
+## The dashboard
+
+| metric | value | basis |
+| --- | --- | --- |
+| cycles per batch of 8 digits | **3,406** | simulation |
+| cycles per digit | **426** | simulation |
+| clock | **122.8 MHz** | timing estimate |
+| time per digit | **3.47 µs** | timing estimate |
+| digits per second | **288,432** | timing estimate |
+| area | **0.530 mm²** | synthesis estimate |
+| streaming buffer storage | 24,576 bits | synthesis estimate |
+| accuracy, 400 held out digits | **98.75 %** | simulation, bit exact against the integer reference |
+| accuracy, full 1,797 digit split | **97.33 %** | integer reference |
+| mesh utilisation | **66 %** | simulation |
+| multiplies per batch | 104,704 | analytical, confirmed by simulation |
+
+---
+
+## The cycle budget
+
+A batch of eight digits is 54 tiles: conv1 1,306 cycles, conv2 1,659, dense 441, plus
+requantisation and boundary overheads.
+
+| component | cycles | share |
+| --- | --- | --- |
+| mesh accumulating | 2,542 | 74.6 % |
+| requantisation | 432 | 12.7 % |
+| hand-off and launch gaps | 108 | 3.2 % |
+| cold start stalls | 206 | 6.0 % |
+| priming and fill | 118 | 3.5 % |
+| **total** | **3,406** | |
+
+The four numbers that describe the same workload:
+
+| model | cycles | what it assumes |
+| --- | --- | --- |
+| analytical tiling | 2,482 | no requantisation, ideal memory |
+| per tile simulation | 2,542 | requantisation added |
+| whole network, ideal memory | 3,082 | 8 read and 8 write ports, not physically realisable |
+| **whole network, buildable memory** | **3,406** | SRAM compatible banking — **this is the number to quote** |
+
+The 324 cycle gap between 3,082 and 3,406 is not overhead to be squeezed away by better
+scheduling: every one of those cycles is a counted stall caused by giving up sixteen ports for
+banked single port memory.
+
+---
+
+## Memory configurations, all measured over 400 held out digits
+
+| configuration | cycles | area (mm²) | bit exact | accuracy |
+| --- | --- | --- | --- | --- |
+| register file, 8 read + 8 write ports — reference only, not physically realisable | 3,082 | 2.049 | yes | 98.75 % |
+| banked, one buffer per stream | 5,082 | — | yes | 98.75 % |
+| banked, one buffer, weights resident | 4,195 | — | yes | 98.75 % |
+| banked, ping pong | 3,406 | — | yes | 98.75 % |
+| **banked, ping pong, weights resident — shipped** | **3,406** | **0.530** | yes | 98.75 % |
+| banked, ping pong, 8 banks | 3,406 | — | no | 53.25 % |
+
+The last row is the most useful experiment in the repository. Eight banks is not slower than
+sixteen, it is **wrong**: conv2's eight lanes land on lines 0,1,2,3,6,7,8,9, which modulo eight
+banks is two collisions per fetch, and a collision returns stale data rather than stalling. Same
+cycle count, same counters, 45 percentage points of accuracy gone. The memory search now
+rejects that configuration before it is built rather than after.
+
+---
+
+## Timing
+
+| block | estimated clock | note |
+| --- | --- | --- |
+| memory controller | 305.8 MHz | not binding |
+| mesh, eight row accumulate chain | 128.1 MHz | the chain was the limit |
+| streaming buffers | **122.8 MHz** | binding at the system level |
+| mesh, pipelined accumulate | **162.0 MHz** | +7.79 % area |
+
+Pipelining the accumulate chain raises the mesh by 1.26× on the same source (1.37× measured on a
+separate mapping run — the mapper is heuristic, so both are published). The system clock stays at
+122.8 MHz because the streaming buffers remain the binding path, so the pipelined mesh is built,
+verified and left switched off: it costs 54 cycles per batch and buys no end to end time today.
+It becomes free the moment the buffers are the thing being widened.
+
+**What these numbers include.** Ideal clock, zero wire delay, no parasitics, no crosstalk, one
+typical corner, a dedicated static timing pass driven by a standard cell library. There is no
+place and route behind them and no signoff, so they are estimates: expect the real silicon to be
+slower. Every frequency in this repository carries that sentence.
+
+---
+
+## Accuracy
+
+The network has two conv layers of eight 3 by 3 kernels and a 128 to 10 classifier, trained on
+the official 3,823 digit training split and tested on the official 1,797 digit test split,
+written by people it never saw.
+
+| metric | value |
+| --- | --- |
+| float32 accuracy | 96.72 % |
+| INT8 accuracy, full split | **97.33 %** |
+| hardware simulation vs integer reference | identical on all 1,797 digits |
+| accuracy on the 400 digit simulation sample | 98.75 % |
+| drawn digits, 18 variants | a 1 reads as 1 in 18 of 18 |
+| shift +1 px | 95.16 % |
+| rotate +8 deg | 95.44 % |
+| rotate +16 deg | 87.76 % |
+| thinner strokes | 96.44 % |
+| sensor noise | 92.38 % |
+| different handwriting source, raw | 47.5 % |
+| different handwriting source, normalised | **67.8 %** |
+
+An earlier version of this project reported 99.3 % on a random split of a single 1,797 digit
+pool, where the same writers appeared on both sides of the split. The official cross writer
+split gives 97.33 %, and five fold cross validation inside one writer pool reports 98.0 % for
+the same reason. 97.33 % is the figure for handwriting by someone the network has never met.
+
+---
+
+## The mapping engine, measured on the same array
+
+The mesh is 8 by 8, so every mapping below is one the hardware can actually run.
+
+| workload | default mapping | learned policy | gain | joint search |
+| --- | --- | --- | --- | --- |
+| digits | 3.500 | 2.352 | +32.8 % | 1.962 |
+| ResNet18 | 2.732 | 1.931 | +29.3 % | 1.913 |
+| MobileNetV2 (held out) | 3.500 | 1.748 | +50.1 % | 1.508 |
+| transformer block (held out) | 2.705 | 1.860 | +31.2 % | 1.839 |
+| attention only (held out) | 3.500 | 1.773 | +49.3 % | 1.701 |
+
+Mean gain on architectures the policy never trained on: **43.5 %**. The policy lands within
+7.8 % of full joint search while taking about 1.3 ms instead of 12.5 s.
+
+Two other experiments, reported because the result is the point:
+
+- **Structured 2:4 pruning** takes the shipped network from 98.75 % to 94.50 % while removing
+  49.8 % of the multiplies, and saves **zero cycles** — the mesh has no zero skip and no 2 of 4
+  weight muxing. Sparsity is a power mechanism in the model, not a cycle mechanism.
+- **Five seed reproducibility** gives a mean gain of 15.95 % against the strongest baseline and
+  21.27 % on held out workloads, and shows the unguarded policy emitting an infeasible mapping
+  on a held out transformer in 4 of 5 seeds. The validator is what makes the deployed policy
+  safe, not the policy alone.
+
+---
+
+## Scope: what each figure does and does not cover
+
+Kept in one place, deliberately, so a reader can check any number against its basis.
+
+- **Frequency, slack and critical path** come from a static timing pass over mapped logic with
+  ideal clock, zero wire delay, no parasitics, no crosstalk and one typical corner. They are not
+  signoff, and no number in this repository has ever been extracted from silicon.
+- **Area** is the sum of mapped standard cell areas with no placement, no routing and no IO. It
+  is a lower bound on the real thing.
+- **SRAM macro area, access time and power** are not measured: there is no memory compiler on
+  the machine this was built on. Buffer storage is counted in bits; what a foundry macro would
+  cost in area and access time is a physical design question.
+- **Power** is not measured anywhere. The energy numbers in the mapping engine are modelled
+  from published 45 nm switching figures, and they are labelled analytical for that reason.
+- **Gate level** cycle counts do not exist; every cycle count here is register-transfer level.
+- **Starvation levers.** Two ways to remove the 206 cold start cycles are priced (158 and 106
+  cycles respectively) and neither is built. The 3,406 figure is with both unbuilt.
+- **Bigger arrays.** The RTL weight buffer holds one layer of at most 1024 bytes, so a layer can
+  be at most 128 taps deep on 8 lanes. The shipped network fits; ResNet18 and MobileNetV2 do
+  not, and their numbers are model only. A 16 by 16 array is 1.5× faster on the digit network
+  and 57.5 % of those cycles belong to layers whose weights cannot be streamed by that buffer —
+  bigger arrays do not help a network that cannot be fed.
