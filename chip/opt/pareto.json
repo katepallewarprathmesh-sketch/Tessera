@@ -1,0 +1,206 @@
+{
+ "baseline": {
+  "layers": [
+   {
+    "layer": "conv1",
+    "rows": 8,
+    "cols": 8,
+    "subs": 1,
+    "pack": false,
+    "resident": false,
+    "cycles": 828,
+    "macs": 20736,
+    "slots": 52992,
+    "util": 0.391304347826087,
+    "w_bytes": 2592,
+    "a_bytes": 2592
+   },
+   {
+    "layer": "conv2",
+    "rows": 8,
+    "cols": 8,
+    "subs": 1,
+    "pack": false,
+    "resident": false,
+    "cycles": 1376,
+    "macs": 73728,
+    "slots": 88064,
+    "util": 0.8372093023255814,
+    "w_bytes": 9216,
+    "a_bytes": 9216
+   },
+   {
+    "layer": "dense",
+    "rows": 8,
+    "cols": 8,
+    "subs": 1,
+    "pack": false,
+    "resident": false,
+    "cycles": 278,
+    "macs": 10240,
+    "slots": 17792,
+    "util": 0.5755395683453237,
+    "w_bytes": 2048,
+    "a_bytes": 2048
+   }
+  ],
+  "cycles": 2482,
+  "macs": 104704,
+  "slots": 158848,
+  "w_bytes": 13856,
+  "a_bytes": 13856
+ },
+ "fastest": {
+  "layers": [
+   {
+    "layer": "conv1",
+    "rows": 1,
+    "cols": 1,
+    "subs": 64,
+    "pack": false,
+    "resident": false,
+    "cycles": 324,
+    "macs": 20736,
+    "slots": 20736,
+    "util": 1.0,
+    "w_bytes": 20736,
+    "a_bytes": 20736
+   },
+   {
+    "layer": "conv2",
+    "rows": 1,
+    "cols": 1,
+    "subs": 64,
+    "pack": false,
+    "resident": false,
+    "cycles": 1152,
+    "macs": 73728,
+    "slots": 73728,
+    "util": 1.0,
+    "w_bytes": 73728,
+    "a_bytes": 73728
+   },
+   {
+    "layer": "dense",
+    "rows": 1,
+    "cols": 1,
+    "subs": 64,
+    "pack": false,
+    "resident": false,
+    "cycles": 256,
+    "macs": 10240,
+    "slots": 16384,
+    "util": 0.625,
+    "w_bytes": 10240,
+    "a_bytes": 10240
+   }
+  ],
+  "cycles": 1732,
+  "macs": 104704,
+  "slots": 110848,
+  "w_bytes": 104704,
+  "a_bytes": 104704
+ },
+ "leanest": {
+  "layers": [
+   {
+    "layer": "conv1",
+    "rows": 1,
+    "cols": 8,
+    "subs": 8,
+    "pack": false,
+    "resident": true,
+    "cycles": 576,
+    "macs": 20736,
+    "slots": 36864,
+    "util": 0.5625,
+    "w_bytes": 72,
+    "a_bytes": 2592
+   },
+   {
+    "layer": "conv2",
+    "rows": 1,
+    "cols": 8,
+    "subs": 8,
+    "pack": false,
+    "resident": true,
+    "cycles": 1264,
+    "macs": 73728,
+    "slots": 80896,
+    "util": 0.9113924050632911,
+    "w_bytes": 576,
+    "a_bytes": 9216
+   },
+   {
+    "layer": "dense",
+    "rows": 1,
+    "cols": 8,
+    "subs": 8,
+    "pack": false,
+    "resident": true,
+    "cycles": 264,
+    "macs": 10240,
+    "slots": 16896,
+    "util": 0.6060606060606061,
+    "w_bytes": 1280,
+    "a_bytes": 2048
+   }
+  ],
+  "cycles": 2104,
+  "macs": 104704,
+  "slots": 134656,
+  "w_bytes": 1928,
+  "a_bytes": 13856
+ },
+ "balanced": {
+  "layers": [
+   {
+    "layer": "conv1",
+    "rows": 1,
+    "cols": 8,
+    "subs": 8,
+    "pack": true,
+    "resident": true,
+    "cycles": 331,
+    "macs": 20736,
+    "slots": 21184,
+    "util": 0.9788519637462235,
+    "w_bytes": 72,
+    "a_bytes": 2592
+   },
+   {
+    "layer": "conv2",
+    "rows": 1,
+    "cols": 8,
+    "subs": 8,
+    "pack": true,
+    "resident": true,
+    "cycles": 1159,
+    "macs": 73728,
+    "slots": 74176,
+    "util": 0.993960310612597,
+    "w_bytes": 576,
+    "a_bytes": 9216
+   },
+   {
+    "layer": "dense",
+    "rows": 1,
+    "cols": 8,
+    "subs": 8,
+    "pack": true,
+    "resident": true,
+    "cycles": 263,
+    "macs": 10240,
+    "slots": 16832,
+    "util": 0.6083650190114068,
+    "w_bytes": 1280,
+    "a_bytes": 2048
+   }
+  ],
+  "cycles": 1753,
+  "macs": 104704,
+  "slots": 112192,
+  "w_bytes": 1928,
+  "a_bytes": 13856
+ }
+}
