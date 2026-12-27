@@ -18,6 +18,7 @@
   "write_line_bytes": 8
  },
  "config": {
+  "ACTSRAM": 1,
   "BANKED": 1,
   "BANKS": 16,
   "DBUF": 1,
@@ -50,10 +51,13 @@
   "stalled": 0,
   "writes": 928
  },
+ "network": {
+  "report": "phase14_network.json",
+  "what": "the same store inside the datapath, 400 held out images, reports/phase14_network.json"
+ },
  "not_measured": [
   "macro access time in picoseconds: no memory compiler in this environment",
-  "macro area: the 16 bank geometry is synthesizable but not placed",
-  "the +1 cycle read latency is not re-timed into the fill engine yet, so the 3,406 cycle figure is unchanged and is not claimed to be a banked number"
+  "macro area: the 16 bank geometry is synthesizable but not placed"
  ],
  "phase": 14,
  "store": {

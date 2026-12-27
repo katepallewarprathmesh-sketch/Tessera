@@ -37,7 +37,8 @@ from tools.check_toolchain import _which, detect
 
 RTL_DIR = os.path.join(ROOT, "chip", "rtl")
 TB_DIR = os.path.join(ROOT, "chip", "tb")
-RTL_FILES = ["npu_top.v", "layer_seq.v", "act_mem.v", "requant_unit.v", "deep_acc.v",
+RTL_FILES = ["npu_top.v", "layer_seq.v", "act_mem.v", "act_mem_sram.v",
+             "act_store_any.v", "requant_unit.v", "deep_acc.v",
              "systolic_array.v", "mac_pe.v", "skew_fifo.v",
              "bank_buf_any.v", "bank_buf.v", "bank_buf_sram.v", "sram_1r1w.v",
              "dma_ctrl.v"]
@@ -183,14 +184,18 @@ def compare(a_dump: np.ndarray, lo_dump: np.ndarray, ref: Dict[str, np.ndarray],
     )
 
 
-def run_batch(R, c, q, params, X, y, idx) -> Dict[str, object]:
-    """One simulation of eight images through the whole network."""
+def run_batch(R, c, q, params, X, y, idx, arch: Optional[Dict[str, int]] = None) -> Dict[str, object]:
+    """One simulation of eight images through the whole network.
+
+    arch carries the architecture parameters (BANKED/DBUF/BANKS/SRAM/WRES/ACTSRAM);
+    None runs the testbench defaults.
+    """
     x_int = X[idx]
     ref = R.int_forward(x_int, q, c, params)
     workdir = tempfile.mkdtemp(prefix="tessera_net_")
     try:
         build_inputs(R, x_int, q, params, workdir)
-        res = run_rtl(workdir)
+        res = run_rtl(workdir, params=arch)
         if not res["ok"]:
             return dict(ok=False, reason=res["reason"], log=res.get("log", ""),
                         tier_missing=bool(res.get("tier_missing")))

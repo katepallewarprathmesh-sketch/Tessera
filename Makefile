@@ -7,7 +7,8 @@ CHIP ?= chip
 PY   ?= python3
 
 .PHONY: help sim net netbanked netsram membuf memequiv mem synth p7 p7-cal p7-synth \
-        p7-policy p71 p8 p9 p10 p11 p12 p14 actstore actbench repro space site sitebrowser \
+        p7-policy p71 p8 p9 p10 p11 p12 p14 p14net actstore actbench repro space site \
+        sitebrowser \
         tests all clean db dbcheck
 
 help:
@@ -29,6 +30,7 @@ help:
 	@echo "make p10         where the starvation is (phase 10)"
 	@echo "make p11         joint PPA (phase 11)"
 	@echo "make p14         activation store as memory, priced and proven equivalent (phase 14)"
+	@echo "make p14net      400 images with the activation store on macro banks (~4 min)"
 	@echo "make actstore    what a banked activation store costs, from a recorded trace"
 	@echo "make actbench    the banked store against the register file, same trace"
 	@echo "make repro       p71 + p10 + p11, the quick evidence run"
@@ -111,6 +113,9 @@ meshp:
 # the measurement database: rebuild it from the reports, or validate what is committed
 p14:
 	$(PY) experiments/phase14_act_store.py
+
+p14net:
+	$(PY) experiments/phase14_network.py
 
 actstore:
 	$(PY) hardware/act_store.py

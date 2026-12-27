@@ -1,0 +1,36 @@
+{
+ "accuracy": 98.75,
+ "act_conflicts": 0,
+ "act_drops": 0,
+ "baseline": {
+  "accuracy": 98.75,
+  "bit_exact": true,
+  "cycles_per_batch": 3406
+ },
+ "batches": 50,
+ "bit_exact": true,
+ "config": {
+  "ACTSRAM": 1,
+  "BANKED": 1,
+  "BANKS": 16,
+  "DBUF": 1,
+  "SRAM": 1,
+  "WRES": 1
+ },
+ "cycles_mean": 3406.0,
+ "cycles_total": 170300,
+ "delta_cycles": 0.0,
+ "images": 400,
+ "incorrect": 5,
+ "layers_exact": {
+  "conv1": "50/50",
+  "conv2": "50/50",
+  "logits": "50/50"
+ },
+ "not_measured": [
+  "macro area and access time: no memory compiler here",
+  "the register file build's own 3,082 cycles is not buildable and is not the comparison"
+ ],
+ "phase": 14,
+ "what": "the whole network with the activation store on sixteen macro banks"
+}

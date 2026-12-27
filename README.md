@@ -39,8 +39,10 @@ of difference against a reference written separately from the hardware.
 survive past this line, and that is the whole promise: what the browser shows is what the silicon
 computes.
 
-**2. It lands.** The activation store must hand eight values to eight lanes in a single cycle.
-Around it a controller is already a tile ahead, pulling weights and pixels in before anyone asks.
+**2. It lands.** The activation store hands eight values to eight lanes in a single cycle — sixteen
+SRAM banks, one line a cycle in and one line a cycle out, verified bit exact against the register
+file it replaced. Around it a controller is already a tile ahead, pulling weights and pixels in
+before anyone asks.
 
 **3. It flows.** The frame is poured in diagonally. By the time row three meets column three the
 grid is full and sixty-four multiplies happen at once. A 3 by 3 convolution costs 22 cycles
@@ -194,12 +196,10 @@ Tessera/
 ## 🚧 What comes next
 
 - **Phase 13:** two lines per cycle, to halve the 206 cycles of cold start
-- **Phase 14:** the activation store on SRAM macros — the banked store is built and proven
-  equivalent on recorded traffic, the fill engine still has to be re-timed for its one cycle read
 - **Phase 15:** signoff, from a memory compiler and a placed and routed design
 
 Everything above that line is built, simulated, synthesised, timed and checked. Everything below
-it is the next three phases, written down where anyone can hold them to it.
+it is the next two phases, written down where anyone can hold them to it.
 
 ---
 

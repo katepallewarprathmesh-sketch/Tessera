@@ -522,6 +522,23 @@ def main() -> int:
           eq["bank_collisions_bench"] == eq["bank_collisions_store"] == st["write_blocked_by_read"],
           f"{eq['blocked']} cycles where a write wanted the bank the read was using")
 
+    # part B: the same store inside the datapath, 400 held out images
+    p14n = json.load(open(os.path.join(root_dir, "reports/phase14_network.json"), encoding="utf-8"))
+    check("the network runs on the banked store without losing a cycle",
+          p14n["cycles_mean"] == 3406.0,
+          f"{p14n['cycles_mean']:,.0f} cycles a batch, {p14n['delta_cycles']:+.0f} "
+          f"against the register file store")
+    check("every layer is still bit exact on 400 images",
+          p14n["bit_exact"] and all(v.split("/")[0] == v.split("/")[1]
+                                    for v in p14n["layers_exact"].values()),
+          str(p14n["layers_exact"]))
+    check("the banked store never dropped a write in the datapath",
+          p14n["act_drops"] == 0 and p14n["act_conflicts"] == 0,
+          f"{p14n['act_conflicts']} conflicts, {p14n['act_drops']} dropped")
+    check("the store's network run lands on the same accuracy as the baseline",
+          p14n["accuracy"] == 98.75, f"{p14n['accuracy']} % ({p14n['incorrect']} wrong of "
+          f"{p14n['images']})")
+
     print("\n--- the three public pages are consistent and deployable ---")
     site = os.path.join(root_dir, "tools/check_site.py")
     if os.path.exists(site):

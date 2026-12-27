@@ -63,7 +63,11 @@ module npu_top #(
     // equivalence bench pins that down -- so nothing else in this file changes: the
     // difference is that the storage is memory and not sixteen thousand flip flops.
     parameter integer SRAM   = 0,
-    parameter integer BUFLINES = 128
+    parameter integer BUFLINES = 128,
+    // ACTSRAM = 1 puts the activation store on sixteen single ported macro banks
+    // (act_store_any.v, act_mem_sram.v). The read is then registered, so the fill
+    // strobe moves a cycle later; that latency is measured, not absorbed for free.
+    parameter integer ACTSRAM = 0
 ) (
     input  wire                     clk,
     input  wire                     rst_n,
@@ -109,7 +113,11 @@ module npu_top #(
     output wire [31:0]              mem_oob,        // reads outside the filled window
     output wire [31:0]              mem_prime,      // start up fill, first tile
     output wire [31:0]              mem_defer,      // waiting on the previous layer
-    output wire [15:0]              buf_occupancy
+    output wire [15:0]              buf_occupancy,
+    // the banked activation store's own counters: a bank conflict and a dropped write
+    // are reported, never silent. Both are zero on the register file build.
+    output wire [31:0]              act_conflicts,
+    output wire [31:0]              act_drops
 );
     localparam integer PIX_CONV1 = 8 * MAP * MAP;
     localparam integer PIX_CONV2 = 8 * MAP2 * MAP2;
@@ -144,6 +152,22 @@ module npu_top #(
     wire        a_swap_s, w_swap_s, a_prime_s, w_prime_s;
     wire        a_fill_we_s, w_fill_we_s, a_fill_done_s, w_fill_done_s;
     wire [15:0] a_fill_line_s, w_fill_line_s;
+    // The banked activation store registers its wide read, so the data for the line
+    // the DMA named arrives one cycle after it named it. The fill strobe, its line
+    // index and the done pulse all move a cycle later to meet that data, and nothing
+    // else changes. One cycle of fill latency per tile goes out and the run says what
+    // came back: 400 images came back at 3,406 cycles a batch, the same count as the
+    // register file store, because a fill was already hidden behind the mesh.
+    reg         a_fill_we_q, a_fill_done_q;
+    reg  [15:0] a_fill_line_q;
+    always @(posedge clk) begin
+        a_fill_we_q   <= (ACTSRAM != 0) ? a_fill_we_s   : 1'b0;
+        a_fill_line_q <= a_fill_line_s;
+        a_fill_done_q <= (ACTSRAM != 0) ? a_fill_done_s : 1'b0;
+    end
+    wire        a_fill_we_buf   = (ACTSRAM != 0) ? a_fill_we_q   : a_fill_we_s;
+    wire [15:0] a_fill_line_buf = (ACTSRAM != 0) ? a_fill_line_q : a_fill_line_s;
+    wire        a_fill_done_buf = (ACTSRAM != 0) ? a_fill_done_q : a_fill_done_s;
     wire        a_ready_s, w_ready_s, a_front_s, w_front_s, have_data;
     wire [15:0] a_filled_s, w_filled_s;
     wire [31:0] a_conf_s, w_conf_s, a_oob_s, w_oob_s;
@@ -236,14 +260,23 @@ module npu_top #(
     wire [N*12-1:0]      act_raddr;
     wire                 banked = (BANKED != 0);
 
-    act_mem #(.W(W), .AW(12), .DEPTH(AMEM), .LANES(N)) u_act (
+    // Inspection taps borrow the store's own port when the datapath is idle. During a
+    // run the DMA owns that port, which is the same rule silicon would live under.
+    wire act_idle = !busy && !a_load;
+
+    wire [31:0] act_conf, act_drop;
+    act_store_any #(.W(W), .AW(12), .DEPTH(AMEM), .LANES(N), .BANKS(BANKS),
+                    .ACTSRAM(ACTSRAM)) u_act (
         .clk(clk),
         .h_load(a_load), .h_addr(a_addr[11:0]), .h_data(a_din),
         .we(a_we), .w_addr(a_waddr), .w_data(a_wdata),
         .r_addr(act_raddr), .r_data(act_fetch),
-        .d_addr(dma_a_addr[11:0]), .d_data(dma_a_data)
+        .d_addr(dma_a_addr[11:0]), .d_ren(a_fill_we_s), .d_data(dma_a_data),
+        .ins_sel(act_idle), .ba_addr(ba_addr[11:0]), .ba_data(ba_data),
+        .conflicts(act_conf), .drops(act_drop)
     );
-    assign ba_data = u_act.mem[ba_addr];
+    assign act_conflicts = act_conf;
+    assign act_drops     = act_drop;
 
     // ------------------------------------------------------------ weight column
     // One weight row per cycle, registered so it lands with the activation column.
@@ -286,8 +319,8 @@ module npu_top #(
             bank_buf_any #(.W(W), .LINE(N), .BANKS(BANKS), .LINES(BUFLINES),
                            .LANES(N), .DBUF(DBUF), .SRAM(SRAM)) u_abuf (
                 .clk(clk), .rst_n(rst_n),
-                .f_we(a_fill_we_s), .f_line(a_fill_line_s), .f_data(dma_a_data),
-                .f_done(a_fill_done_s),
+                .f_we(a_fill_we_buf), .f_line(a_fill_line_buf), .f_data(dma_a_data),
+                .f_done(a_fill_done_buf),
                 .r_en(1'b1), .cnt_en(tile_live), .r_addr(a_buf_addr), .r_data(abuf_data),
                 .r_valid(abuf_valid),
                 .shift_sel(a_shift), .swap(a_swap_s), .prime(a_prime_s),

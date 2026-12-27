@@ -47,9 +47,10 @@
 //             engine never waits for the store; the collisions are absorbed.
 //   coherence reads that hit a line still in the holding register are forwarded
 //             from it, so the store is coherent without draining the queue first.
-//   latency   +1 cycle on the wide read, because the macro registers its output.
-//             Re-timing the fill engine to consume it is a separate change with its
-//             own measurement, and that measurement is not claimed here.
+//   latency   +1 cycle on the wide read, because the macro registers its output. The
+//             fill engine is re-timed to meet it in npu_top (ACTSRAM), and the whole
+//             network run says what that costs: 400 images, 3,406 cycles a batch,
+//             the same count as the register file store, every layer bit exact.
 //
 // chip/tb/tb_act_sram.v replays a real access trace into this module and into
 // act_mem.v side by side, compares every wide read, then sweeps the whole 4 KB and

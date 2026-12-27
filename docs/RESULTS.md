@@ -115,10 +115,23 @@ banked store, compares every wide read, then walks all 512 lines of both:
 | mismatches | 0 |
 | writes dropped, split or stalled | 0 |
 
-What this is not: the macro has a registered read, so the wide read now answers one cycle later.
-That latency is **not** yet re-timed into the fill engine, so the 3,406 cycles of the shipped
-build are unchanged and are not a banked figure. There is no memory compiler here either, so the
-banked store has a synthesizable geometry and no extracted macro area or access time.
+The macro registers its read, so the fill engine's write strobe, line index and done pulse all
+move one cycle later to meet the data. That re-timing is in the datapath, behind `ACTSRAM`, and
+the whole network was run with it on — 400 held out images, 50 simulations of eight:
+
+| 400 held out images, store on macro banks | result |
+| --- | --- |
+| cycles a batch | 3,406, the same as the register file store |
+| every layer against the integer reference | exact, 50 of 50 batches |
+| accuracy | 98.75 %, 5 wrong of 400, the same images |
+| bank conflicts the store had to absorb | 0 |
+| writes dropped | 0 |
+
+So the store the datapath ships with would be a register file, and the same store on sixteen
+macro banks costs no cycles at all: the fill was already hidden behind compute, so one cycle of
+extra fill latency per tile disappears into the shadow. What this is not: there is no memory
+compiler here, so the banked store has a synthesizable geometry and no extracted macro area,
+access time or power.
 
 ---
 

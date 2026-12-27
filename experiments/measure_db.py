@@ -153,13 +153,22 @@ def build() -> List[Dict]:
             flags={"bit_exact": bool(c["bit_exact"]), "buildable": True},
             source="phase8_rtl.json"))
 
-    # phase 14: the activation store as a banked memory, priced on a recorded trace
+    # phase 14: the activation store as a banked memory, priced on a recorded trace,
+    # then run inside the whole network on 400 held out images
     p14 = _load("phase14_act_sram.json")
+    p14n = _load("phase14_network.json")
     eq = p14["equivalence"]
     st = p14["banking_study"]
     records.append(make_record(
-        "act_store_banked", "activation-store", {"BANKS": 16, "SRAM": 1, "LANES": 8},
+        "act_store_banked", "digits-8batch", p14n["config"],
         {
+            "cycles_per_batch": _metric(p14n["cycles_mean"], "cycles", "rtl_sim",
+                                        "phase14_network.json",
+                                        f"{p14n['batches']} batches over {p14n['images']} images, "
+                                        f"delta {p14n['delta_cycles']:+.0f} against the "
+                                        f"register file store"),
+            "accuracy": _metric(p14n["accuracy"], "%", "rtl_sim", "phase14_network.json",
+                                f"{p14n['incorrect']} wrong out of {p14n['images']}"),
             "wide_reads_per_batch": _metric(st["read_cycles"], "lines", "rtl_sim",
                                             "phase14_act_sram.json",
                                             "one line a cycle, recorded not modelled"),
@@ -174,8 +183,8 @@ def build() -> List[Dict]:
                                             "phase14_act_sram.json",
                                             f"{eq['defined_bits']} defined bits compared"),
         },
-        flags={"bit_exact": bool(eq["ok"]), "buildable": True},
-        source="phase14_act_sram.json"))
+        flags={"bit_exact": bool(eq["ok"]) and bool(p14n["bit_exact"]), "buildable": True},
+        source="phase14_act_sram.json, phase14_network.json"))
 
     # area and clock per configuration, from the joint PPA table, merged into the same records
     # the cycle counts came from: one record per configuration, not one per report
@@ -359,6 +368,17 @@ def check(records: Sequence[Dict], reports: Optional[Dict[str, Dict]] = None) ->
                 got = row["metrics"][metric]["value"]
                 if abs(float(got) - float(value)) > 1e-9:
                     problems.append(f"{name}.{metric}: {got} != {value} in the report")
+        p14n = reports.get("phase14_network.json", {})
+        if p14n:
+            row = next((r for r in records if r["name"] == "act_store_banked"), None)
+            if row is None:
+                problems.append("act_store_banked: absent from the database")
+            else:
+                for metric, value in (("cycles_per_batch", p14n["cycles_mean"]),
+                                      ("accuracy", p14n["accuracy"])):
+                    got = row["metrics"][metric]["value"]
+                    if abs(float(got) - float(value)) > 1e-9:
+                        problems.append(f"act_store_banked.{metric}: {got} != {value} in the report")
         p14 = reports.get("phase14_act_sram.json", {})
         if p14:
             row = next((r for r in records if r["name"] == "act_store_banked"), None)

@@ -32,6 +32,7 @@ module tb_network;
     parameter integer WRES   = 0;
     parameter integer SRAM   = 0;
     parameter integer PIPE   = 0;   // 1 = registered product inside every PE
+    parameter integer ACTSRAM = 0;  // 1 = activation store on sixteen macro banks
     localparam integer N = 8, W = 8, ACCW = 32, OW = 48, BIASW = 32, SCW = 20;
     localparam integer AMEM = 4096;
 
@@ -66,11 +67,12 @@ module tb_network;
     wire [31:0]         mem_starve, mem_fill, mem_overlap, mem_conflicts;
     wire [31:0]         mem_oob, mem_prime, mem_defer;
     wire [15:0]         buf_occupancy;
+    wire [31:0]         act_conf, act_drop;
 
     npu_top #(.N(N), .W(W), .ACCW(ACCW), .OW(OW), .BIASW(BIASW), .SCW(SCW),
               .AMEM(AMEM),
               .BANKED(BANKED), .DBUF(DBUF), .BANKS(BANKS), .WRES(WRES), .SRAM(SRAM),
-              .PIPE(PIPE)) dut (
+              .PIPE(PIPE), .ACTSRAM(ACTSRAM)) dut (
         .clk(clk), .rst_n(rst_n),
         .w_load(w_load), .w_din(w_din), .w_addr(w_addr),
         .a_load(a_load), .a_din(a_din), .a_addr(a_addr),
@@ -84,7 +86,8 @@ module tb_network;
         .layer_cycles(layer_cycles), .requant_cycles(requant_cycles),
         .mem_starve(mem_starve), .mem_fill(mem_fill), .mem_overlap(mem_overlap),
         .mem_conflicts(mem_conflicts), .mem_oob(mem_oob), .mem_prime(mem_prime),
-        .mem_defer(mem_defer), .buf_occupancy(buf_occupancy));
+        .mem_defer(mem_defer), .buf_occupancy(buf_occupancy),
+        .act_conflicts(act_conf), .act_drops(act_drop));
 
     // ---- activation store trace, for the phase 14 banking study ----------------
     // Off by default. When the plusarg is present the bench writes one line per clock
@@ -122,6 +125,10 @@ module tb_network;
     reg signed [OW-1:0]    sat  [0:2];
 
     integer i, f, guard, last_tiles, stall_cnt;
+    reg [31:0] cyc_s, tiles_s, zero_s, req_s, starve_s, fill_s, overlap_s;
+    reg [31:0] conf_s, oob_s, prime_s, defer_s, conf_act_s, drop_act_s;
+    reg [95:0] layer_s;
+    reg [15:0] occ_s;
     reg seen_done;
 
     // schedule trace and deadlock report. The hierarchical references only exist
@@ -257,12 +264,23 @@ module tb_network;
         end
         repeat (4) @(posedge clk);
 
-        // Read the memories hierarchically. A continuous assign from a memory
-        // word into a wire is not reliably re-evaluated when the address changes,
-        // which showed up as every second address reading as unknown.
+        // Freeze the counters before reading the store back. Walking 3,840 words
+        // through the store's own port takes cycles, and those cycles must not end up
+        // in a cycle count.
+        cyc_s = cyc_total; tiles_s = tiles_done; zero_s = zero_ops;
+        layer_s = layer_cycles; req_s = requant_cycles;
+        starve_s = mem_starve; fill_s = mem_fill; overlap_s = mem_overlap;
+        conf_s = mem_conflicts; oob_s = mem_oob; prime_s = mem_prime; defer_s = mem_defer;
+        occ_s = buf_occupancy; conf_act_s = act_conf; drop_act_s = act_drop;
+
+        // Read the activation store back through its own port, one word at a time,
+        // two clocks apart: on the macro store the word leaves a registered read.
         f = $fopen("a_dump.txt", "w");
-        for (i = 0; i < 3840; i = i + 1)
-            $fwrite(f, "%0d\n", $signed(dut.u_act.mem[i]));
+        for (i = 0; i < 3840; i = i + 1) begin
+            ba_addr = i[11:0];
+            @(posedge clk); @(posedge clk); #1;
+            $fwrite(f, "%0d\n", $signed(ba_data));
+        end
         $fclose(f);
 
         f = $fopen("lo_dump.txt", "w");
@@ -271,21 +289,23 @@ module tb_network;
         $fclose(f);
 
         f = $fopen("stats.txt", "w");
-        $fwrite(f, "cycles %0d\n", cyc_total);
-        $fwrite(f, "tiles %0d\n", tiles_done);
-        $fwrite(f, "zero_ops %0d\n", zero_ops);
-        $fwrite(f, "layer0_cycles %0d\n", layer_cycles[31:0]);
-        $fwrite(f, "layer1_cycles %0d\n", layer_cycles[63:32]);
-        $fwrite(f, "layer2_cycles %0d\n", layer_cycles[95:64]);
-        $fwrite(f, "requant_cycles %0d\n", requant_cycles);
-        $fwrite(f, "mem_starve %0d\n", mem_starve);
-        $fwrite(f, "mem_fill %0d\n", mem_fill);
-        $fwrite(f, "mem_overlap %0d\n", mem_overlap);
-        $fwrite(f, "mem_conflicts %0d\n", mem_conflicts);
-        $fwrite(f, "mem_oob %0d\n", mem_oob);
-        $fwrite(f, "mem_prime %0d\n", mem_prime);
-        $fwrite(f, "mem_defer %0d\n", mem_defer);
-        $fwrite(f, "buf_occupancy %0d\n", buf_occupancy);
+        $fwrite(f, "cycles %0d\n", cyc_s);
+        $fwrite(f, "tiles %0d\n", tiles_s);
+        $fwrite(f, "zero_ops %0d\n", zero_s);
+        $fwrite(f, "layer0_cycles %0d\n", layer_s[31:0]);
+        $fwrite(f, "layer1_cycles %0d\n", layer_s[63:32]);
+        $fwrite(f, "layer2_cycles %0d\n", layer_s[95:64]);
+        $fwrite(f, "requant_cycles %0d\n", req_s);
+        $fwrite(f, "mem_starve %0d\n", starve_s);
+        $fwrite(f, "mem_fill %0d\n", fill_s);
+        $fwrite(f, "mem_overlap %0d\n", overlap_s);
+        $fwrite(f, "mem_conflicts %0d\n", conf_s);
+        $fwrite(f, "mem_oob %0d\n", oob_s);
+        $fwrite(f, "mem_prime %0d\n", prime_s);
+        $fwrite(f, "mem_defer %0d\n", defer_s);
+        $fwrite(f, "buf_occupancy %0d\n", occ_s);
+        $fwrite(f, "act_conflicts %0d\n", conf_act_s);
+        $fwrite(f, "act_drops %0d\n", drop_act_s);
         $fwrite(f, "done_seen %0d\n", seen_done);
         $fwrite(f, "guard %0d\n", guard);
         $fclose(f);

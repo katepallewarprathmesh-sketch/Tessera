@@ -148,14 +148,17 @@ def main(argv=None) -> int:
                   "macro": "sram_1r1w, one read and one write port per bank"},
         "banking_study": rep.as_dict(),
         "equivalence": bench,
-        "config": {"BANKED": 1, "DBUF": 1, "BANKS": 16, "SRAM": 1, "WRES": 1},
+        "config": {"BANKED": 1, "DBUF": 1, "BANKS": 16, "SRAM": 1, "WRES": 1, "ACTSRAM": 1},
         "trace": {"file": "reports/act_trace.txt.gz", "cycles": rep.cycles,
                   "images": 8, "source": "chip/tb/tb_network.v +ACTTRACE"},
+        "network": {
+            "report": "phase14_network.json",
+            "what": "the same store inside the datapath, 400 held out images, "
+                    "reports/phase14_network.json",
+        },
         "not_measured": [
             "macro access time in picoseconds: no memory compiler in this environment",
             "macro area: the 16 bank geometry is synthesizable but not placed",
-            "the +1 cycle read latency is not re-timed into the fill engine yet, so the "
-            "3,406 cycle figure is unchanged and is not claimed to be a banked number",
         ],
     }
     out = os.path.join(ROOT, "reports", "phase14_act_sram.json")
