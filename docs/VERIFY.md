@@ -157,10 +157,23 @@ proves and what it does not:
 | what happens to a candidate that fails | recorded with its mismatch count and given no cell count: correctness gates the expensive stage |
 | can a mutation hide a generator bug | yes, and one did: circular-buffer delay lines fail with 2,730 mismatches and are listed as deferred |
 
-Reports: `reports/genesis/generation1.json`, one record per candidate under
-`reports/genesis/candidates/<digest>.json`, and the reasoning in
-`internal/GENESIS_PLAN.md`. No number here comes from a model — latency is simulated,
-cells and area are mapped, and each is labelled.
+`make genesis-g2` runs generation 2: every structural mutation in the description is
+applied to every parent that can take it, and each child is generated, verified, measured
+and recorded — twenty candidates across two fabric sizes. The report is built from the
+records on disk, so `--report-only` rebuilds it without measuring anything and cannot drift
+from the catalogue.
+
+Reports: `reports/genesis/generation1.json` and `reports/genesis/generation2.json`, one
+record per candidate under `reports/genesis/candidates/<digest>.json`, and the reasoning in
+`internal/GENESIS_PLAN.md`. No number here comes from a model — cells and area are mapped,
+and each is labelled.
+
+**Latency is counted, not declared.** Every candidate is simulated twice: once against the
+unmodified self-checking bench, which proves the data, and once against a timing driver that
+counts the cycles from the start pulse to the result. The count must equal what the
+description's latency rule says, at the bench's size; `reports/genesis/candidates/*.json`
+records both and marks agreement. That is what stops a candidate buying a pipeline stage and
+keeping the baseline's number.
 
 ### The claim ledger
 

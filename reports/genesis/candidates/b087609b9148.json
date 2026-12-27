@@ -1,0 +1,41 @@
+{
+ "arch": {
+  "acc": {
+   "readout": "direct",
+   "style": "per_pe",
+   "width": 32
+  },
+  "cols": 8,
+  "dataflow": "output_stationary",
+  "pe": {
+   "acc_width": 32,
+   "style": "bcast_b",
+   "width": 8
+  },
+  "rows": 8,
+  "schedule": "wavefront",
+  "skew": {
+   "style": "fifo"
+  }
+ },
+ "candidate": "g1_bcastb_g1_fifo_gen0_mesh8x8",
+ "digest": "b087609b9148",
+ "generation": 2,
+ "mutation": "B operand moved out of the element and into per-row delay registers: one register fewer per PE, one chain per array",
+ "parents": [
+  "g1_fifo_gen0_mesh8x8"
+ ],
+ "verify": {
+  "accumulators_checked": 3200,
+  "bench": "chip/tb/tb_systolic_array.v, unmodified",
+  "bench_declared_latency": 10,
+  "latency_at_bench_n": 10,
+  "latency_at_spec_n": 22,
+  "latency_rule": "2N + klen - 2",
+  "macs_exercised": 12800,
+  "mismatches": 2730,
+  "status": "fail",
+  "tier": "rtl_sim",
+  "tiles": 200
+ }
+}

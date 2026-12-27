@@ -117,7 +117,7 @@
  "parents": [
   "g1_outreg_probe"
  ],
- "signature": "f1890f0ff55689d74444d0f04e9d6bfe5e4729586ae6334b81caedc72473a53c",
+ "signature": "d104d382668e749f5856ae86ff984e79766bdcb8ad7e7920be3ee8df0c13282a",
  "spec": {
   "digest": "fd68e24fecf7",
   "fabric": {
@@ -130,6 +130,7 @@
    "dataflow": "output_stationary",
    "pe": {
     "acc_width": 32,
+    "pipe": "none",
     "style": "bcast_b",
     "width": 8
    },

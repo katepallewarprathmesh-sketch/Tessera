@@ -117,7 +117,7 @@
  "parents": [
   "gen0_mesh8x8"
  ],
- "signature": "64ad397c995247ef81324f1d90414ab91efe019bf67eda01844969367d7be038",
+ "signature": "37242e7b8f49f0199d321294abe4644995b28e28091824c0bc446213ece1de47",
  "spec": {
   "digest": "831f32b5fb20",
   "fabric": {
@@ -130,6 +130,7 @@
    "dataflow": "output_stationary",
    "pe": {
     "acc_width": 32,
+    "pipe": "none",
     "style": "fwd",
     "width": 8
    },

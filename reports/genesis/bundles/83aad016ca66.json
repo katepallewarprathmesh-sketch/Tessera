@@ -117,7 +117,7 @@
  "parents": [
   "probe"
  ],
- "signature": "b0d5274b25b9cf723b1894f4bced008f7fa8f49c3f6ac84c2087bb03c2cb369c",
+ "signature": "fa7b77c45ed4b3370ccc5eb9b55c40092d1f502e101e02b3ce05bdf6e95105e0",
  "spec": {
   "digest": "83aad016ca66",
   "fabric": {
@@ -130,6 +130,7 @@
    "dataflow": "output_stationary",
    "pe": {
     "acc_width": 32,
+    "pipe": "none",
     "style": "fwd",
     "width": 8
    },

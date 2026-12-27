@@ -138,8 +138,56 @@
       generated baseline and the hand written design land 0.3 % apart on cells through the same
       mapper, so the comparison is against the real baseline rather than a mapping accident.
       Second, <b>this generation found nothing better</b> — every rewrite that preserves
-      behaviour cost more cells at the same latency, so the front is the baseline alone. A null
-      generation, published, is worth more than an unreproducible win.
+      behaviour cost more cells at the same latency. A null generation, published, is worth
+      more than an unreproducible win, and the next one is on this page with its own numbers.
+    </p>
+  </section>
+
+  <section>
+    <h2><span>generation 2</span>Three moves that change the machine, not a register</h2>
+    <table>
+      <thead>
+        <tr><th>candidate</th><th>structure</th><th>reference bench</th>
+          <th style="text-align:right">cells</th><th style="text-align:right">latency</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>the transcribed baseline</td><td>8×8 output-stationary mesh</td>
+          <td class="ok">pass · 0 mismatches</td><td class="num">42,192</td><td class="num">22</td></tr>
+        <tr><td>activation broadcast</td><td>the activation hop moved out of the elements, the
+            mirror of the weight hop</td>
+          <td class="ok">pass</td><td class="num">42,372</td><td class="num">22</td></tr>
+        <tr><td><b>both hops out</b></td><td>the element is a multiplier and an accumulator; the
+            array carries every wire, and no operand is registered inside an element</td>
+          <td class="ok">pass</td><td class="num"><b>42,184</b></td><td class="num">22</td></tr>
+        <tr><td>cut delay chains</td><td>each lane's delay chain kept only as deep as that lane is
+            read</td>
+          <td class="ok">pass</td><td class="num">43,281</td><td class="num">22</td></tr>
+        <tr><td>activation broadcast + cut chains</td><td>composed rewrite</td>
+          <td class="ok">pass</td><td class="num">42,313</td><td class="num">22</td></tr>
+        <tr><td>registered product</td><td>the product captured in a register inside the element,
+            so the path that decides the clock is register to register</td>
+          <td class="ok">pass</td><td class="num">43,559</td><td class="num">23</td></tr>
+        <tr><td>registered product + activation broadcast</td><td>composed rewrite</td>
+          <td class="ok">pass</td><td class="num">43,641</td><td class="num">23</td></tr>
+        <tr><td>registered product + cut chains</td><td>composed rewrite</td>
+          <td class="ok">pass</td><td class="num">44,508</td><td class="num">23</td></tr>
+      </tbody>
+    </table>
+    <p class="note">
+      Twenty candidates, every one of them simulated, mapped and signed. <b>The best of them is
+      eight cells below the baseline out of 42,192 — 0.02 %.</b> That is a tie, and it is
+      published as a tie: a structural change that rearranges where twenty thousand gates sit
+      and buys two tenths of a percent is not an improvement, it is evidence that the mesh was
+      already near a local optimum for its interface. The moves that shortened a real critical
+      path cost more area than they saved; the one that removed storage cost more, because the
+      mapper had already deleted the storage nobody read.
+    </p>
+    <p class="note">
+      One thing did change in how the comparison is made. Every latency in the tables above is
+      now <b>counted</b>: a second simulation drives each design and counts the cycles from the
+      start pulse to the result, and the count has to agree with the number the description
+      declares. The baseline agrees at 10 cycles on the bench's size; the registered product
+      agrees at 11. A candidate can no longer buy a pipeline stage and keep the old number.
     </p>
   </section>
 
@@ -169,7 +217,7 @@
       </div>
     </div>
     <pre><span class="d">$ verify the signed evidence</span>
-<span class="g">ok  </span> the transcribed baseline   bench PASS  tiles 200  mismatches 0  cells 42,192  [6994b557a0eb]
+<span class="g">ok  </span> the transcribed baseline   bench PASS  tiles 200  mismatches 0  cells 42,192  [68eb5ac46527]
 
 <span class="d">$ edit one claim — cells 42,192 becomes 30,000 — and verify again</span>
 <span class="r">FAIL</span> the transcribed baseline   bench PASS  tiles 200  mismatches 0  cells 30,000  […]
@@ -203,11 +251,12 @@
   <section>
     <h2><span>next</span>What has to become true</h2>
     <div class="grid">
-      <div class="card"><span class="n">gate 1 · next</span><h3>A structural win on a measured axis</h3>
-        <p>Schedule-changing candidates — one multiplier serving two columns, hierarchical
-          accumulation — need a per-candidate bench with the golden model inside it. If three
-          generations find no candidate with fewer cells <i>and</i> lower latency at equal
-          correctness, the search stops being the product and the evidence layer becomes it.</p></div>
+      <div class="card"><span class="n">gate 1 · generation 3</span><h3>A structural win on a measured axis</h3>
+        <p>Two generations and twenty-five candidates have produced nothing smaller <i>and</i>
+          faster, so the third is spent on the only move that could: one multiplier serving two
+          columns, with the input buffer it needs costed inside the candidate rather than
+          assumed away. If that generation also ties, the criterion fires and the search stops
+          being the product — the evidence layer and the variant factory become it.</p></div>
       <div class="card"><span class="n">gate 2</span><h3>Verification that fires outside this repository</h3>
         <p>A customer's continuous integration rejects a change because the design stopped
           being equivalent to their reference. That is the moment the ledger is real.</p></div>
@@ -222,10 +271,10 @@
     <a href="index.html">← the demo</a> &nbsp;·&nbsp;
     <a href="design.html">the chip deep dive</a> &nbsp;·&nbsp;
     <a href="silicon.html">silicon &amp; results</a><br><br>
-    Generation 1: five candidates and one control, simulated against an unmodified reference
-    bench and mapped onto a standard-cell library at a typical corner with a 5 ns target.
-    Latency is declared by the description and confirmed by the bench; cells, flops and area
-    come from mapping. Nothing on this page comes from a model.
+    Two generations: thirty candidates, one hand-written control, every one simulated against
+    an unmodified reference bench and mapped onto a standard-cell library at a typical corner
+    with a 5 ns target. Latency is counted in simulation and has to match what the description
+    declares; cells, flops and area come from mapping. Nothing on this page comes from a model.
   </footer>
 </div>
 </body>

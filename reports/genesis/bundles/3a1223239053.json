@@ -117,7 +117,7 @@
  "parents": [
   "g1_bcastb_g1_outreg_gen0_mesh8x8"
  ],
- "signature": "119af0c845508c3bf071788ce81f97a1fce156627e8a4646e90a812e86c57d1f",
+ "signature": "041da24d82406a8b5efb1e5c741f4cd618fc140fdd0f27f5392d10466a814c15",
  "spec": {
   "digest": "3a1223239053",
   "fabric": {
@@ -130,6 +130,7 @@
    "dataflow": "output_stationary",
    "pe": {
     "acc_width": 32,
+    "pipe": "none",
     "style": "bcast_b",
     "width": 8
    },

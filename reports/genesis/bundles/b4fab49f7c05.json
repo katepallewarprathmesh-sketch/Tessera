@@ -117,7 +117,7 @@
  "parents": [
   "tiny2x2"
  ],
- "signature": "bf7c8b94cfcb164a584140e7b06604082ad3513c8d4f035ac97c5e6a14d7ada3",
+ "signature": "1fafe597a84872b07c0421aa1f2a5c7ee65ec9d693c186aca0d7f26bbebeed63",
  "spec": {
   "digest": "eaac1fa3c8a7",
   "fabric": {
@@ -130,6 +130,7 @@
    "dataflow": "output_stationary",
    "pe": {
     "acc_width": 32,
+    "pipe": "none",
     "style": "fwd",
     "width": 8
    },

@@ -1,0 +1,1353 @@
+{
+ "generation": 2,
+ "parents": [
+  "gen0_mesh8x8",
+  "gen0_mesh8x8",
+  "g1_bcastb_gen0_mesh8x8",
+  "g1_outreg_gen0_mesh8x8",
+  "g2_bcasta_gen0_mesh8x8",
+  "g2_ladder_gen0_mesh8x8",
+  "g2_pipe_gen0_mesh8x8",
+  "tiny2x2"
+ ],
+ "rows": [
+  {
+   "mutation": "bcast_a",
+   "objective": {
+    "area_um2": 326124.0288,
+    "cells": 42372.0,
+    "latency_cycles": 22.0
+   },
+   "parent": "gen0_mesh8x8",
+   "record": {
+    "arch": {
+     "acc": {
+      "readout": "direct",
+      "style": "per_pe",
+      "width": 32
+     },
+     "cols": 8,
+     "dataflow": "output_stationary",
+     "pe": {
+      "acc_width": 32,
+      "style": "bcast_a",
+      "width": 8
+     },
+     "rows": 8,
+     "schedule": "wavefront",
+     "skew": {
+      "style": "shift"
+     }
+    },
+    "candidate": "g2_bcasta_gen0_mesh8x8",
+    "digest": "bda6d4d364b5",
+    "generation": 1,
+    "mutation": "A operand moved out of the element and into row delay registers: the mirror of the weight broadcast, trading the same register in the other direction",
+    "parents": [
+     "gen0_mesh8x8"
+    ],
+    "synth": {
+     "area_um2": 326124.0288,
+     "array_rows": 8,
+     "cells": 42372,
+     "corner": "tt_025C_1v80",
+     "flops": 3408,
+     "library": "sky130_fd_sc_hd__tt_025C_1v80_nolp.lib",
+     "period_ps": 5000,
+     "simulated_at": "N=4, by chip/tb/tb_systolic_array.v",
+     "status": "ok",
+     "tier": "synth",
+     "top": "systolic_array"
+    },
+    "verify": {
+     "accumulators_checked": 3200,
+     "bench": "chip/tb/tb_systolic_array.v, unmodified",
+     "bench_declared_latency": 10,
+     "latency_at_bench_n": 10,
+     "latency_at_spec_n": 22,
+     "latency_check": "agrees",
+     "latency_measured_at_bench_n": 10,
+     "latency_rule": "2N + klen - 2",
+     "macs_exercised": 12800,
+     "mismatches": 0,
+     "status": "pass",
+     "tier": "rtl_sim",
+     "tiles": 200
+    }
+   }
+  },
+  {
+   "mutation": "bcast_b",
+   "objective": {
+    "area_um2": 326140.2944,
+    "cells": 42426.0,
+    "latency_cycles": 22.0
+   },
+   "parent": "gen0_mesh8x8",
+   "record": {
+    "arch": {
+     "acc": {
+      "readout": "direct",
+      "style": "per_pe",
+      "width": 32
+     },
+     "cols": 8,
+     "dataflow": "output_stationary",
+     "pe": {
+      "acc_width": 32,
+      "style": "bcast_b",
+      "width": 8
+     },
+     "rows": 8,
+     "schedule": "wavefront",
+     "skew": {
+      "style": "shift"
+     }
+    },
+    "candidate": "g1_bcastb_gen0_mesh8x8",
+    "digest": "59e909295f3b",
+    "generation": 1,
+    "mutation": "B operand moved out of the element and into per-row delay registers: one register fewer per PE, one chain per array",
+    "parents": [
+     "gen0_mesh8x8"
+    ],
+    "synth": {
+     "area_um2": 326140.2944,
+     "array_rows": 8,
+     "cells": 42426,
+     "corner": "tt_025C_1v80",
+     "flops": 3408,
+     "library": "sky130_fd_sc_hd__tt_025C_1v80_nolp.lib",
+     "period_ps": 5000,
+     "simulated_at": "N=4, by chip/tb/tb_systolic_array.v",
+     "status": "ok",
+     "tier": "synth",
+     "top": "systolic_array"
+    },
+    "verify": {
+     "accumulators_checked": 3200,
+     "bench": "chip/tb/tb_systolic_array.v, unmodified",
+     "bench_declared_latency": 10,
+     "latency_at_bench_n": 18,
+     "latency_at_spec_n": 22,
+     "latency_rule": "2N + klen - 2",
+     "macs_exercised": 12800,
+     "mismatches": 0,
+     "status": "pass",
+     "tier": "rtl_sim",
+     "tiles": 200
+    }
+   }
+  },
+  {
+   "mutation": "out_register",
+   "objective": {
+    "area_um2": 377786.0768,
+    "cells": 44478.0,
+    "latency_cycles": 23.0
+   },
+   "parent": "gen0_mesh8x8",
+   "record": {
+    "arch": {
+     "acc": {
+      "readout": "registered",
+      "style": "per_pe",
+      "width": 32
+     },
+     "cols": 8,
+     "dataflow": "output_stationary",
+     "pe": {
+      "acc_width": 32,
+      "style": "fwd",
+      "width": 8
+     },
+     "rows": 8,
+     "schedule": "wavefront",
+     "skew": {
+      "style": "shift"
+     }
+    },
+    "candidate": "g1_outreg_gen0_mesh8x8",
+    "digest": "8f7ac7f376b4",
+    "generation": 1,
+    "mutation": "an output register between the accumulators and the pin, with out_valid one cycle later: one pipeline stage bought for one cycle of latency",
+    "parents": [
+     "gen0_mesh8x8"
+    ],
+    "synth": {
+     "area_um2": 377786.0768,
+     "array_rows": 8,
+     "cells": 44478,
+     "corner": "tt_025C_1v80",
+     "flops": 5457,
+     "library": "sky130_fd_sc_hd__tt_025C_1v80_nolp.lib",
+     "period_ps": 5000,
+     "simulated_at": "N=4, by chip/tb/tb_systolic_array.v",
+     "status": "ok",
+     "tier": "synth",
+     "top": "systolic_array"
+    },
+    "verify": {
+     "accumulators_checked": 3200,
+     "bench": "chip/tb/tb_systolic_array.v, unmodified",
+     "bench_declared_latency": 10,
+     "latency_at_bench_n": 19,
+     "latency_at_spec_n": 23,
+     "latency_rule": "2N + klen - 2 + 1 readout",
+     "macs_exercised": 12800,
+     "mismatches": 0,
+     "status": "pass",
+     "tier": "rtl_sim",
+     "tiles": 200
+    }
+   }
+  },
+  {
+   "mutation": "pipe_pe",
+   "objective": {
+    "area_um2": 352679.4976,
+    "cells": 43559.0,
+    "latency_cycles": 23.0
+   },
+   "parent": "gen0_mesh8x8",
+   "record": {
+    "arch": {
+     "acc": {
+      "readout": "direct",
+      "style": "per_pe",
+      "width": 32
+     },
+     "cols": 8,
+     "dataflow": "output_stationary",
+     "pe": {
+      "acc_width": 32,
+      "pipe": "prod",
+      "style": "fwd",
+      "width": 8
+     },
+     "rows": 8,
+     "schedule": "wavefront",
+     "skew": {
+      "style": "shift"
+     }
+    },
+    "candidate": "g2_pipe_gen0_mesh8x8",
+    "digest": "92ad840b602f",
+    "generation": 1,
+    "mutation": "the product is registered inside the element and accumulated a cycle later: the multiply-to-accumulate path stops deciding the clock, at one cycle of latency and ACCW flip-flops per element",
+    "parents": [
+     "gen0_mesh8x8"
+    ],
+    "synth": {
+     "area_um2": 352679.4976,
+     "array_rows": 8,
+     "cells": 43559,
+     "corner": "tt_025C_1v80",
+     "flops": 4432,
+     "library": "sky130_fd_sc_hd__tt_025C_1v80_nolp.lib",
+     "period_ps": 5000,
+     "simulated_at": "N=4, by chip/tb/tb_systolic_array.v",
+     "status": "ok",
+     "tier": "synth",
+     "top": "systolic_array"
+    },
+    "verify": {
+     "accumulators_checked": 3200,
+     "bench": "chip/tb/tb_systolic_array.v, unmodified",
+     "bench_declared_latency": 10,
+     "latency_at_bench_n": 11,
+     "latency_at_spec_n": 23,
+     "latency_check": "agrees",
+     "latency_measured_at_bench_n": 11,
+     "latency_rule": "2N + klen - 2 + 1 product register",
+     "macs_exercised": 12800,
+     "mismatches": 0,
+     "status": "pass",
+     "tier": "rtl_sim",
+     "tiles": 200
+    }
+   }
+  },
+  {
+   "mutation": "skew_ladder",
+   "objective": {
+    "area_um2": 326624.5088,
+    "cells": 43281.0,
+    "latency_cycles": 22.0
+   },
+   "parent": "gen0_mesh8x8",
+   "record": {
+    "arch": {
+     "acc": {
+      "readout": "direct",
+      "style": "per_pe",
+      "width": 32
+     },
+     "cols": 8,
+     "dataflow": "output_stationary",
+     "pe": {
+      "acc_width": 32,
+      "style": "fwd",
+      "width": 8
+     },
+     "rows": 8,
+     "schedule": "wavefront",
+     "skew": {
+      "style": "ladder"
+     }
+    },
+    "candidate": "g2_ladder_gen0_mesh8x8",
+    "digest": "e6ca9b45257c",
+    "generation": 1,
+    "mutation": "each lane's delay chain cut to the depth that lane is read at (lane i needs i stages, not N): the same edge wiring with less storage behind it",
+    "parents": [
+     "gen0_mesh8x8"
+    ],
+    "synth": {
+     "area_um2": 326624.5088,
+     "array_rows": 8,
+     "cells": 43281,
+     "corner": "tt_025C_1v80",
+     "flops": 3408,
+     "library": "sky130_fd_sc_hd__tt_025C_1v80_nolp.lib",
+     "period_ps": 5000,
+     "simulated_at": "N=4, by chip/tb/tb_systolic_array.v",
+     "status": "ok",
+     "tier": "synth",
+     "top": "systolic_array"
+    },
+    "verify": {
+     "accumulators_checked": 3200,
+     "bench": "chip/tb/tb_systolic_array.v, unmodified",
+     "bench_declared_latency": 10,
+     "latency_at_bench_n": 10,
+     "latency_at_spec_n": 22,
+     "latency_check": "agrees",
+     "latency_measured_at_bench_n": 10,
+     "latency_rule": "2N + klen - 2",
+     "macs_exercised": 12800,
+     "mismatches": 0,
+     "status": "pass",
+     "tier": "rtl_sim",
+     "tiles": 200
+    }
+   }
+  },
+  {
+   "mutation": "bcast_a",
+   "objective": {
+    "area_um2": 326733.3632,
+    "cells": 42184.0,
+    "latency_cycles": 22.0
+   },
+   "parent": "g1_bcastb_gen0_mesh8x8",
+   "record": {
+    "arch": {
+     "acc": {
+      "readout": "direct",
+      "style": "per_pe",
+      "width": 32
+     },
+     "cols": 8,
+     "dataflow": "output_stationary",
+     "pe": {
+      "acc_width": 32,
+      "style": "mac",
+      "width": 8
+     },
+     "rows": 8,
+     "schedule": "wavefront",
+     "skew": {
+      "style": "shift"
+     }
+    },
+    "candidate": "g2_bcasta_g1_bcastb_gen0_mesh8x8",
+    "digest": "edeffbbc91fb",
+    "generation": 2,
+    "mutation": "A operand moved out of the element and into row delay registers: the mirror of the weight broadcast, trading the same register in the other direction",
+    "parents": [
+     "g1_bcastb_gen0_mesh8x8"
+    ],
+    "synth": {
+     "area_um2": 326733.3632,
+     "array_rows": 8,
+     "cells": 42184,
+     "corner": "tt_025C_1v80",
+     "flops": 3408,
+     "library": "sky130_fd_sc_hd__tt_025C_1v80_nolp.lib",
+     "period_ps": 5000,
+     "simulated_at": "N=4, by chip/tb/tb_systolic_array.v",
+     "status": "ok",
+     "tier": "synth",
+     "top": "systolic_array"
+    },
+    "verify": {
+     "accumulators_checked": 3200,
+     "bench": "chip/tb/tb_systolic_array.v, unmodified",
+     "bench_declared_latency": 10,
+     "latency_at_bench_n": 10,
+     "latency_at_spec_n": 22,
+     "latency_check": "agrees",
+     "latency_measured_at_bench_n": 10,
+     "latency_rule": "2N + klen - 2",
+     "macs_exercised": 12800,
+     "mismatches": 0,
+     "status": "pass",
+     "tier": "rtl_sim",
+     "tiles": 200
+    }
+   }
+  },
+  {
+   "mutation": "out_register",
+   "objective": {
+    "area_um2": 378823.3216,
+    "cells": 44461.0,
+    "latency_cycles": 23.0
+   },
+   "parent": "g1_bcastb_gen0_mesh8x8",
+   "record": {
+    "arch": {
+     "acc": {
+      "readout": "registered",
+      "style": "per_pe",
+      "width": 32
+     },
+     "cols": 8,
+     "dataflow": "output_stationary",
+     "pe": {
+      "acc_width": 32,
+      "style": "bcast_b",
+      "width": 8
+     },
+     "rows": 8,
+     "schedule": "wavefront",
+     "skew": {
+      "style": "shift"
+     }
+    },
+    "candidate": "g1_bcastb_outreg_gen0_mesh8x8",
+    "digest": "3a1223239053",
+    "generation": 3,
+    "mutation": "crossover of the output register and the B broadcast",
+    "parents": [
+     "g1_bcastb_g1_outreg_gen0_mesh8x8"
+    ],
+    "synth": {
+     "area_um2": 378823.3216,
+     "array_rows": 8,
+     "cells": 44461,
+     "corner": "tt_025C_1v80",
+     "flops": 5457,
+     "library": "sky130_fd_sc_hd__tt_025C_1v80_nolp.lib",
+     "period_ps": 5000,
+     "simulated_at": "N=4, by chip/tb/tb_systolic_array.v",
+     "status": "ok",
+     "tier": "synth",
+     "top": "systolic_array"
+    },
+    "verify": {
+     "accumulators_checked": 3200,
+     "bench": "chip/tb/tb_systolic_array.v, unmodified",
+     "bench_declared_latency": 10,
+     "latency_at_bench_n": 19,
+     "latency_at_spec_n": 23,
+     "latency_rule": "2N + klen - 2 + 1 readout",
+     "macs_exercised": 12800,
+     "mismatches": 0,
+     "status": "pass",
+     "tier": "rtl_sim",
+     "tiles": 200
+    }
+   }
+  },
+  {
+   "mutation": "pipe_pe",
+   "objective": {
+    "area_um2": 352566.8896,
+    "cells": 44370.0,
+    "latency_cycles": 23.0
+   },
+   "parent": "g1_bcastb_gen0_mesh8x8",
+   "record": {
+    "arch": {
+     "acc": {
+      "readout": "direct",
+      "style": "per_pe",
+      "width": 32
+     },
+     "cols": 8,
+     "dataflow": "output_stationary",
+     "pe": {
+      "acc_width": 32,
+      "pipe": "prod",
+      "style": "bcast_b",
+      "width": 8
+     },
+     "rows": 8,
+     "schedule": "wavefront",
+     "skew": {
+      "style": "shift"
+     }
+    },
+    "candidate": "g2_pipe_g1_bcastb_gen0_mesh8x8",
+    "digest": "119cd07d69b0",
+    "generation": 2,
+    "mutation": "the product is registered inside the element and accumulated a cycle later: the multiply-to-accumulate path stops deciding the clock, at one cycle of latency and ACCW flip-flops per element",
+    "parents": [
+     "g1_bcastb_gen0_mesh8x8"
+    ],
+    "synth": {
+     "area_um2": 352566.8896,
+     "array_rows": 8,
+     "cells": 44370,
+     "corner": "tt_025C_1v80",
+     "flops": 4432,
+     "library": "sky130_fd_sc_hd__tt_025C_1v80_nolp.lib",
+     "period_ps": 5000,
+     "simulated_at": "N=4, by chip/tb/tb_systolic_array.v",
+     "status": "ok",
+     "tier": "synth",
+     "top": "systolic_array"
+    },
+    "verify": {
+     "accumulators_checked": 3200,
+     "bench": "chip/tb/tb_systolic_array.v, unmodified",
+     "bench_declared_latency": 10,
+     "latency_at_bench_n": 11,
+     "latency_at_spec_n": 23,
+     "latency_check": "agrees",
+     "latency_measured_at_bench_n": 11,
+     "latency_rule": "2N + klen - 2 + 1 product register",
+     "macs_exercised": 12800,
+     "mismatches": 0,
+     "status": "pass",
+     "tier": "rtl_sim",
+     "tiles": 200
+    }
+   }
+  },
+  {
+   "mutation": "skew_ladder",
+   "objective": {
+    "area_um2": 326728.3584,
+    "cells": 43163.0,
+    "latency_cycles": 22.0
+   },
+   "parent": "g1_bcastb_gen0_mesh8x8",
+   "record": {
+    "arch": {
+     "acc": {
+      "readout": "direct",
+      "style": "per_pe",
+      "width": 32
+     },
+     "cols": 8,
+     "dataflow": "output_stationary",
+     "pe": {
+      "acc_width": 32,
+      "style": "bcast_b",
+      "width": 8
+     },
+     "rows": 8,
+     "schedule": "wavefront",
+     "skew": {
+      "style": "ladder"
+     }
+    },
+    "candidate": "g2_ladder_g1_bcastb_gen0_mesh8x8",
+    "digest": "531efab6cc57",
+    "generation": 2,
+    "mutation": "each lane's delay chain cut to the depth that lane is read at (lane i needs i stages, not N): the same edge wiring with less storage behind it",
+    "parents": [
+     "g1_bcastb_gen0_mesh8x8"
+    ],
+    "synth": {
+     "area_um2": 326728.3584,
+     "array_rows": 8,
+     "cells": 43163,
+     "corner": "tt_025C_1v80",
+     "flops": 3408,
+     "library": "sky130_fd_sc_hd__tt_025C_1v80_nolp.lib",
+     "period_ps": 5000,
+     "simulated_at": "N=4, by chip/tb/tb_systolic_array.v",
+     "status": "ok",
+     "tier": "synth",
+     "top": "systolic_array"
+    },
+    "verify": {
+     "accumulators_checked": 3200,
+     "bench": "chip/tb/tb_systolic_array.v, unmodified",
+     "bench_declared_latency": 10,
+     "latency_at_bench_n": 10,
+     "latency_at_spec_n": 22,
+     "latency_check": "agrees",
+     "latency_measured_at_bench_n": 10,
+     "latency_rule": "2N + klen - 2",
+     "macs_exercised": 12800,
+     "mismatches": 0,
+     "status": "pass",
+     "tier": "rtl_sim",
+     "tiles": 200
+    }
+   }
+  },
+  {
+   "mutation": "bcast_a",
+   "objective": {
+    "area_um2": 377503.3056,
+    "cells": 44489.0,
+    "latency_cycles": 23.0
+   },
+   "parent": "g1_outreg_gen0_mesh8x8",
+   "record": {
+    "arch": {
+     "acc": {
+      "readout": "registered",
+      "style": "per_pe",
+      "width": 32
+     },
+     "cols": 8,
+     "dataflow": "output_stationary",
+     "pe": {
+      "acc_width": 32,
+      "style": "bcast_a",
+      "width": 8
+     },
+     "rows": 8,
+     "schedule": "wavefront",
+     "skew": {
+      "style": "shift"
+     }
+    },
+    "candidate": "g2_bcasta_g1_outreg_gen0_mesh8x8",
+    "digest": "a2baa58cf2fb",
+    "generation": 2,
+    "mutation": "A operand moved out of the element and into row delay registers: the mirror of the weight broadcast, trading the same register in the other direction",
+    "parents": [
+     "g1_outreg_gen0_mesh8x8"
+    ],
+    "synth": {
+     "area_um2": 377503.3056,
+     "array_rows": 8,
+     "cells": 44489,
+     "corner": "tt_025C_1v80",
+     "flops": 5457,
+     "library": "sky130_fd_sc_hd__tt_025C_1v80_nolp.lib",
+     "period_ps": 5000,
+     "simulated_at": "N=4, by chip/tb/tb_systolic_array.v",
+     "status": "ok",
+     "tier": "synth",
+     "top": "systolic_array"
+    },
+    "verify": {
+     "accumulators_checked": 3200,
+     "bench": "chip/tb/tb_systolic_array.v, unmodified",
+     "bench_declared_latency": 10,
+     "latency_at_bench_n": 11,
+     "latency_at_spec_n": 23,
+     "latency_check": "agrees",
+     "latency_measured_at_bench_n": 11,
+     "latency_rule": "2N + klen - 2 + 1 readout",
+     "macs_exercised": 12800,
+     "mismatches": 0,
+     "status": "pass",
+     "tier": "rtl_sim",
+     "tiles": 200
+    }
+   }
+  },
+  {
+   "mutation": "pipe_pe",
+   "objective": {
+    "area_um2": 404573.0176,
+    "cells": 45598.0,
+    "latency_cycles": 24.0
+   },
+   "parent": "g1_outreg_gen0_mesh8x8",
+   "record": {
+    "arch": {
+     "acc": {
+      "readout": "registered",
+      "style": "per_pe",
+      "width": 32
+     },
+     "cols": 8,
+     "dataflow": "output_stationary",
+     "pe": {
+      "acc_width": 32,
+      "pipe": "prod",
+      "style": "fwd",
+      "width": 8
+     },
+     "rows": 8,
+     "schedule": "wavefront",
+     "skew": {
+      "style": "shift"
+     }
+    },
+    "candidate": "g2_pipe_g1_outreg_gen0_mesh8x8",
+    "digest": "af6053f52752",
+    "generation": 2,
+    "mutation": "the product is registered inside the element and accumulated a cycle later: the multiply-to-accumulate path stops deciding the clock, at one cycle of latency and ACCW flip-flops per element",
+    "parents": [
+     "g1_outreg_gen0_mesh8x8"
+    ],
+    "synth": {
+     "area_um2": 404573.0176,
+     "array_rows": 8,
+     "cells": 45598,
+     "corner": "tt_025C_1v80",
+     "flops": 6481,
+     "library": "sky130_fd_sc_hd__tt_025C_1v80_nolp.lib",
+     "period_ps": 5000,
+     "simulated_at": "N=4, by chip/tb/tb_systolic_array.v",
+     "status": "ok",
+     "tier": "synth",
+     "top": "systolic_array"
+    },
+    "verify": {
+     "accumulators_checked": 3200,
+     "bench": "chip/tb/tb_systolic_array.v, unmodified",
+     "bench_declared_latency": 10,
+     "latency_at_bench_n": 12,
+     "latency_at_spec_n": 24,
+     "latency_check": "agrees",
+     "latency_measured_at_bench_n": 12,
+     "latency_rule": "2N + klen - 2 + 1 product register + 1 readout",
+     "macs_exercised": 12800,
+     "mismatches": 0,
+     "status": "pass",
+     "tier": "rtl_sim",
+     "tiles": 200
+    }
+   }
+  },
+  {
+   "mutation": "skew_ladder",
+   "objective": {
+    "area_um2": 377909.9456,
+    "cells": 44386.0,
+    "latency_cycles": 23.0
+   },
+   "parent": "g1_outreg_gen0_mesh8x8",
+   "record": {
+    "arch": {
+     "acc": {
+      "readout": "registered",
+      "style": "per_pe",
+      "width": 32
+     },
+     "cols": 8,
+     "dataflow": "output_stationary",
+     "pe": {
+      "acc_width": 32,
+      "style": "fwd",
+      "width": 8
+     },
+     "rows": 8,
+     "schedule": "wavefront",
+     "skew": {
+      "style": "ladder"
+     }
+    },
+    "candidate": "g2_ladder_g1_outreg_gen0_mesh8x8",
+    "digest": "5f33a0ecff6b",
+    "generation": 2,
+    "mutation": "each lane's delay chain cut to the depth that lane is read at (lane i needs i stages, not N): the same edge wiring with less storage behind it",
+    "parents": [
+     "g1_outreg_gen0_mesh8x8"
+    ],
+    "synth": {
+     "area_um2": 377909.9456,
+     "array_rows": 8,
+     "cells": 44386,
+     "corner": "tt_025C_1v80",
+     "flops": 5457,
+     "library": "sky130_fd_sc_hd__tt_025C_1v80_nolp.lib",
+     "period_ps": 5000,
+     "simulated_at": "N=4, by chip/tb/tb_systolic_array.v",
+     "status": "ok",
+     "tier": "synth",
+     "top": "systolic_array"
+    },
+    "verify": {
+     "accumulators_checked": 3200,
+     "bench": "chip/tb/tb_systolic_array.v, unmodified",
+     "bench_declared_latency": 10,
+     "latency_at_bench_n": 11,
+     "latency_at_spec_n": 23,
+     "latency_check": "agrees",
+     "latency_measured_at_bench_n": 11,
+     "latency_rule": "2N + klen - 2 + 1 readout",
+     "macs_exercised": 12800,
+     "mismatches": 0,
+     "status": "pass",
+     "tier": "rtl_sim",
+     "tiles": 200
+    }
+   }
+  },
+  {
+   "mutation": "pipe_pe",
+   "objective": {
+    "area_um2": 351931.28,
+    "cells": 43641.0,
+    "latency_cycles": 23.0
+   },
+   "parent": "g2_bcasta_gen0_mesh8x8",
+   "record": {
+    "arch": {
+     "acc": {
+      "readout": "direct",
+      "style": "per_pe",
+      "width": 32
+     },
+     "cols": 8,
+     "dataflow": "output_stationary",
+     "pe": {
+      "acc_width": 32,
+      "pipe": "prod",
+      "style": "bcast_a",
+      "width": 8
+     },
+     "rows": 8,
+     "schedule": "wavefront",
+     "skew": {
+      "style": "shift"
+     }
+    },
+    "candidate": "g2_pipe_g2_bcasta_gen0_mesh8x8",
+    "digest": "7ac5e623be27",
+    "generation": 2,
+    "mutation": "the product is registered inside the element and accumulated a cycle later: the multiply-to-accumulate path stops deciding the clock, at one cycle of latency and ACCW flip-flops per element",
+    "parents": [
+     "g2_bcasta_gen0_mesh8x8"
+    ],
+    "synth": {
+     "area_um2": 351931.28,
+     "array_rows": 8,
+     "cells": 43641,
+     "corner": "tt_025C_1v80",
+     "flops": 4432,
+     "library": "sky130_fd_sc_hd__tt_025C_1v80_nolp.lib",
+     "period_ps": 5000,
+     "simulated_at": "N=4, by chip/tb/tb_systolic_array.v",
+     "status": "ok",
+     "tier": "synth",
+     "top": "systolic_array"
+    },
+    "verify": {
+     "accumulators_checked": 3200,
+     "bench": "chip/tb/tb_systolic_array.v, unmodified",
+     "bench_declared_latency": 10,
+     "latency_at_bench_n": 11,
+     "latency_at_spec_n": 23,
+     "latency_check": "agrees",
+     "latency_measured_at_bench_n": 11,
+     "latency_rule": "2N + klen - 2 + 1 product register",
+     "macs_exercised": 12800,
+     "mismatches": 0,
+     "status": "pass",
+     "tier": "rtl_sim",
+     "tiles": 200
+    }
+   }
+  },
+  {
+   "mutation": "skew_ladder",
+   "objective": {
+    "area_um2": 326164.0672,
+    "cells": 42313.0,
+    "latency_cycles": 22.0
+   },
+   "parent": "g2_bcasta_gen0_mesh8x8",
+   "record": {
+    "arch": {
+     "acc": {
+      "readout": "direct",
+      "style": "per_pe",
+      "width": 32
+     },
+     "cols": 8,
+     "dataflow": "output_stationary",
+     "pe": {
+      "acc_width": 32,
+      "style": "bcast_a",
+      "width": 8
+     },
+     "rows": 8,
+     "schedule": "wavefront",
+     "skew": {
+      "style": "ladder"
+     }
+    },
+    "candidate": "g2_ladder_g2_bcasta_gen0_mesh8x8",
+    "digest": "3f7271b091ff",
+    "generation": 2,
+    "mutation": "each lane's delay chain cut to the depth that lane is read at (lane i needs i stages, not N): the same edge wiring with less storage behind it",
+    "parents": [
+     "g2_bcasta_gen0_mesh8x8"
+    ],
+    "synth": {
+     "area_um2": 326164.0672,
+     "array_rows": 8,
+     "cells": 42313,
+     "corner": "tt_025C_1v80",
+     "flops": 3408,
+     "library": "sky130_fd_sc_hd__tt_025C_1v80_nolp.lib",
+     "period_ps": 5000,
+     "simulated_at": "N=4, by chip/tb/tb_systolic_array.v",
+     "status": "ok",
+     "tier": "synth",
+     "top": "systolic_array"
+    },
+    "verify": {
+     "accumulators_checked": 3200,
+     "bench": "chip/tb/tb_systolic_array.v, unmodified",
+     "bench_declared_latency": 10,
+     "latency_at_bench_n": 10,
+     "latency_at_spec_n": 22,
+     "latency_check": "agrees",
+     "latency_measured_at_bench_n": 10,
+     "latency_rule": "2N + klen - 2",
+     "macs_exercised": 12800,
+     "mismatches": 0,
+     "status": "pass",
+     "tier": "rtl_sim",
+     "tiles": 200
+    }
+   }
+  },
+  {
+   "mutation": "pipe_pe",
+   "objective": {
+    "area_um2": 352455.5328,
+    "cells": 44508.0,
+    "latency_cycles": 23.0
+   },
+   "parent": "g2_ladder_gen0_mesh8x8",
+   "record": {
+    "arch": {
+     "acc": {
+      "readout": "direct",
+      "style": "per_pe",
+      "width": 32
+     },
+     "cols": 8,
+     "dataflow": "output_stationary",
+     "pe": {
+      "acc_width": 32,
+      "pipe": "prod",
+      "style": "fwd",
+      "width": 8
+     },
+     "rows": 8,
+     "schedule": "wavefront",
+     "skew": {
+      "style": "ladder"
+     }
+    },
+    "candidate": "g2_pipe_g2_ladder_gen0_mesh8x8",
+    "digest": "a6d48c0c737e",
+    "generation": 2,
+    "mutation": "the product is registered inside the element and accumulated a cycle later: the multiply-to-accumulate path stops deciding the clock, at one cycle of latency and ACCW flip-flops per element",
+    "parents": [
+     "g2_ladder_gen0_mesh8x8"
+    ],
+    "synth": {
+     "area_um2": 352455.5328,
+     "array_rows": 8,
+     "cells": 44508,
+     "corner": "tt_025C_1v80",
+     "flops": 4432,
+     "library": "sky130_fd_sc_hd__tt_025C_1v80_nolp.lib",
+     "period_ps": 5000,
+     "simulated_at": "N=4, by chip/tb/tb_systolic_array.v",
+     "status": "ok",
+     "tier": "synth",
+     "top": "systolic_array"
+    },
+    "verify": {
+     "accumulators_checked": 3200,
+     "bench": "chip/tb/tb_systolic_array.v, unmodified",
+     "bench_declared_latency": 10,
+     "latency_at_bench_n": 11,
+     "latency_at_spec_n": 23,
+     "latency_check": "agrees",
+     "latency_measured_at_bench_n": 11,
+     "latency_rule": "2N + klen - 2 + 1 product register",
+     "macs_exercised": 12800,
+     "mismatches": 0,
+     "status": "pass",
+     "tier": "rtl_sim",
+     "tiles": 200
+    }
+   }
+  },
+  {
+   "mutation": "bcast_a",
+   "objective": {
+    "area_um2": 20245.6672,
+    "cells": 2628.0,
+    "latency_cycles": 4.0
+   },
+   "parent": "tiny2x2",
+   "record": {
+    "arch": {
+     "acc": {
+      "readout": "direct",
+      "style": "per_pe",
+      "width": 32
+     },
+     "cols": 2,
+     "dataflow": "output_stationary",
+     "pe": {
+      "acc_width": 32,
+      "style": "bcast_a",
+      "width": 8
+     },
+     "rows": 2,
+     "schedule": "wavefront",
+     "skew": {
+      "style": "shift"
+     }
+    },
+    "candidate": "g2_bcasta_tiny2x2",
+    "digest": "36a722d9eb6c",
+    "generation": 2,
+    "mutation": "A operand moved out of the element and into row delay registers: the mirror of the weight broadcast, trading the same register in the other direction",
+    "parents": [
+     "tiny2x2"
+    ],
+    "synth": {
+     "area_um2": 20245.6672,
+     "array_rows": 2,
+     "cells": 2628,
+     "corner": "tt_025C_1v80",
+     "flops": 192,
+     "library": "sky130_fd_sc_hd__tt_025C_1v80_nolp.lib",
+     "period_ps": 5000,
+     "simulated_at": "N=4, by chip/tb/tb_systolic_array.v",
+     "status": "ok",
+     "tier": "synth",
+     "top": "systolic_array"
+    },
+    "verify": {
+     "accumulators_checked": 3200,
+     "bench": "chip/tb/tb_systolic_array.v, unmodified",
+     "bench_declared_latency": 10,
+     "latency_at_bench_n": 10,
+     "latency_at_spec_n": 4,
+     "latency_check": "agrees",
+     "latency_measured_at_bench_n": 10,
+     "latency_rule": "2N + klen - 2",
+     "macs_exercised": 12800,
+     "mismatches": 0,
+     "status": "pass",
+     "tier": "rtl_sim",
+     "tiles": 200
+    }
+   }
+  },
+  {
+   "mutation": "bcast_b",
+   "objective": {
+    "area_um2": 20309.4784,
+    "cells": 2635.0,
+    "latency_cycles": 4.0
+   },
+   "parent": "tiny2x2",
+   "record": {
+    "arch": {
+     "acc": {
+      "readout": "direct",
+      "style": "per_pe",
+      "width": 32
+     },
+     "cols": 2,
+     "dataflow": "output_stationary",
+     "pe": {
+      "acc_width": 32,
+      "style": "bcast_b",
+      "width": 8
+     },
+     "rows": 2,
+     "schedule": "wavefront",
+     "skew": {
+      "style": "shift"
+     }
+    },
+    "candidate": "g1_bcastb_tiny2x2",
+    "digest": "d45493c2ed37",
+    "generation": 2,
+    "mutation": "B operand moved out of the element and into per-row delay registers: one register fewer per PE, one chain per array",
+    "parents": [
+     "tiny2x2"
+    ],
+    "synth": {
+     "area_um2": 20309.4784,
+     "array_rows": 2,
+     "cells": 2635,
+     "corner": "tt_025C_1v80",
+     "flops": 192,
+     "library": "sky130_fd_sc_hd__tt_025C_1v80_nolp.lib",
+     "period_ps": 5000,
+     "simulated_at": "N=4, by chip/tb/tb_systolic_array.v",
+     "status": "ok",
+     "tier": "synth",
+     "top": "systolic_array"
+    },
+    "verify": {
+     "accumulators_checked": 3200,
+     "bench": "chip/tb/tb_systolic_array.v, unmodified",
+     "bench_declared_latency": 10,
+     "latency_at_bench_n": 6,
+     "latency_at_spec_n": 4,
+     "latency_rule": "2N + klen - 2",
+     "macs_exercised": 12800,
+     "mismatches": 0,
+     "status": "pass",
+     "tier": "rtl_sim",
+     "tiles": 200
+    }
+   }
+  },
+  {
+   "mutation": "out_register",
+   "objective": {
+    "area_um2": 23620.1536,
+    "cells": 2801.0,
+    "latency_cycles": 5.0
+   },
+   "parent": "tiny2x2",
+   "record": {
+    "arch": {
+     "acc": {
+      "readout": "registered",
+      "style": "per_pe",
+      "width": 32
+     },
+     "cols": 2,
+     "dataflow": "output_stationary",
+     "pe": {
+      "acc_width": 32,
+      "style": "fwd",
+      "width": 8
+     },
+     "rows": 2,
+     "schedule": "wavefront",
+     "skew": {
+      "style": "shift"
+     }
+    },
+    "candidate": "g1_outreg_probe",
+    "digest": "83aad016ca66",
+    "generation": 2,
+    "mutation": "an output register between the accumulators and the pin, with out_valid one cycle later: one pipeline stage bought for one cycle of latency",
+    "parents": [
+     "probe"
+    ],
+    "synth": {
+     "area_um2": 23620.1536,
+     "array_rows": 2,
+     "cells": 2801,
+     "corner": "tt_025C_1v80",
+     "flops": 321,
+     "library": "sky130_fd_sc_hd__tt_025C_1v80_nolp.lib",
+     "period_ps": 5000,
+     "simulated_at": "N=4, by chip/tb/tb_systolic_array.v",
+     "status": "ok",
+     "tier": "synth",
+     "top": "systolic_array"
+    },
+    "verify": {
+     "accumulators_checked": 3200,
+     "bench": "chip/tb/tb_systolic_array.v, unmodified",
+     "bench_declared_latency": 10,
+     "latency_at_bench_n": 7,
+     "latency_at_spec_n": 5,
+     "latency_rule": "2N + klen - 2 + 1 readout",
+     "macs_exercised": 12800,
+     "mismatches": 0,
+     "status": "pass",
+     "tier": "rtl_sim",
+     "tiles": 200
+    }
+   }
+  },
+  {
+   "mutation": "pipe_pe",
+   "objective": {
+    "area_um2": 22211.3024,
+    "cells": 2733.0,
+    "latency_cycles": 5.0
+   },
+   "parent": "tiny2x2",
+   "record": {
+    "arch": {
+     "acc": {
+      "readout": "direct",
+      "style": "per_pe",
+      "width": 32
+     },
+     "cols": 2,
+     "dataflow": "output_stationary",
+     "pe": {
+      "acc_width": 32,
+      "pipe": "prod",
+      "style": "fwd",
+      "width": 8
+     },
+     "rows": 2,
+     "schedule": "wavefront",
+     "skew": {
+      "style": "shift"
+     }
+    },
+    "candidate": "g2_pipe_tiny2x2",
+    "digest": "014c0ecb0314",
+    "generation": 2,
+    "mutation": "the product is registered inside the element and accumulated a cycle later: the multiply-to-accumulate path stops deciding the clock, at one cycle of latency and ACCW flip-flops per element",
+    "parents": [
+     "tiny2x2"
+    ],
+    "synth": {
+     "area_um2": 22211.3024,
+     "array_rows": 2,
+     "cells": 2733,
+     "corner": "tt_025C_1v80",
+     "flops": 256,
+     "library": "sky130_fd_sc_hd__tt_025C_1v80_nolp.lib",
+     "period_ps": 5000,
+     "simulated_at": "N=4, by chip/tb/tb_systolic_array.v",
+     "status": "ok",
+     "tier": "synth",
+     "top": "systolic_array"
+    },
+    "verify": {
+     "accumulators_checked": 3200,
+     "bench": "chip/tb/tb_systolic_array.v, unmodified",
+     "bench_declared_latency": 10,
+     "latency_at_bench_n": 11,
+     "latency_at_spec_n": 5,
+     "latency_check": "agrees",
+     "latency_measured_at_bench_n": 11,
+     "latency_rule": "2N + klen - 2 + 1 product register",
+     "macs_exercised": 12800,
+     "mismatches": 0,
+     "status": "pass",
+     "tier": "rtl_sim",
+     "tiles": 200
+    }
+   }
+  },
+  {
+   "mutation": "skew_ladder",
+   "objective": {
+    "area_um2": 20373.2896,
+    "cells": 2636.0,
+    "latency_cycles": 4.0
+   },
+   "parent": "tiny2x2",
+   "record": {
+    "arch": {
+     "acc": {
+      "readout": "direct",
+      "style": "per_pe",
+      "width": 32
+     },
+     "cols": 2,
+     "dataflow": "output_stationary",
+     "pe": {
+      "acc_width": 32,
+      "style": "fwd",
+      "width": 8
+     },
+     "rows": 2,
+     "schedule": "wavefront",
+     "skew": {
+      "style": "ladder"
+     }
+    },
+    "candidate": "g2_ladder_tiny2x2",
+    "digest": "b9519320f5c8",
+    "generation": 2,
+    "mutation": "each lane's delay chain cut to the depth that lane is read at (lane i needs i stages, not N): the same edge wiring with less storage behind it",
+    "parents": [
+     "tiny2x2"
+    ],
+    "synth": {
+     "area_um2": 20373.2896,
+     "array_rows": 2,
+     "cells": 2636,
+     "corner": "tt_025C_1v80",
+     "flops": 192,
+     "library": "sky130_fd_sc_hd__tt_025C_1v80_nolp.lib",
+     "period_ps": 5000,
+     "simulated_at": "N=4, by chip/tb/tb_systolic_array.v",
+     "status": "ok",
+     "tier": "synth",
+     "top": "systolic_array"
+    },
+    "verify": {
+     "accumulators_checked": 3200,
+     "bench": "chip/tb/tb_systolic_array.v, unmodified",
+     "bench_declared_latency": 10,
+     "latency_at_bench_n": 10,
+     "latency_at_spec_n": 4,
+     "latency_check": "agrees",
+     "latency_measured_at_bench_n": 10,
+     "latency_rule": "2N + klen - 2",
+     "macs_exercised": 12800,
+     "mismatches": 0,
+     "status": "pass",
+     "tier": "rtl_sim",
+     "tiles": 200
+    }
+   }
+  }
+ ],
+ "verdict": {
+  "2x2": {
+   "measured": [
+    "g2_bcasta_tiny2x2",
+    "g1_bcastb_tiny2x2",
+    "g1_outreg_probe",
+    "g2_pipe_tiny2x2",
+    "g2_ladder_tiny2x2"
+   ],
+   "note": "no baseline at this size in the report"
+  },
+  "8x8": {
+   "baseline": {
+    "area_um2": 326909.7824,
+    "candidate": "gen0_mesh8x8",
+    "cells": 42192.0,
+    "digest": "d85a6738d250",
+    "latency_cycles": 22.0
+   },
+   "dominated": [
+    "g2_bcasta_gen0_mesh8x8",
+    "g1_bcastb_gen0_mesh8x8",
+    "g1_outreg_gen0_mesh8x8",
+    "g2_pipe_gen0_mesh8x8",
+    "g2_ladder_gen0_mesh8x8",
+    "g1_bcastb_outreg_gen0_mesh8x8",
+    "g2_pipe_g1_bcastb_gen0_mesh8x8",
+    "g2_ladder_g1_bcastb_gen0_mesh8x8",
+    "g2_bcasta_g1_outreg_gen0_mesh8x8",
+    "g2_pipe_g1_outreg_gen0_mesh8x8",
+    "g2_ladder_g1_outreg_gen0_mesh8x8",
+    "g2_pipe_g2_bcasta_gen0_mesh8x8",
+    "g2_ladder_g2_bcasta_gen0_mesh8x8",
+    "g2_pipe_g2_ladder_gen0_mesh8x8"
+   ],
+   "faster": [],
+   "smaller": [
+    "g2_bcasta_g1_bcastb_gen0_mesh8x8"
+   ],
+   "smaller_and_faster": []
+  }
+ }
+}

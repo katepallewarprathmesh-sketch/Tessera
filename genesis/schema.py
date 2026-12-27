@@ -28,10 +28,17 @@ from typing import Dict, List, Tuple
 
 SCHEMA_VERSION = 1
 
+# Fields the representation gained after Generation 0 was measured, and the value each of
+# them has for Gen 0's machine. A field at this value is not part of a candidate's id.
+GEN0_FIELD_VALUES = {("pe", "pipe"): "none"}
+
 # The closed vocabularies. A value outside these is not "unusual", it is invalid:
 # the emitters have code paths for exactly these and no others.
-PE_STYLES = ("fwd", "bcast_b")
-SKEW_STYLES = ("shift", "fifo")
+# Which operand a PE forwards through itself, and which the array carries for it.
+# Gen 0 forwards both. Each of the four combinations is a different machine.
+PE_STYLES = ("fwd", "bcast_b", "bcast_a", "mac")
+SKEW_STYLES = ("shift", "fifo", "ladder")
+PIPE_STYLES = ("none", "prod")
 ACC_STYLES = ("per_pe",)
 READOUTS = ("direct", "registered")
 DATAFLOWS = ("output_stationary",)
@@ -45,36 +52,62 @@ class Illegal(Exception):
 class PE:
     """One processing element.
 
-    style:
-      fwd      -- multiply, accumulate, and register both operands forward. This is the
-                  hand written mac_pe.v of Generation 0, operand for operand.
-      bcast_b  -- the same arithmetic, but the B operand is broadcast from the edge with
-                  per-row delay registers instead of being forwarded through every PE.
-                  Fewer registers inside the PE, more outside it; whether that is a win is
-                  a measurement, not an assumption.
+    style -- which operand this element forwards onward, and which the array carries:
+      fwd      -- forward both A and B through the element. Generation 0, operand for
+                  operand: the hand written mac_pe.v.
+      bcast_b  -- A is forwarded, B is carried in per-row delay registers in the array.
+                  Fewer registers inside the PE, one chain more outside it.
+      bcast_a  -- B is forwarded, A is carried in per-row delay registers. The mirror of
+                  bcast_b: A is constant along a row and B constant down a column, so
+                  either one can be hoisted, and the two are not the same machine.
+      mac      -- neither operand is forwarded: the element is a multiplier and an
+                  accumulator with no operand pipeline at all, and the array carries both
+                  hops. The smallest element the port contract admits.
+
+    pipe -- where the product is registered:
+      none     -- the multiply sits on the accumulate path, as in Gen 0. This is the path
+                  that decides the array's clock, so it is the one worth breaking.
+      prod     -- the product is captured in a register and accumulated one cycle later:
+                  a shorter multiply-to-accumulate path for one cycle of latency and
+                  ACCW flip-flops per element.
     """
 
     width: int = 8
     acc_width: int = 32
     style: str = "fwd"
+    pipe: str = "none"
 
     def validate(self) -> None:
         if self.style not in PE_STYLES:
             raise Illegal(f"pe.style {self.style!r} is not one of {PE_STYLES}")
+        if self.pipe not in PIPE_STYLES:
+            raise Illegal(f"pe.pipe {self.pipe!r} is not one of {PIPE_STYLES}")
         if not 1 <= self.width <= 32:
             raise Illegal(f"pe.width {self.width} outside 1..32")
         if self.acc_width < 2 * self.width:
             raise Illegal("pe.acc_width must hold a full product without truncation")
+
+    # ------------------------------------------------ what the array must carry instead
+    def forwards_a(self) -> bool:
+        return self.style in ("fwd", "bcast_b")
+
+    def forwards_b(self) -> bool:
+        return self.style in ("fwd", "bcast_a")
 
 
 @dataclass(frozen=True)
 class Skew:
     """How the operand streams are delayed against each other at the array edge.
 
-    shift -- a chain of registers per lane, one per row or column. Gen 0.
-    fifo  -- the same delays expressed as a small circular buffer, which is what a
-             memory compiler would produce. Same latency, different structure, so the
-             cells move and the behaviour must not.
+    shift  -- a chain of registers per lane, one per row or column, N stages deep for
+              every lane. Gen 0, and it builds N stages per lane when only the first
+              (lane-1) are ever read.
+    fifo   -- the same delays expressed as a small circular buffer, which is what a
+              memory compiler would produce. Same latency, different structure, so the
+              cells move and the behaviour must not.
+    ladder -- a chain per lane only as deep as that lane's delay needs: lane i has i
+              stages, because lane i is read at stage i-1 and nothing else. The same
+              wiring at the array edge with less storage behind it.
     """
 
     style: str = "shift"
@@ -138,15 +171,36 @@ class Fabric:
 
     def latency(self, klen: int) -> int:
         """Cycles from start pulse to out_valid, by contract."""
-        n = max(self.rows, self.cols)
+        return self.latency_at(max(self.rows, self.cols), klen)
+
+    def latency_at(self, n: int, klen: int) -> int:
+        """The same rule evaluated on an n by n array.
+
+        It exists because the bench drives a 4 by 4 array while the cost is reported for
+        the size the candidate claims, so "the latency the bench saw" and "the latency this
+        architecture has" are two evaluations of one rule, not two numbers.
+        """
+        extra = (1 if self.pe.pipe == "prod" else 0) + \
+                (1 if self.acc.readout == "registered" else 0)
         if self.schedule == "wavefront":
-            return 2 * n + klen - 2
+            return 2 * n + klen - 2 + extra
         if self.schedule == "mult2":
             # one multiplier serves two columns on alternate cycles, so the tap stream
             # takes twice as long to cross: the fill and drain are unchanged, the
             # streaming phase doubles
-            return 2 * n + 2 * klen - 2
+            return 2 * n + 2 * klen - 2 + extra
         raise Illegal(f"no latency rule for schedule {self.schedule!r}")
+
+    def latency_rule(self) -> str:
+        """The rule as it is written on a report, derived from the fields, not copied."""
+        base = {"wavefront": "2N + klen - 2", "mult2": "2N + 2*klen - 2"}.get(self.schedule)
+        if base is None:
+            raise Illegal(f"no latency rule for schedule {self.schedule!r}")
+        if self.pe.pipe == "prod":
+            base += " + 1 product register"
+        if self.acc.readout == "registered":
+            base += " + 1 readout"
+        return base
 
     def port_shape(self) -> Dict[str, Tuple[int, int]]:
         """The port list every candidate must keep.
@@ -187,8 +241,22 @@ class ArchSpec:
 
     # ------------------------------------------------------------------ identity
     def structure(self) -> Dict[str, object]:
-        """The part that decides what the hardware is. Lineage is not hardware."""
+        """The part that decides what the hardware is. Lineage is not hardware.
+
+        A field that the schema gained later and that sits at its Generation 0 value is
+        left out of the id. That is not a convenience: "pipe absent" and "pipe none" are
+        the same machine, so they must hash to the same id, while "pipe prod" is a
+        different machine and must not. Without the rule, adding a field to the
+        representation silently renames every design already measured, and a published id
+        that stops resolving is worse than a field that is occasionally omitted.
+        """
         f = asdict(self.fabric)
+        for path, gen0_value in GEN0_FIELD_VALUES.items():
+            parent = f
+            for step in path[:-1]:
+                parent = parent[step]
+            if parent.get(path[-1]) == gen0_value:
+                del parent[path[-1]]
         return f
 
     def canonical(self) -> str:
@@ -208,7 +276,8 @@ class ArchSpec:
         fabric = Fabric(
             rows=int(f["rows"]), cols=int(f["cols"]), dataflow=f["dataflow"],
             pe=PE(**{"width": f["pe"]["width"], "acc_width": f["pe"]["acc_width"],
-                     "style": f["pe"]["style"]}),
+                     "style": f["pe"]["style"],
+                     "pipe": f["pe"].get("pipe", "none")}),
             skew=Skew(style=f["skew"]["style"]),
             acc=Acc(style=f["acc"]["style"], width=f["acc"]["width"],
                     readout=f["acc"].get("readout", "direct")),
@@ -265,5 +334,8 @@ def gen0() -> ArchSpec:
 def describe(spec: ArchSpec) -> str:
     f = spec.fabric
     return (f"{spec.name}: {f.rows}x{f.cols} {f.dataflow} · pe {f.pe.style} "
-            f"{f.pe.width}b·acc{f.pe.acc_width} · skew {f.skew.style} · "
-            f"acc {f.acc.style} · sched {f.schedule} · {spec.digest()}")
+            f"{f.pe.width}b·acc{f.pe.acc_width}"
+            + ("" if f.pe.pipe == "none" else f"·{f.pe.pipe}")
+            + f" · skew {f.skew.style} · acc {f.acc.style}"
+            + ("" if f.acc.readout == "direct" else f"/{f.acc.readout}")
+            + f" · sched {f.schedule} · {spec.digest()}")

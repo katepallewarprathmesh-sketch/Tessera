@@ -119,12 +119,32 @@ written 42,320 through the same mapper. Ledger implemented: a bundle re-derives 
 from the artifacts and fails when a claim or a log is edited (both asserted in the test
 suite). Command: `make genesis-verify`.
 
-**P1 — the cycle axis. NEXT.** Schedule-changing mutations (`mult_share2`,
-`cluster_acc`, `pipe_pe`) with a per-candidate generated bench. **Gate G1:** any candidate
+**P1 — the cycle axis. IN PROGRESS, ONE GENERATION FROM THE KILL CRITERION.**
+Schedule-changing and structure-changing mutations, each with its own latency contract and
+a latency that is *counted* in simulation rather than declared. **Gate G1:** any candidate
 with *both* fewer cells and lower latency at equal correctness, on the same corner.
+
+Where it stands after two generations:
+
+| generation | candidates | outcome |
+|---|---|---|
+| 1 | 5 + a hand-written control | null: every behaviour-preserving rewrite cost more cells at the same latency |
+| 2 | 20 (broadcast A, broadcast B, registered product, cut delay chains, and every composition) | **still null as an improvement**: the best is 42,184 cells against the baseline's 42,192 — 8 cells, 0.02 %, at identical latency |
+
+The eight-cell result is a tie and is reported as a tie. What generation 2 did establish is
+where the area actually is and is not: hoisting one operand hop out of the element *costs*
+180 cells, hoisting both saves 8, registering the product costs 1,367 and a cycle, and
+cutting the delay chains to the depth each lane is read at costs 1,089 because the mapper had
+already deleted the storage nobody read. Every one of those is a fact about this interface at
+this corner, and none of them is a win.
+
 **Kill criterion:** three generations and no such candidate ⇒ stop selling "better
-architecture" and sell the audit and variant-factory only. This is the single most
-important gate in the plan and it is deliberately falsifiable.
+architecture" and sell the audit and variant-factory only. Generation 3 is the last one
+before that fires, so it is spent on the only structure that could plausibly move both axes:
+`mult_share2` — one multiplier serving two columns on alternate cycles. It halves the
+largest structure in the array, and the reason it is not already measured is that the
+Generation 0 bench presents one tap per cycle, so a half-rate fabric needs an elastic input
+buffer whose own cost has to be counted in the same number, not assumed away.
 
 **P2 — third-party reproducible.** One command that a customer runs on their own machine
 and gets bit-identical numbers, plus a hosted ledger that verifies on push. **Gate G2:** a
@@ -171,15 +191,22 @@ energy per inference, verified end to end.
 
 ## 10. Next fourteen days, concretely
 
-1. `genesis/emit_bench.py` — per-candidate bench with the golden model inside, latency
-   contract emitted with the design. *(blocking everything in P1)*
-2. `mult_share2` mutation — half the multipliers, twice the tap stream; measure both sides.
-3. `experiments/genesis_g2.py` — generation 2 report; diff against generation 1 line for line.
+1. `genesis/emit_bench.py` — a per-candidate bench with the golden model inside it, so an
+   interface change (an elastic input buffer, a partial-sum port) can be decided by evidence
+   instead of by the one bench this repository happens to have. *(still the blocker under
+   everything below)*
+2. `mult_share2` mutation — half the multipliers, twice the tap stream, with the input
+   buffer costed inside the candidate. This is generation 3 and it is the last one before
+   the G1 kill criterion fires.
+3. ~~`experiments/genesis_g2.py`~~ — **done**, `reports/genesis/generation2.json`, twenty
+   candidates, verdict computed from the records rather than typed by hand.
 4. Route the smallest candidate that fits this box end to end, 0 violations, and put the
    routed clock in the same table as the mapped cells so the two tiers are visible side by side.
 5. Three external workloads through the same flow (a keyword spotter, a small detector
    head, one transformer block), each with its own integer reference.
+6. Sell the thing that already works: a signed evidence bundle for somebody else's
+   accelerator variant. That does not wait on G1.
 
 Deliverable of the fortnight: **either a candidate that beats the baseline on a measured
 axis, or a documented generation proving the search space as currently typed cannot** —
-both are worth money, and only one of them was true for Generation 1.
+both are worth money, and only one of them was true for Generation 1 and for Generation 2.

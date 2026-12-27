@@ -1,0 +1,152 @@
+{
+ "artifacts": {
+  "array.sv": {
+   "present": true,
+   "sha256": "7e34340ead077ab862227d54a86ce789cef892c1ad2d2b322bc518c90757a7e0",
+   "why": "the emitted compute array"
+  },
+  "netlist.v": {
+   "present": true,
+   "sha256": "8f2e71fd75a64dd3d69e08210ae654ad88cc41e10310983e40ce40a18e9eb2b4",
+   "why": "the mapped netlist"
+  },
+  "pe.sv": {
+   "present": true,
+   "sha256": "031128374d0d38e0dad80e7f417d56af437d7931bef7eedc102374c51365e75e",
+   "why": "the emitted processing element"
+  },
+  "shim.sv": {
+   "present": true,
+   "sha256": "b710f4441ec14032d7aebc692a69d17538683712c44d5c89aa9c876f3a94e6b9",
+   "why": "the generated design under the hand written module name"
+  },
+  "sim.log": {
+   "present": true,
+   "sha256": "7abce12fd8c959d2ebd423ed43e455e47dd1d1988a52f0fa93805e4e331ba2ee",
+   "why": "the unmodified Generation 0 bench's output for this design"
+  },
+  "spec.json": {
+   "present": true,
+   "sha256": "540a4a54e0be305138149be2664a18bea175ab0ff05084a6ce0267daf167e0f1",
+   "why": "the architecture description the candidate was built from"
+  },
+  "synth.log": {
+   "present": true,
+   "sha256": "1fbcca6d9ed44484618c7b0018e49fb867bc61f4487dc1ae99e651b3373dc25c",
+   "why": "the mapper's output for this design"
+  }
+ },
+ "candidate": "g2_bcasta_tiny2x2",
+ "claims": [
+  {
+   "claim": "tiles",
+   "derived_from": "sim.log",
+   "produced_by": "chip/tb/tb_systolic_array.v",
+   "tier": "rtl_sim",
+   "value": 200.0
+  },
+  {
+   "claim": "accumulators_checked",
+   "derived_from": "sim.log",
+   "produced_by": "chip/tb/tb_systolic_array.v",
+   "tier": "rtl_sim",
+   "value": 3200.0
+  },
+  {
+   "claim": "macs_exercised",
+   "derived_from": "sim.log",
+   "produced_by": "chip/tb/tb_systolic_array.v",
+   "tier": "rtl_sim",
+   "value": 12800.0
+  },
+  {
+   "claim": "mismatches",
+   "derived_from": "sim.log",
+   "produced_by": "chip/tb/tb_systolic_array.v",
+   "tier": "rtl_sim",
+   "value": 0.0
+  },
+  {
+   "claim": "bench_passed",
+   "derived_from": "sim.log",
+   "produced_by": "chip/tb/tb_systolic_array.v",
+   "tier": "rtl_sim",
+   "value": 1.0
+  },
+  {
+   "claim": "area_um2",
+   "derived_from": "synth.log",
+   "produced_by": "physical/synth.tcl + standard cell liberty",
+   "tier": "synth",
+   "value": 20245.6672
+  },
+  {
+   "claim": "cells",
+   "derived_from": "synth.log",
+   "produced_by": "physical/synth.tcl + standard cell liberty",
+   "tier": "synth",
+   "value": 2628.0
+  },
+  {
+   "claim": "flops",
+   "derived_from": "synth.log",
+   "produced_by": "physical/synth.tcl + standard cell liberty",
+   "tier": "synth",
+   "value": 192.0
+  }
+ ],
+ "declared": {
+  "latency_at_spec_n": 4,
+  "latency_rule": "2N + klen - 2"
+ },
+ "digest": "36a722d9eb6c",
+ "environment": {
+  "bench": "chip/tb/tb_systolic_array.v",
+  "bench_sha256": "77e330a2df3d617b74d17d90219ad6e94bd6ec74d0f7fe60b946232d3de8d3f7",
+  "dont_use_sha256": "88cd93a6c2feb1fb6f5bf0b2e38d965f1d25bcccf59bce366eecd5379183c68c",
+  "library_sha256": "41109b3f17709fe3808cde48b2588b6568b5ef8f489547a57dd998aaf1db4204",
+  "python": "Python 3.13.18",
+  "race": "sky130_fd_sc_hd__tt_025C_1v80_nolp.lib",
+  "simulator": "Icarus Verilog version 14.0 (devel) (s20260301-1737-g2ddf78877-dirty)",
+  "synth_script_sha256": "eb818fc406ab3babe0fb8fc5eaf26ee2cdf563a33674edefdb87f28574d77d0c",
+  "synthesis": "Yosys 0.72+120 (git sha1 792a22c39, Release, Clang /usr/bin/clang++ 21.1.8)"
+ },
+ "format": "tessera-genesis-bundle/1",
+ "mutation": "A operand moved out of the element and into row delay registers: the mirror of the weight broadcast, trading the same register in the other direction",
+ "note": "claims are re-derived from the artifacts at verification time; this file is a summary and a signature, not the source",
+ "parents": [
+  "tiny2x2"
+ ],
+ "signature": "edf2b1638d58b3c966f99a07abb649b3413a76064eecadb9adbcc17a8a774aa8",
+ "spec": {
+  "digest": "36a722d9eb6c",
+  "fabric": {
+   "acc": {
+    "readout": "direct",
+    "style": "per_pe",
+    "width": 32
+   },
+   "cols": 2,
+   "dataflow": "output_stationary",
+   "pe": {
+    "acc_width": 32,
+    "pipe": "none",
+    "style": "bcast_a",
+    "width": 8
+   },
+   "rows": 2,
+   "schedule": "wavefront",
+   "skew": {
+    "style": "shift"
+   }
+  },
+  "generation": 2,
+  "mutation": "A operand moved out of the element and into row delay registers: the mirror of the weight broadcast, trading the same register in the other direction",
+  "name": "g2_bcasta_tiny2x2",
+  "parents": [
+   "tiny2x2"
+  ],
+  "schema_version": 1
+ },
+ "structure_digest": "36a722d9eb6c"
+}

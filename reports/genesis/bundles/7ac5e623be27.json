@@ -1,0 +1,152 @@
+{
+ "artifacts": {
+  "array.sv": {
+   "present": true,
+   "sha256": "f568069fbc1e9b649ad977d55e3f9ca31f799c59f6c9bf76f5b569b1f9c2e208",
+   "why": "the emitted compute array"
+  },
+  "netlist.v": {
+   "present": true,
+   "sha256": "fac3921de43e051224fc755102f84723520938e7ee5ccb390b9b842ebdbc7a44",
+   "why": "the mapped netlist"
+  },
+  "pe.sv": {
+   "present": true,
+   "sha256": "d9881475e21e981fd5d34417a398111801045a64d22ec7d9b4f2ab21f79a386b",
+   "why": "the emitted processing element"
+  },
+  "shim.sv": {
+   "present": true,
+   "sha256": "a69a1c59c115cd6be480905dddbad9cf81ddc1d059489a8d40815138f0a3f1e0",
+   "why": "the generated design under the hand written module name"
+  },
+  "sim.log": {
+   "present": true,
+   "sha256": "6ad6a7c4602b9d74cbbc5ac3643c5b2003f85ddee757c57996d69c6428170d05",
+   "why": "the unmodified Generation 0 bench's output for this design"
+  },
+  "spec.json": {
+   "present": true,
+   "sha256": "fac43f20794f1591ff760ae21702f967a39f653ba344c903c0cf030eadbcca9a",
+   "why": "the architecture description the candidate was built from"
+  },
+  "synth.log": {
+   "present": true,
+   "sha256": "0eb3bc2581eed1335614cf647bf0e0bb43ac37c9b7fa5e7cd520051986327820",
+   "why": "the mapper's output for this design"
+  }
+ },
+ "candidate": "g2_pipe_g2_bcasta_gen0_mesh8x8",
+ "claims": [
+  {
+   "claim": "tiles",
+   "derived_from": "sim.log",
+   "produced_by": "chip/tb/tb_systolic_array.v",
+   "tier": "rtl_sim",
+   "value": 200.0
+  },
+  {
+   "claim": "accumulators_checked",
+   "derived_from": "sim.log",
+   "produced_by": "chip/tb/tb_systolic_array.v",
+   "tier": "rtl_sim",
+   "value": 3200.0
+  },
+  {
+   "claim": "macs_exercised",
+   "derived_from": "sim.log",
+   "produced_by": "chip/tb/tb_systolic_array.v",
+   "tier": "rtl_sim",
+   "value": 12800.0
+  },
+  {
+   "claim": "mismatches",
+   "derived_from": "sim.log",
+   "produced_by": "chip/tb/tb_systolic_array.v",
+   "tier": "rtl_sim",
+   "value": 0.0
+  },
+  {
+   "claim": "bench_passed",
+   "derived_from": "sim.log",
+   "produced_by": "chip/tb/tb_systolic_array.v",
+   "tier": "rtl_sim",
+   "value": 1.0
+  },
+  {
+   "claim": "area_um2",
+   "derived_from": "synth.log",
+   "produced_by": "physical/synth.tcl + standard cell liberty",
+   "tier": "synth",
+   "value": 351931.28
+  },
+  {
+   "claim": "cells",
+   "derived_from": "synth.log",
+   "produced_by": "physical/synth.tcl + standard cell liberty",
+   "tier": "synth",
+   "value": 43641.0
+  },
+  {
+   "claim": "flops",
+   "derived_from": "synth.log",
+   "produced_by": "physical/synth.tcl + standard cell liberty",
+   "tier": "synth",
+   "value": 4432.0
+  }
+ ],
+ "declared": {
+  "latency_at_spec_n": 23,
+  "latency_rule": "2N + klen - 2 + 1 product register"
+ },
+ "digest": "7ac5e623be27",
+ "environment": {
+  "bench": "chip/tb/tb_systolic_array.v",
+  "bench_sha256": "77e330a2df3d617b74d17d90219ad6e94bd6ec74d0f7fe60b946232d3de8d3f7",
+  "dont_use_sha256": "88cd93a6c2feb1fb6f5bf0b2e38d965f1d25bcccf59bce366eecd5379183c68c",
+  "library_sha256": "41109b3f17709fe3808cde48b2588b6568b5ef8f489547a57dd998aaf1db4204",
+  "python": "Python 3.13.18",
+  "race": "sky130_fd_sc_hd__tt_025C_1v80_nolp.lib",
+  "simulator": "Icarus Verilog version 14.0 (devel) (s20260301-1737-g2ddf78877-dirty)",
+  "synth_script_sha256": "eb818fc406ab3babe0fb8fc5eaf26ee2cdf563a33674edefdb87f28574d77d0c",
+  "synthesis": "Yosys 0.72+120 (git sha1 792a22c39, Release, Clang /usr/bin/clang++ 21.1.8)"
+ },
+ "format": "tessera-genesis-bundle/1",
+ "mutation": "the product is registered inside the element and accumulated a cycle later: the multiply-to-accumulate path stops deciding the clock, at one cycle of latency and ACCW flip-flops per element",
+ "note": "claims are re-derived from the artifacts at verification time; this file is a summary and a signature, not the source",
+ "parents": [
+  "g2_bcasta_gen0_mesh8x8"
+ ],
+ "signature": "253dfdbc8e1917c3d3996d615ea606c6e195c05c21918598e9a2a1057c33584a",
+ "spec": {
+  "digest": "7ac5e623be27",
+  "fabric": {
+   "acc": {
+    "readout": "direct",
+    "style": "per_pe",
+    "width": 32
+   },
+   "cols": 8,
+   "dataflow": "output_stationary",
+   "pe": {
+    "acc_width": 32,
+    "pipe": "prod",
+    "style": "bcast_a",
+    "width": 8
+   },
+   "rows": 8,
+   "schedule": "wavefront",
+   "skew": {
+    "style": "shift"
+   }
+  },
+  "generation": 2,
+  "mutation": "the product is registered inside the element and accumulated a cycle later: the multiply-to-accumulate path stops deciding the clock, at one cycle of latency and ACCW flip-flops per element",
+  "name": "g2_pipe_g2_bcasta_gen0_mesh8x8",
+  "parents": [
+   "g2_bcasta_gen0_mesh8x8"
+  ],
+  "schema_version": 1
+ },
+ "structure_digest": "7ac5e623be27"
+}

@@ -580,6 +580,13 @@ def main() -> int:
     from genesis.mutations import MUTATIONS as _MUT, DEFERRED as _DEF, apply as _apply
     from genesis import lab as _lab, emit as _emit
 
+    def _raises(exc, fn, *a):
+        try:
+            fn(*a)
+        except exc:
+            return True
+        return False
+
     _base = _gen0()
     _base.validate()
     _files = _emit.emit(_base)
@@ -643,6 +650,60 @@ def main() -> int:
           not [n for n in os.listdir(_published)
                if json.load(open(os.path.join(_published, n))).get("written_by_tests")],
           "%d published records, all from an experiment" % len(os.listdir(_published)))
+
+    print("\n--- genesis generation 2: structure that changes the machine ---")
+    from genesis.mutations import bcast_a as _bcast_a, pipe_pe as _pipe, skew_ladder as _ladder
+    _pa = _apply("bcast_a", _base)[0]
+    _pp = _apply("pipe_pe", _base)[0]
+    _pl = _apply("skew_ladder", _base)[0]
+    check("a mutation that moves a structure cannot be applied twice",
+          _raises(_Illegal, _bcast_a, _pa) and _raises(_Illegal, _pipe, _pp),
+          "the second application raises instead of emitting the same machine twice")
+    check("the two operand hops are independent fields, not one switch",
+          _pa.digest() != _apply("bcast_b", _base)[0].digest()
+          and _apply("bcast_b", _pa)[0].fabric.pe.style == "mac",
+          "broadcast A, broadcast B and both are three different machines")
+    check("a structure that adds a pipeline stage declares its own latency",
+          _pp.fabric.latency(8) == _base.fabric.latency(8) + 1
+          and "product register" in _pp.fabric.latency_rule(),
+          f"{_pp.fabric.latency_rule()} = {_pp.fabric.latency(8)} cycles")
+    check("the RTL follows the description: the product register is emitted only when declared",
+          "lat_acc" in _emit.emit(_pp)["array.sv"] and "p_q" in _emit.emit(_pp)["pe.sv"]
+          and "lat_acc" not in _files["array.sv"] and "p_q" not in _files["pe.sv"],
+          "one code path, two machines, no branch on anything but the fields")
+    _vr = _lab.verify(_pl, _lab.materialise(_pl))
+    check("cutting the delay chains keeps the machine identical to the bench",
+          _vr["status"] == "pass" and _vr["latency_at_spec_n"] == _base.fabric.latency(8),
+          f"passes with {_vr.get('mismatches')} mismatches at the same latency")
+
+    _measured = [n for n in os.listdir(os.path.join(root_dir, "reports/genesis/candidates"))
+                 if (json.load(open(os.path.join(root_dir, "reports/genesis/candidates", n)))
+                     .get("verify", {}).get("latency_measured_at_bench_n") is not None)]
+    _bad = []
+    for _n in _measured:
+        _r = json.load(open(os.path.join(root_dir, "reports/genesis/candidates", _n)))
+        if _r["verify"]["latency_measured_at_bench_n"] != _r["verify"]["latency_at_bench_n"]:
+            _bad.append(_n)
+    check("every declared latency is counted in simulation, and the count agrees",
+          _measured and not _bad,
+          f"{len(_measured)} records carry a counted latency, {len(_bad)} disagree")
+
+    _g2path = os.path.join(root_dir, "reports/genesis/generation2.json")
+    _g2 = json.load(open(_g2path))
+    _rows_ok = all(json.load(open(os.path.join(root_dir, "reports/genesis/candidates",
+                                               r["record"]["digest"] + ".json")))["arch"]
+                   == r["record"]["arch"] for r in _g2["rows"])
+    _eight = _g2["verdict"].get("8x8", {})
+    check("the generation 2 report is read from the records, not typed by hand",
+          _rows_ok and len(_g2["rows"]) >= 15,
+          f"{len(_g2['rows'])} candidates, every row matching its record in the catalogue")
+    check("the published generation 2 result claims no improvement it did not measure",
+          _eight.get("smaller_and_faster") == [] and _eight.get("faster") == []
+          and [_r["record"]["candidate"] for _r in _g2["rows"]
+               if _r["record"]["arch"]["rows"] == 8 and _r["objective"]
+               and _r["objective"]["cells"] < _eight["baseline"]["cells"]]
+          == _eight.get("smaller"),
+          "no candidate is both smaller and faster; the smaller list is recomputed from rows")
 
     print("\n--- genesis: an old record is tolerated, not crashed on ---")
     _old = dict(_rec)

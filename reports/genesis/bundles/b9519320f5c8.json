@@ -1,0 +1,152 @@
+{
+ "artifacts": {
+  "array.sv": {
+   "present": true,
+   "sha256": "ddfe6525cb502517f439a5a1be21fa4b5ffd7586c00b83e4571797c3bee119eb",
+   "why": "the emitted compute array"
+  },
+  "netlist.v": {
+   "present": true,
+   "sha256": "5a4e677a5d9963e6587c9c640a31dc231e3d33adf471549a9c300d6e774b09fb",
+   "why": "the mapped netlist"
+  },
+  "pe.sv": {
+   "present": true,
+   "sha256": "7e9d8561c161107b11b6f8c669cf2165e51bd9f1f47b84973261e948987e368e",
+   "why": "the emitted processing element"
+  },
+  "shim.sv": {
+   "present": true,
+   "sha256": "15e5e56b8045739026a958cf497098f8775c57060462cb42a430e0fa5aedaeb7",
+   "why": "the generated design under the hand written module name"
+  },
+  "sim.log": {
+   "present": true,
+   "sha256": "7abce12fd8c959d2ebd423ed43e455e47dd1d1988a52f0fa93805e4e331ba2ee",
+   "why": "the unmodified Generation 0 bench's output for this design"
+  },
+  "spec.json": {
+   "present": true,
+   "sha256": "f6362ff758b8f6d9c8232a7cfd15fba9c580f2995446e3f71d9024b1563e301c",
+   "why": "the architecture description the candidate was built from"
+  },
+  "synth.log": {
+   "present": true,
+   "sha256": "cb12e7604c8161dd7cc3dfd6fd7b2bc406e9cc085b19052f775d4ffd8ba16f4d",
+   "why": "the mapper's output for this design"
+  }
+ },
+ "candidate": "g2_ladder_tiny2x2",
+ "claims": [
+  {
+   "claim": "tiles",
+   "derived_from": "sim.log",
+   "produced_by": "chip/tb/tb_systolic_array.v",
+   "tier": "rtl_sim",
+   "value": 200.0
+  },
+  {
+   "claim": "accumulators_checked",
+   "derived_from": "sim.log",
+   "produced_by": "chip/tb/tb_systolic_array.v",
+   "tier": "rtl_sim",
+   "value": 3200.0
+  },
+  {
+   "claim": "macs_exercised",
+   "derived_from": "sim.log",
+   "produced_by": "chip/tb/tb_systolic_array.v",
+   "tier": "rtl_sim",
+   "value": 12800.0
+  },
+  {
+   "claim": "mismatches",
+   "derived_from": "sim.log",
+   "produced_by": "chip/tb/tb_systolic_array.v",
+   "tier": "rtl_sim",
+   "value": 0.0
+  },
+  {
+   "claim": "bench_passed",
+   "derived_from": "sim.log",
+   "produced_by": "chip/tb/tb_systolic_array.v",
+   "tier": "rtl_sim",
+   "value": 1.0
+  },
+  {
+   "claim": "area_um2",
+   "derived_from": "synth.log",
+   "produced_by": "physical/synth.tcl + standard cell liberty",
+   "tier": "synth",
+   "value": 20373.2896
+  },
+  {
+   "claim": "cells",
+   "derived_from": "synth.log",
+   "produced_by": "physical/synth.tcl + standard cell liberty",
+   "tier": "synth",
+   "value": 2636.0
+  },
+  {
+   "claim": "flops",
+   "derived_from": "synth.log",
+   "produced_by": "physical/synth.tcl + standard cell liberty",
+   "tier": "synth",
+   "value": 192.0
+  }
+ ],
+ "declared": {
+  "latency_at_spec_n": 4,
+  "latency_rule": "2N + klen - 2"
+ },
+ "digest": "b9519320f5c8",
+ "environment": {
+  "bench": "chip/tb/tb_systolic_array.v",
+  "bench_sha256": "77e330a2df3d617b74d17d90219ad6e94bd6ec74d0f7fe60b946232d3de8d3f7",
+  "dont_use_sha256": "88cd93a6c2feb1fb6f5bf0b2e38d965f1d25bcccf59bce366eecd5379183c68c",
+  "library_sha256": "41109b3f17709fe3808cde48b2588b6568b5ef8f489547a57dd998aaf1db4204",
+  "python": "Python 3.13.18",
+  "race": "sky130_fd_sc_hd__tt_025C_1v80_nolp.lib",
+  "simulator": "Icarus Verilog version 14.0 (devel) (s20260301-1737-g2ddf78877-dirty)",
+  "synth_script_sha256": "eb818fc406ab3babe0fb8fc5eaf26ee2cdf563a33674edefdb87f28574d77d0c",
+  "synthesis": "Yosys 0.72+120 (git sha1 792a22c39, Release, Clang /usr/bin/clang++ 21.1.8)"
+ },
+ "format": "tessera-genesis-bundle/1",
+ "mutation": "each lane's delay chain cut to the depth that lane is read at (lane i needs i stages, not N): the same edge wiring with less storage behind it",
+ "note": "claims are re-derived from the artifacts at verification time; this file is a summary and a signature, not the source",
+ "parents": [
+  "tiny2x2"
+ ],
+ "signature": "470912f70d5aea5e9c910b9d8861f5c464426203508fe713217fb3825f43b905",
+ "spec": {
+  "digest": "b9519320f5c8",
+  "fabric": {
+   "acc": {
+    "readout": "direct",
+    "style": "per_pe",
+    "width": 32
+   },
+   "cols": 2,
+   "dataflow": "output_stationary",
+   "pe": {
+    "acc_width": 32,
+    "pipe": "none",
+    "style": "fwd",
+    "width": 8
+   },
+   "rows": 2,
+   "schedule": "wavefront",
+   "skew": {
+    "style": "ladder"
+   }
+  },
+  "generation": 2,
+  "mutation": "each lane's delay chain cut to the depth that lane is read at (lane i needs i stages, not N): the same edge wiring with less storage behind it",
+  "name": "g2_ladder_tiny2x2",
+  "parents": [
+   "tiny2x2"
+  ],
+  "schema_version": 1
+ },
+ "structure_digest": "b9519320f5c8"
+}

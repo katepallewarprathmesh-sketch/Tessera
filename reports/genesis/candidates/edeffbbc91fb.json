@@ -1,0 +1,56 @@
+{
+ "arch": {
+  "acc": {
+   "readout": "direct",
+   "style": "per_pe",
+   "width": 32
+  },
+  "cols": 8,
+  "dataflow": "output_stationary",
+  "pe": {
+   "acc_width": 32,
+   "style": "mac",
+   "width": 8
+  },
+  "rows": 8,
+  "schedule": "wavefront",
+  "skew": {
+   "style": "shift"
+  }
+ },
+ "candidate": "g2_bcasta_g1_bcastb_gen0_mesh8x8",
+ "digest": "edeffbbc91fb",
+ "generation": 2,
+ "mutation": "A operand moved out of the element and into row delay registers: the mirror of the weight broadcast, trading the same register in the other direction",
+ "parents": [
+  "g1_bcastb_gen0_mesh8x8"
+ ],
+ "synth": {
+  "area_um2": 326733.3632,
+  "array_rows": 8,
+  "cells": 42184,
+  "corner": "tt_025C_1v80",
+  "flops": 3408,
+  "library": "sky130_fd_sc_hd__tt_025C_1v80_nolp.lib",
+  "period_ps": 5000,
+  "simulated_at": "N=4, by chip/tb/tb_systolic_array.v",
+  "status": "ok",
+  "tier": "synth",
+  "top": "systolic_array"
+ },
+ "verify": {
+  "accumulators_checked": 3200,
+  "bench": "chip/tb/tb_systolic_array.v, unmodified",
+  "bench_declared_latency": 10,
+  "latency_at_bench_n": 10,
+  "latency_at_spec_n": 22,
+  "latency_check": "agrees",
+  "latency_measured_at_bench_n": 10,
+  "latency_rule": "2N + klen - 2",
+  "macs_exercised": 12800,
+  "mismatches": 0,
+  "status": "pass",
+  "tier": "rtl_sim",
+  "tiles": 200
+ }
+}

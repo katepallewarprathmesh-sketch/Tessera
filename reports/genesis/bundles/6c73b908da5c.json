@@ -115,7 +115,7 @@
  "mutation": "the hand written 8x8 output stationary mesh, transcribed",
  "note": "claims are re-derived from the artifacts at verification time; this file is a summary and a signature, not the source",
  "parents": [],
- "signature": "b72700a36b8d25de4f48cd807b8ca5cd0d53181b5f95cf2881cf58803f18f836",
+ "signature": "ff684a84033f8cdd0020a4c3d62e4603263ab0fafd5c1d2787a82d557e9a9941",
  "spec": {
   "digest": "d85a6738d250",
   "fabric": {
@@ -128,6 +128,7 @@
    "dataflow": "output_stationary",
    "pe": {
     "acc_width": 32,
+    "pipe": "none",
     "style": "fwd",
     "width": 8
    },

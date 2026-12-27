@@ -46,6 +46,7 @@ def _header(spec: ArchSpec, what: str) -> str:
 def emit_pe(spec: ArchSpec) -> str:
     f = spec.fabric
     w, a = f.pe.width, f.pe.acc_width
+    fa, fb, pipe = f.pe.forwards_a(), f.pe.forwards_b(), f.pe.pipe == "prod"
     out = [_header(spec, "processing element"),
            "module g_pe #(\n"
            f"    parameter integer W    = {w},\n"
@@ -59,62 +60,81 @@ def emit_pe(spec: ArchSpec) -> str:
            "    input  wire signed [W-1:0] a_in,\n"
            "    input  wire signed [W-1:0] b_in,\n"
            "    output reg  signed [W-1:0] a_out,\n"]
-    if f.pe.style == "fwd":
+    if fb:
         out.append("    output reg  signed [W-1:0] b_out,\n")
     out.append("    output reg  signed [ACCW-1:0] acc\n);\n")
 
-    if f.pe.style == "fwd":
+    if pipe:
+        # Two enables, two jobs. `en` moves operands, `acc_en` runs one cycle longer so the
+        # last product still reaches the accumulator: gating the accumulator on the operand
+        # enable loses the final product of every element on the bottom right diagonal,
+        # which is exactly the bug the bench caught when this first ran.
         out.append("""
-    // Generation 0's element. Both operands are registered and forwarded one hop per
-    // clock, and the multiply sits on the accumulate path -- which is why the mesh is
-    // the binding block of the whole machine.
+    // The product is captured in a register and accumulated one cycle later, so the
+    // multiply-to-accumulate path -- the one that decides the array's clock -- becomes a
+    // register to register path. It costs ACCW flip-flops per element and one cycle.
+    reg signed [ACCW-1:0] p_q;
     always @(posedge clk or negedge rst_n) begin
         if (!rst_n) begin
             a_out <= {W{1'b0}};
-            b_out <= {W{1'b0}};
-            acc   <= {ACCW{1'b0}};
-        end else if (en) begin
-            a_out <= a_in;
-            b_out <= b_in;
-            if (acc_en)
-                acc <= clear ? (a_in * b_in) : (acc + a_in * b_in);
+""" + ("            b_out <= {W{1'b0}};\n" if fb else "") + """            acc   <= {ACCW{1'b0}};
+            p_q   <= {ACCW{1'b0}};
+        end else begin
+            if (en) begin
+""" + ("                a_out <= a_in;\n" if fa else "") +
+              ("                b_out <= b_in;\n" if fb else "") + """            end
+            if (acc_en) begin
+                p_q <= a_in * b_in;
+                acc <= clear ? {ACCW{1'b0}} : (acc + p_q);
+            end
         end
     end
 """)
-    elif f.pe.style == "bcast_b":
-        out.append("""
-    // B is not forwarded through this element: the array holds it in per-row delay
-    // registers instead. One register fewer per element, one chain more per array, and
-    // counting cells decides the trade rather than an argument about it.
-    always @(posedge clk or negedge rst_n) begin
-        if (!rst_n) begin
-            a_out <= {W{1'b0}};
-            acc   <= {ACCW{1'b0}};
-        end else if (en) begin
-            a_out <= a_in;
-            if (acc_en)
-                acc <= clear ? (a_in * b_in) : (acc + a_in * b_in);
-        end
-    end
-""")
-    else:  # pragma: no cover - validate() refuses this first
-        raise Illegal(f"no emitter for pe style {f.pe.style!r}")
+        out.append("endmodule\n")
+        return "".join(out)
+
+    reset = ["            a_out <= {W{1'b0}};\n" if fa else ""]
+    if fb:
+        reset.append("            b_out <= {W{1'b0}};\n")
+    reset.append("            acc   <= {ACCW{1'b0}};\n")
+    body = []
+    if fa:
+        body.append("            a_out <= a_in;\n")
+    if fb:
+        body.append("            b_out <= b_in;\n")
+    body.append("            if (acc_en)\n"
+                "                acc <= clear ? (a_in * b_in) : (acc + a_in * b_in);\n")
+
+    if not fa and not fb:
+        out.append("\n    // Neither operand is forwarded: the element is a multiplier and an\n"
+                   "    // accumulator, and the array carries both hops in its own chains.\n")
+    elif not fb:
+        out.append("\n    // B is not forwarded through this element: the array holds it in\n"
+                   "    // per-row delay registers instead.\n")
+    elif not fa:
+        out.append("\n    // A is not forwarded through this element: the array holds it in\n"
+                   "    // per-row delay registers instead.\n")
+    out.append("    always @(posedge clk or negedge rst_n) begin\n"
+               "        if (!rst_n) begin\n" + "".join(reset) +
+               "        end else if (en) begin\n" + "".join(body) + "        end\n"
+               "    end\n")
     out.append("endmodule\n")
     return "".join(out)
 
 
 # ------------------------------------------------------------------------- skew
-def _skew(spec: ArchSpec, name: str, src: str) -> str:
+def _skew(spec: ArchSpec, name: str, src: str):
     """Lane i delayed by stage t, addressed as {name}[i*N + t].
 
-    The shape is the hand written one: one delay pipeline per lane, stage t holding the
-    value that entered t cycles ago. Which stage a lane actually reads is decided by the
-    mesh below (stage i-1 for row i), exactly as in Generation 0.
+    Returns the declarations and a function that builds the read expression for a lane,
+    because the three structures store their delays differently and the mesh must not
+    care: it asks for "what lane i saw i-1 stages ago" and gets a wire.
     """
     f = spec.fabric
     if f.skew.style == "shift":
-        return f"""
-    // {name}: one register chain per lane, stage t holding the value from t cycles ago
+        text = f"""
+    // {name}: one register chain per lane, stage t holding the value from t cycles ago.
+    // N stages are built for every lane, including the stages no row reads.
     reg signed [W-1:0] {name} [0:N*N-1];
     // genvar and loop variables are named after the signal: Verilog-2005 has one module
     // scope, and a tool that reads the file in 2005 mode (yosys does) rejects the inline
@@ -136,11 +156,47 @@ def _skew(spec: ArchSpec, name: str, src: str) -> str:
         end
     endgenerate
 """
+        return text, (lambda lane: f"{name}[{lane}*N + ({lane} - 1)]")
+
+    if f.skew.style == "ladder":
+        text = f"""
+    // {name}: one chain per lane, cut to the depth that lane actually uses. Lane i is read
+    // at stage i-1, so it needs i stages and no more: the same delays at the array edge
+    // with less storage behind them. Whether that saves anything is a question for the
+    // mapper, which may already be deleting the stages nobody reads.
+    wire signed [W-1:0] {name} [0:N-1];
+    genvar gk_{name};
+    generate
+        for (gk_{name} = 0; gk_{name} < N; gk_{name} = gk_{name} + 1) begin : g_{name}
+            localparam integer DEPTH = gk_{name};
+            if (DEPTH == 0) begin : g_lane0
+                // lane 0 is driven straight into the array and reads no delay
+                assign {name}[gk_{name}] = {src}[gk_{name}*W +: W];
+            end else begin : g_lane
+                reg signed [W-1:0] d [0:DEPTH-1];
+                integer st;
+                always @(posedge clk or negedge rst_n) begin
+                    if (!rst_n) begin
+                        for (st = 0; st < DEPTH; st = st + 1)
+                            d[st] <= {{W{{1'b0}}}};
+                    end else if (en) begin
+                        d[0] <= {src}[gk_{name}*W +: W];
+                        for (st = 1; st < DEPTH; st = st + 1)
+                            d[st] <= d[st-1];
+                    end
+                end
+                assign {name}[gk_{name}] = d[DEPTH-1];
+            end
+        end
+    endgenerate
+"""
+        return text, (lambda lane: f"{name}[{lane}]")
+
     if f.skew.style == "fifo":
         # a per-lane circular buffer of depth N: the same delays, written the way a memory
         # compiler would build them. Storage and pointers stay at module scope because a
         # nested generate block cannot be relied on to see its parent's locals.
-        return f"""
+        text = f"""
     // {name}: per-lane circular buffers of depth N. N is a power of two, so a lane's
     // read index is a mask rather than a modulo.
     reg signed [W-1:0] {name}   [0:N*N-1];
@@ -174,6 +230,8 @@ def _skew(spec: ArchSpec, name: str, src: str) -> str:
         end
     endgenerate
 """
+        return text, (lambda lane: f"{name}[{lane}*N + ({lane} - 1)]")
+
     raise Illegal(f"no emitter for skew style {f.skew.style!r}")
 
 
@@ -183,12 +241,26 @@ def emit_array(spec: ArchSpec) -> str:
     w, a = f.pe.width, f.pe.acc_width
     if f.rows != f.cols:
         raise Illegal("only square fabrics are emitted today; see internal/GENESIS_PLAN.md")
-    mesh_b = ("                    assign b_v[IDX] = b_chain[IDX];\n"
-              if f.pe.style == "bcast_b"
+    fa, fb = f.pe.forwards_a(), f.pe.forwards_b()
+    pipe = 1 if f.pe.pipe == "prod" else 0
+
+    a_sk_text, a_sk_read = _skew(spec, "a_sk", "a_col")
+    b_sk_text, b_sk_read = _skew(spec, "b_sk", "b_row")
+
+    # west edge of a row: the skewed activation, or the element to the west
+    a_mesh = ("                    assign a_h[IDX] = a_chain[IDX];\n" if not fa
+              else "                    assign a_h[IDX] = pe_a[IDX-1];\n")
+    b_mesh = ("                    assign b_v[IDX] = b_chain[IDX];\n" if not fb
               else "                    assign b_v[IDX] = pe_b[IDX-N];\n")
-    pe_conn = ("                    .a_out(pe_a[IDX]), .acc(acc[IDX])\n"
-               if f.pe.style == "bcast_b"
-               else "                    .a_out(pe_a[IDX]), .b_out(pe_b[IDX]), .acc(acc[IDX])\n")
+    conns = [".clk(clk), .rst_n(rst_n), .en(fwd_en), .acc_en(acc_en), .clear(clear)",
+             ".a_in(a_h[IDX]), .b_in(b_v[IDX])"]
+    tail = [".acc(acc[IDX])"]
+    if fa:
+        tail.insert(0, ".a_out(pe_a[IDX])")
+    if fb:
+        tail.insert(1, ".b_out(pe_b[IDX])")
+    pe_conn = "                    " + ", ".join(conns) + ",\n                    " + \
+              ", ".join(tail) + "\n"
 
     out = [_header(spec, "compute array"), f"""module g_ary #(
     parameter integer N    = {f.rows},
@@ -205,11 +277,19 @@ def emit_array(spec: ArchSpec) -> str:
     output wire [N*N*ACCW-1:0]   c_flat,
     output wire                  out_valid
 );
-    localparam integer LAT = 3*N - 2;
+    // The cycle a tile is ready, from the description's own rule, not from a constant.
+    // PIP is the product register inside the element: it moves every accumulation one
+    // cycle later and the result with it.
+    localparam integer PIP  = {pipe};
+    localparam integer LAT0 = 3*N - 2;
     // A tile needs (N-1) to fill, klen to stream and (N-1) to drain, plus one to retire.
     // The old constant is that expression at klen = N, and klen = 0 keeps it, so a bench
     // that does not drive klen still sees the original timing.
-    wire [15:0] lat_now = (klen == 16'd0) ? LAT[15:0] : (2*N + klen - 16'd2);
+    wire [15:0] lat_now = (klen == 16'd0) ? LAT0[15:0] : (2*N + klen - 16'd2);""" + (
+        """
+    // lat_now is the last cycle a product is formed; the product register moves it home
+    // one cycle later, so the result is ready one cycle after lat_now.
+    wire [15:0] lat_acc = lat_now + PIP;""" if pipe else "") + f"""
 
     reg [15:0] cyc;
     always @(posedge clk or negedge rst_n) begin
@@ -221,7 +301,8 @@ def emit_array(spec: ArchSpec) -> str:
     wire en     = in_valid | (cyc != 16'd0) | start;
     wire clear  = (cyc == 16'd0);
     wire fwd_en = en & (cyc < lat_now);
-    wire acc_en = en & (cyc < lat_now);
+    wire acc_en = en & (cyc < {'lat_acc' if pipe else 'lat_now'});
+    wire ov_cyc = (cyc == {'lat_acc' if pipe else 'lat_now'});
     wire [N*N*ACCW-1:0] c_bus;
 
     wire signed [W-1:0] a_el [0:N-1];
@@ -236,8 +317,8 @@ def emit_array(spec: ArchSpec) -> str:
         end
     endgenerate
 """]
-    out.append(_skew(spec, "a_sk", "a_col"))
-    out.append(_skew(spec, "b_sk", "b_row"))
+    out.append(a_sk_text)
+    out.append(b_sk_text)
     out.append("""
     // ---------------------------------------------------------------- mesh nets
     // a_h[i*N+j] : operand entering PE(i,j) from the west
@@ -248,17 +329,38 @@ def emit_array(spec: ArchSpec) -> str:
     wire signed [W-1:0]    pe_b[0:N*N-1];
     wire signed [ACCW-1:0] acc [0:N*N-1];
 """)
-    if f.pe.style == "bcast_b":
+    if not fb:
         out.append("""
     // The array carries the B hop the elements no longer carry: b_chain[s] is the
     // operand the element one row above saw last cycle, for every row but the first.
     reg signed [W-1:0] b_chain [0:N*N-1];
-    integer s;
+    integer sb;
     always @(posedge clk or negedge rst_n) begin
         if (!rst_n) begin
-            for (s = N; s < N*N; s = s + 1) b_chain[s] <= {W{1'b0}};
+            for (sb = N; sb < N*N; sb = sb + 1) b_chain[sb] <= {W{1'b0}};
         end else if (fwd_en) begin
-            for (s = N; s < N*N; s = s + 1) b_chain[s] <= b_v[s-N];
+            for (sb = N; sb < N*N; sb = sb + 1) b_chain[sb] <= b_v[sb-N];
+        end
+    end
+""")
+    if not fa:
+        out.append("""
+    // The same for A along a row: a_chain[s] is the operand the element one column to the
+    // west saw last cycle. A is constant along a row, so the hop is a delay, not a data
+    // path, and it costs nothing but registers shared by the whole array.
+    // The hop is along a row, so the chain lives in every column but the first -- unlike
+    // the weight chain, which lives in every row but the first.
+    reg signed [W-1:0] a_chain [0:N*N-1];
+    integer sa, sc;
+    always @(posedge clk or negedge rst_n) begin
+        if (!rst_n) begin
+            for (sa = 0; sa < N; sa = sa + 1)
+                for (sc = 1; sc < N; sc = sc + 1)
+                    a_chain[sa*N + sc] <= {W{1'b0}};
+        end else if (fwd_en) begin
+            for (sa = 0; sa < N; sa = sa + 1)
+                for (sc = 1; sc < N; sc = sc + 1)
+                    a_chain[sa*N + sc] <= a_h[sa*N + sc - 1];
         end
     end
 """)
@@ -268,35 +370,28 @@ def emit_array(spec: ArchSpec) -> str:
             for (gj = 0; gj < N; gj = gj + 1) begin : g_col
                 localparam integer IDX = gi*N + gj;
 
-                // west edge: this row's skewed activation; otherwise the element to the west
+                // west edge: this row's skewed activation; otherwise the hop into this column
                 if (gj == 0) begin : g_a_edge
                     if (gi == 0) begin : g_a_edge0
                         assign a_h[IDX] = a_el[gi];
                     end else begin : g_a_skew
-                        assign a_h[IDX] = a_sk[gi*N + (gi-1)];
+                        assign a_h[IDX] = """ + a_sk_read("gi") + """;
                     end
                 end else begin : g_a_mesh
-                    assign a_h[IDX] = pe_a[IDX-1];
-                end
+""" + a_mesh + """                end
 
-                // north edge: this column's skewed weight; otherwise the element above
+                // north edge: this column's skewed weight; otherwise the hop into this row
                 if (gi == 0) begin : g_b_edge
                     if (gj == 0) begin : g_b_edge0
                         assign b_v[IDX] = b_el[gj];
                     end else begin : g_b_skew
-                        assign b_v[IDX] = b_sk[gj*N + (gj-1)];
+                        assign b_v[IDX] = """ + b_sk_read("gj") + """;
                     end
                 end else begin : g_b_mesh
-""")
-    out.append(mesh_b)
-    out.append("""                end
+""" + b_mesh + """                end
 
                 g_pe #(.W(W), .ACCW(ACCW)) u_pe (
-                    .clk(clk), .rst_n(rst_n), .en(fwd_en), .acc_en(acc_en), .clear(clear),
-                    .a_in(a_h[IDX]), .b_in(b_v[IDX]),
-""")
-    out.append(pe_conn)
-    out.append("""                );
+""" + pe_conn + """                );
 
                 assign c_bus[IDX*ACCW +: ACCW] = acc[IDX];
             end
@@ -316,7 +411,7 @@ def emit_array(spec: ArchSpec) -> str:
             ov_q <= 1'b0;
         end else begin
             c_q  <= c_bus;
-            ov_q <= (cyc == lat_now);
+            ov_q <= ov_cyc;
         end
     end
     assign c_flat = c_q;
@@ -326,7 +421,7 @@ endmodule
     else:
         out.append("""
     assign c_flat = c_bus;
-    assign out_valid = (cyc == lat_now);
+    assign out_valid = ov_cyc;
 endmodule
 """)
     return "".join(out)

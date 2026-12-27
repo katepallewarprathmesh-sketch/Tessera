@@ -1,0 +1,152 @@
+{
+ "artifacts": {
+  "array.sv": {
+   "present": true,
+   "sha256": "c09e45541ae51acf47d60055bf2b8f46db4cb77aaf75185b930a76af2f1c8d32",
+   "why": "the emitted compute array"
+  },
+  "netlist.v": {
+   "present": false,
+   "sha256": null,
+   "why": "the mapped netlist"
+  },
+  "pe.sv": {
+   "present": true,
+   "sha256": "cf01d48f5bd0e40bfa12d19620ae7c73802fef619ed373b033f53e1c5b55ac0e",
+   "why": "the emitted processing element"
+  },
+  "shim.sv": {
+   "present": true,
+   "sha256": "8d15461cb32ea19030b2d600ae8f3217086ef4cc4ab33d90674e2d220a84a205",
+   "why": "the generated design under the hand written module name"
+  },
+  "sim.log": {
+   "present": true,
+   "sha256": "173258ec9a130e04a4f9857d5fb1ac8a1ccb9c418316e8e7fc89bfa2a819ab75",
+   "why": "the unmodified Generation 0 bench's output for this design"
+  },
+  "spec.json": {
+   "present": true,
+   "sha256": "cdbfb12d5c644504bdfa6060d37d4ef4496eb515be89ebb3a2a5ff4251bfc36c",
+   "why": "the architecture description the candidate was built from"
+  },
+  "synth.log": {
+   "present": false,
+   "sha256": null,
+   "why": "the mapper's output for this design"
+  }
+ },
+ "candidate": "g1_bcastb_g1_fifo_gen0_mesh8x8",
+ "claims": [
+  {
+   "claim": "tiles",
+   "derived_from": "sim.log",
+   "produced_by": "chip/tb/tb_systolic_array.v",
+   "tier": "rtl_sim",
+   "value": 200.0
+  },
+  {
+   "claim": "accumulators_checked",
+   "derived_from": "sim.log",
+   "produced_by": "chip/tb/tb_systolic_array.v",
+   "tier": "rtl_sim",
+   "value": 3200.0
+  },
+  {
+   "claim": "macs_exercised",
+   "derived_from": "sim.log",
+   "produced_by": "chip/tb/tb_systolic_array.v",
+   "tier": "rtl_sim",
+   "value": 12800.0
+  },
+  {
+   "claim": "mismatches",
+   "derived_from": "sim.log",
+   "produced_by": "chip/tb/tb_systolic_array.v",
+   "tier": "rtl_sim",
+   "value": 2730.0
+  },
+  {
+   "claim": "bench_passed",
+   "derived_from": "sim.log",
+   "produced_by": "chip/tb/tb_systolic_array.v",
+   "tier": "rtl_sim",
+   "value": 0.0
+  },
+  {
+   "claim": "area_um2",
+   "derived_from": "synth.log",
+   "produced_by": "physical/synth.tcl + standard cell liberty",
+   "tier": "synth",
+   "value": null
+  },
+  {
+   "claim": "cells",
+   "derived_from": "synth.log",
+   "produced_by": "physical/synth.tcl + standard cell liberty",
+   "tier": "synth",
+   "value": null
+  },
+  {
+   "claim": "flops",
+   "derived_from": "synth.log",
+   "produced_by": "physical/synth.tcl + standard cell liberty",
+   "tier": "synth",
+   "value": null
+  }
+ ],
+ "declared": {
+  "latency_at_spec_n": 22,
+  "latency_rule": "2N + klen - 2"
+ },
+ "digest": "b087609b9148",
+ "environment": {
+  "bench": "chip/tb/tb_systolic_array.v",
+  "bench_sha256": "77e330a2df3d617b74d17d90219ad6e94bd6ec74d0f7fe60b946232d3de8d3f7",
+  "dont_use_sha256": "88cd93a6c2feb1fb6f5bf0b2e38d965f1d25bcccf59bce366eecd5379183c68c",
+  "library_sha256": "41109b3f17709fe3808cde48b2588b6568b5ef8f489547a57dd998aaf1db4204",
+  "python": "Python 3.13.18",
+  "race": "sky130_fd_sc_hd__tt_025C_1v80_nolp.lib",
+  "simulator": "Icarus Verilog version 14.0 (devel) (s20260301-1737-g2ddf78877-dirty)",
+  "synth_script_sha256": "eb818fc406ab3babe0fb8fc5eaf26ee2cdf563a33674edefdb87f28574d77d0c",
+  "synthesis": "Yosys 0.72+120 (git sha1 792a22c39, Release, Clang /usr/bin/clang++ 21.1.8)"
+ },
+ "format": "tessera-genesis-bundle/1",
+ "mutation": "B operand moved out of the element and into per-row delay registers: one register fewer per PE, one chain per array",
+ "note": "claims are re-derived from the artifacts at verification time; this file is a summary and a signature, not the source",
+ "parents": [
+  "g1_fifo_gen0_mesh8x8"
+ ],
+ "signature": "c3d181b5bc4cd0035a82c26ff43f69be7778cc27e98e0089e8cd5e1a7c14649b",
+ "spec": {
+  "digest": "b087609b9148",
+  "fabric": {
+   "acc": {
+    "readout": "direct",
+    "style": "per_pe",
+    "width": 32
+   },
+   "cols": 8,
+   "dataflow": "output_stationary",
+   "pe": {
+    "acc_width": 32,
+    "pipe": "none",
+    "style": "bcast_b",
+    "width": 8
+   },
+   "rows": 8,
+   "schedule": "wavefront",
+   "skew": {
+    "style": "fifo"
+   }
+  },
+  "generation": 2,
+  "mutation": "B operand moved out of the element and into per-row delay registers: one register fewer per PE, one chain per array",
+  "name": "g1_bcastb_g1_fifo_gen0_mesh8x8",
+  "parents": [
+   "g1_fifo_gen0_mesh8x8"
+  ],
+  "schema_version": 1
+ },
+ "structure_digest": "b087609b9148"
+}

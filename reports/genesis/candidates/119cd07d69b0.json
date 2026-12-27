@@ -1,0 +1,57 @@
+{
+ "arch": {
+  "acc": {
+   "readout": "direct",
+   "style": "per_pe",
+   "width": 32
+  },
+  "cols": 8,
+  "dataflow": "output_stationary",
+  "pe": {
+   "acc_width": 32,
+   "pipe": "prod",
+   "style": "bcast_b",
+   "width": 8
+  },
+  "rows": 8,
+  "schedule": "wavefront",
+  "skew": {
+   "style": "shift"
+  }
+ },
+ "candidate": "g2_pipe_g1_bcastb_gen0_mesh8x8",
+ "digest": "119cd07d69b0",
+ "generation": 2,
+ "mutation": "the product is registered inside the element and accumulated a cycle later: the multiply-to-accumulate path stops deciding the clock, at one cycle of latency and ACCW flip-flops per element",
+ "parents": [
+  "g1_bcastb_gen0_mesh8x8"
+ ],
+ "synth": {
+  "area_um2": 352566.8896,
+  "array_rows": 8,
+  "cells": 44370,
+  "corner": "tt_025C_1v80",
+  "flops": 4432,
+  "library": "sky130_fd_sc_hd__tt_025C_1v80_nolp.lib",
+  "period_ps": 5000,
+  "simulated_at": "N=4, by chip/tb/tb_systolic_array.v",
+  "status": "ok",
+  "tier": "synth",
+  "top": "systolic_array"
+ },
+ "verify": {
+  "accumulators_checked": 3200,
+  "bench": "chip/tb/tb_systolic_array.v, unmodified",
+  "bench_declared_latency": 10,
+  "latency_at_bench_n": 11,
+  "latency_at_spec_n": 23,
+  "latency_check": "agrees",
+  "latency_measured_at_bench_n": 11,
+  "latency_rule": "2N + klen - 2 + 1 product register",
+  "macs_exercised": 12800,
+  "mismatches": 0,
+  "status": "pass",
+  "tier": "rtl_sim",
+  "tiles": 200
+ }
+}

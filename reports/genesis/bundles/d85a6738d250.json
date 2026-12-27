@@ -2,7 +2,7 @@
  "artifacts": {
   "array.sv": {
    "present": true,
-   "sha256": "ccbd7fb3343dd6820b5c98b721752de5812881a104fdaf43a27816d0c91ea1a4",
+   "sha256": "36816cddc316ba64ca35ea1dac06e6a1fa0fac8abfc7660ab727eff7d4de0ac5",
    "why": "the emitted compute array"
   },
   "netlist.v": {
@@ -12,7 +12,7 @@
   },
   "pe.sv": {
    "present": true,
-   "sha256": "cb356382cb5f52e8a09ff2b8cccbc19d2f037057cc37cf9de74e9cfc752241a6",
+   "sha256": "b8e293b16add6bc4bfb41c4669dde531dbe4eb9e28c77f5a8ad2a74fbb49ccf0",
    "why": "the emitted processing element"
   },
   "shim.sv": {
@@ -27,12 +27,12 @@
   },
   "spec.json": {
    "present": true,
-   "sha256": "b529a70974eced0279c1d53bcdae0f15b78a4d9872a0fa647198b54bcff5033a",
+   "sha256": "e534b758bd313e5d617e02350bae69aa49aaa2f6a058b79b9c293b05fc0e2d8d",
    "why": "the architecture description the candidate was built from"
   },
   "synth.log": {
    "present": true,
-   "sha256": "988ff0afabb67dd708370ef0ed873eae00c06448616889f50891ef5357531c22",
+   "sha256": "9a8cc876f0cd5caddc8b5fc5cfdf0351b46f2b19bd6bc6570a77031287a768dc",
    "why": "the mapper's output for this design"
   }
  },
@@ -115,7 +115,7 @@
  "mutation": "the hand written 8x8 output stationary mesh, transcribed",
  "note": "claims are re-derived from the artifacts at verification time; this file is a summary and a signature, not the source",
  "parents": [],
- "signature": "df5bb9ee79c0a6cbbbdcf53a965609730f384a5f802b54db8024df95049dcfce",
+ "signature": "153d0e5f897a71c3a3fab82301c4dcb7910e83ef71fa6faa1e98a9c3218748f6",
  "spec": {
   "digest": "d85a6738d250",
   "fabric": {
@@ -128,6 +128,7 @@
    "dataflow": "output_stationary",
    "pe": {
     "acc_width": 32,
+    "pipe": "none",
     "style": "fwd",
     "width": 8
    },

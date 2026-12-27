@@ -92,16 +92,16 @@ def verify(spec: ArchSpec, paths: Dict[str, str]) -> Dict[str, object]:
     lat = re.search(r"latency (\d+) cycles per tile", log)
     ok = "RESULT: PASS" in log
     mism = re.search(r"RESULT: FAIL \((\d+) mismatches\)", log)
-    readout = 1 if spec.fabric.acc.readout == "registered" else 0
     return {
         "status": "pass" if ok else "fail",
         "tier": "rtl_sim",
-        # declared, not measured: the bench waits for out_valid, so what it proves is that
-        # the data is right when the design says it is ready. The number itself comes from
-        # the latency rule of the description, and the readout stage adds one.
-        "latency_rule": "2N + klen - 2" + (" + 1 readout" if readout else ""),
-        "latency_at_bench_n": spec.fabric.latency(4) + readout,
-        "latency_at_spec_n": spec.fabric.latency(spec.fabric.rows) + readout,
+        # The rule is written by the description, so a candidate that adds a pipeline stage
+        # cannot inherit the baseline's number. The self-checking bench waits for out_valid
+        # and proves the data, not the timing; the timing is checked separately, by
+        # counting cycles in measure() below.
+        "latency_rule": spec.fabric.latency_rule(),
+        "latency_at_bench_n": spec.fabric.latency_at(4, 4),
+        "latency_at_spec_n": spec.fabric.latency(spec.fabric.rows),
         "bench": "chip/tb/tb_systolic_array.v, unmodified",
         "tiles": int(m.group(1)) if m else None,
         "accumulators_checked": int(m.group(2)) if m else None,
@@ -109,6 +109,82 @@ def verify(spec: ArchSpec, paths: Dict[str, str]) -> Dict[str, object]:
         "bench_declared_latency": int(lat.group(1)) if lat else None,
         "mismatches": 0 if ok else (int(mism.group(1)) if mism else None),
     }
+
+
+LAT_BENCH = """
+// Cycles from the start pulse to out_valid, counted, not declared. The self-checking
+// bench proves the data is right when the design says it is ready; this counts how long
+// that took, so the latency on a Pareto axis is a measured number and a candidate that
+// adds a pipeline stage has to prove the stage exists.
+`timescale 1ns / 1ps
+module lat_bench;
+    localparam integer N = %(n)d, W = 8, ACCW = 32;
+    reg clk = 1'b0, rst_n = 1'b0, start = 1'b0, in_valid = 1'b0;
+    reg [N*W-1:0] a_col = 0, b_row = 0;
+    wire [N*N*ACCW-1:0] c_flat;
+    wire out_valid;
+    integer cyc = 0, t0 = 0, lat = 0, k;
+
+    systolic_array #(.N(N), .W(W), .ACCW(ACCW)) dut (
+        .clk(clk), .rst_n(rst_n), .start(start), .klen(%(klen)d), .in_valid(in_valid),
+        .a_col(a_col), .b_row(b_row), .c_flat(c_flat), .out_valid(out_valid));
+
+    always #0.5 clk = ~clk;
+    always @(posedge clk) if (rst_n) cyc <= cyc + 1;
+
+    initial begin
+        for (k = 0; k < 3; k = k + 1) @(posedge clk);
+        rst_n = 1'b1;
+        @(negedge clk); start = 1'b1; t0 = cyc;
+        @(negedge clk); start = 1'b0;
+        for (k = 0; k < %(klen)d; k = k + 1) begin
+            in_valid = 1'b1;
+            a_col <= {N*W{1'b0}} + k[7:0];
+            b_row <= {N*W{1'b0}} + k[7:0];
+            @(negedge clk);
+        end
+        in_valid = 1'b0;
+        while (out_valid !== 1'b1) @(negedge clk);
+        // the count starts on the cycle after the start pulse registers, which is the
+        // convention the hand written design's own 3N-2 constant is written in
+        lat = cyc - t0 - 1;
+        $display("measured latency %%0d cycles", lat);
+        $finish;
+    end
+    initial begin
+        #100000;
+        $display("measured latency TIMEOUT");
+        $finish;
+    end
+endmodule
+"""
+
+
+def measure(spec: ArchSpec, paths: Dict[str, str], n: int = 4, klen: int = 4) -> Dict[str, object]:
+    """Count the cycles the generated design actually takes, at the bench's size."""
+    if not toolchain()["simulator"]:
+        return {"status": "skipped", "why": "no simulator on this machine"}
+    out = os.path.join(BUILD, spec.digest())
+    os.makedirs(out, exist_ok=True)
+    bench = os.path.join(out, "lat.sv")
+    with open(bench, "w") as fh:
+        fh.write(LAT_BENCH % {"n": n, "klen": klen})
+    vvp = os.path.join(out, "lat.vvp")
+    srcs = [bench] + [paths[k] for k in ("pe.sv", "array.sv", "shim.sv")]
+    b = subprocess.run(["iverilog", "-g2012", "-o", vvp] + srcs,
+                       capture_output=True, text=True, env=env(), cwd=ROOT)
+    if b.returncode != 0:
+        return {"status": "elaboration_failed", "why": (b.stderr or b.stdout).strip()[-300:]}
+    r = subprocess.run(["vvp", vvp], capture_output=True, text=True, env=env(), cwd=ROOT)
+    log = r.stdout + r.stderr
+    m = re.search(r"measured latency (\d+) cycles", log)
+    declared = spec.fabric.latency_at(n, klen)
+    if not m:
+        return {"status": "timeout", "why": log.strip()[-300:], "declared": declared}
+    got = int(m.group(1))
+    return {"status": "ok", "tier": "rtl_sim", "at": f"{n}x{n}, klen={klen}",
+            "measured": got, "declared": declared,
+            "agrees": got == declared}
 
 
 def synthesise(spec: ArchSpec, paths: Dict[str, str], period_ps: int = 5000) -> Dict[str, object]:
@@ -234,6 +310,14 @@ def evaluate(spec: ArchSpec, synth: bool = True, record: bool = True) -> Dict[st
     }
     paths = materialise(spec)
     rec["verify"] = verify(spec, paths)
+    # a declared latency is a claim; this counts the same design's cycles so the claim is
+    # checked on every candidate, not only on the baseline
+    if rec["verify"]["status"] == "pass":
+        got = measure(spec, paths)
+        rec["verify"]["latency_measured_at_bench_n"] = got.get("measured")
+        rec["verify"]["latency_check"] = ("agrees" if got.get("agrees") else
+                                          "disagrees" if got.get("status") == "ok" else
+                                          got.get("status"))
     if synth and rec["verify"]["status"] == "pass":
         rec["synth"] = synthesise(spec, paths)
     elif synth:
