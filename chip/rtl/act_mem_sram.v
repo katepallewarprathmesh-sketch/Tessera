@@ -81,6 +81,14 @@ module act_mem_sram #(
     output wire [LANES*W-1:0]          d_data,
     output reg  [AW-1:0]               d_addr_q,
     output reg                         d_valid,
+    // second wide read lane: phase 13A fills two lines a cycle. Two consecutive
+    // lines are in different banks by construction (bank = line % BANKS), so a bank
+    // only ever serves one of the two lanes in a cycle. A collision is counted and
+    // the second lane is dropped rather than quietly returning another line.
+    input  wire [AW-1:0]               d_addr2,
+    input  wire                        d_ren2,
+    output wire [LANES*W-1:0]          d_data2,
+    output reg  [AW-1:0]               d_addr2_q,
     // counters, so a study reports what the store did rather than what it might
     output wire [31:0]                 cyc_read,
     output wire [31:0]                 cyc_write,
@@ -89,7 +97,8 @@ module act_mem_sram #(
     output wire [31:0]                 split_write,
     output wire [31:0]                 stalled_write,
     output wire [31:0]                 blocked_write,
-    output wire [31:0]                 lane_read_unsupported
+    output wire [31:0]                 lane_read_unsupported,
+    output wire [31:0]                 port_collision
 );
     localparam integer LINE = LANES;             // words in a line
     localparam integer LINES = DEPTH / LINE;     // lines in the store
@@ -100,11 +109,19 @@ module act_mem_sram #(
     // ---- the read being presented to the macros this cycle --------------------
     wire [AW-1:0]  rline  = d_addr / LINE;
     wire [AW-1:0]  rbank  = rline % BANKS;
+    wire [AW-1:0]  rline2 = d_addr2 / LINE;
+    wire [AW-1:0]  rbank2 = rline2 % BANKS;
+    wire [LAW-1:0] rindex2 = (rline2 / BANKS) % LPB;
+    // both lanes on the same bank means only one of them can be served
+    wire           two_lanes = d_ren && d_ren2;
+    wire           clash     = two_lanes && (rbank == rbank2);
+    wire           r2_live   = d_ren2 && !clash;
+
     // a read that nobody is using does not take a bank. The fill engine asserts
     // d_ren on the cycles it consumes a line, and the store is free to write on
     // every other cycle, which is what makes a 4,096 cycle preload fit through a
     // single write port.
-    wire [AW-1:0]  busy_bank = d_ren ? rbank : {AW{1'b1}};
+    wire [AW-1:0]  busy_bank = (d_ren || r2_live) ? rbank : {AW{1'b1}};
     wire [LAW-1:0] rindex = (rline / BANKS) % LPB;
 
     // ---- the new write this cycle: eight lanes, or one host word --------------
@@ -155,10 +172,12 @@ module act_mem_sram #(
     wire [LANES-1:0] c_mask  = p0_go ? p0_mask : nw_mask;
 
     reg [31:0] n_read, n_write, n_defer, n_fwd, n_split, n_stall, n_lane, n_blocked;
+    reg [31:0] n_read2, n_clash;
 
     initial begin
         n_read = 0; n_write = 0; n_defer = 0;
         n_fwd = 0; n_split = 0; n_stall = 0; n_lane = 0; n_blocked = 0;
+        n_read2 = 0; n_clash = 0; d_addr2_q = 0;
         p0_v = 1'b0; p1_v = 1'b0;
         p0_line = 0; p1_line = 0; p0_index = 0; p1_index = 0;
         p0_data = 0; p1_data = 0; p0_mask = 0; p1_mask = 0;
@@ -215,11 +234,13 @@ module act_mem_sram #(
     generate
         for (gb = 0; gb < BANKS; gb = gb + 1) begin : g_bank
             wire          bwe = c_v && (c_bank == gb);
-            wire          bre = d_ren && (rbank == gb);
+            wire          lane2 = r2_live && (rbank2 == gb);
+            wire          bre = (d_ren && (rbank == gb)) || lane2;
+            wire [LAW-1:0] braddr = lane2 ? rindex2 : rindex;
             wire [DW-1:0] brd;
             sram_1r1w #(.DW(DW), .AW(LAW), .DB(LANES)) bank (
                 .clk(clk), .we(bwe), .waddr(c_index), .wdata(c_data), .wmask(c_mask),
-                .re(bre), .raddr(rindex), .rdata(brd));
+                .re(bre), .raddr(braddr), .rdata(brd));
             assign bank_out[gb*DW +: DW] = brd;
         end
     endgenerate
@@ -227,6 +248,8 @@ module act_mem_sram #(
     // ---- registered read address, and the data that goes with it ---------------
     wire [AW-1:0]  rline_q  = d_addr_q / LINE;
     wire [AW-1:0]  rbank_q  = rline_q % BANKS;
+    wire [AW-1:0]  rline2_q = d_addr2_q / LINE;
+    wire [AW-1:0]  rbank2_q = rline2_q % BANKS;
 
     function [DW-1:0] merge_data(input [DW-1:0] old_d, input [DW-1:0] new_d,
                                  input [LANES-1:0] mask);
@@ -241,19 +264,28 @@ module act_mem_sram #(
     endfunction
 
     integer bk;
-    reg [DW-1:0] d_data_r;
+    reg [DW-1:0] d_data_r, d_data2_r;
     always @(*) begin
         d_data_r = {DW{1'b0}};
-        for (bk = 0; bk < BANKS; bk = bk + 1)
-            if (rbank_q == bk) d_data_r = bank_out[bk*DW +: DW];
+        d_data2_r = {DW{1'b0}};
+        for (bk = 0; bk < BANKS; bk = bk + 1) begin
+            if (rbank_q == bk)  d_data_r  = bank_out[bk*DW +: DW];
+            if (rbank2_q == bk) d_data2_r = bank_out[bk*DW +: DW];
+        end
         if (p0_v && (p0_line == rline_q)) d_data_r = p0_data;
         else if (p1_v && (p1_line == rline_q)) d_data_r = p1_data;
+        if (p0_v && (p0_line == rline2_q)) d_data2_r = p0_data;
+        else if (p1_v && (p1_line == rline2_q)) d_data2_r = p1_data;
     end
-    assign d_data = d_data_r;
+    assign d_data  = d_data_r;
+    assign d_data2 = d_data2_r;
 
     always @(posedge clk) begin
-        d_addr_q <= d_addr;
-        d_valid  <= 1'b1;
+        d_addr_q  <= d_addr;
+        d_addr2_q <= d_addr2;
+        d_valid   <= 1'b1;
+        if (clash) n_clash <= n_clash + 1;
+        if (r2_live) n_read2 <= n_read2 + 1;
         if ((p0_v && (p0_line == rline_q)) || (p1_v && (p1_line == rline_q)))
             n_fwd <= n_fwd + 1;
     end
@@ -269,4 +301,5 @@ module act_mem_sram #(
     assign stalled_write         = n_stall;
     assign blocked_write         = n_blocked;
     assign lane_read_unsupported = n_lane;
+    assign port_collision        = n_clash;
 endmodule

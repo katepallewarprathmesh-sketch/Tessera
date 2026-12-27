@@ -48,6 +48,7 @@ Each row is one question and the command that answers it. Runtimes are on a four
 | Can the activation store be a memory? | `make p14` | 2 s | 1,139 line reads, 416 line writes, 0 mismatches over 512 lines |
 | What does banking cost the store? | `make actstore` | 1 s | 2 cycles in a batch where a write loses its bank |
 | Does the network still work on it? | `make p14net` | 4 min | 400 images, 3,406 cycles, 98.75 %, bit exact, 0 dropped writes |
+| What does a wider fill buy? | `make p13` | 8 min | 254 fewer fill cycles, 0 fewer cycles, 206 stalls either way |
 
 `make repro` runs `p71`, `p10` and `p11` together and takes about ten minutes; that is the quick
 evidence run when you want to see the machine's own numbers without sitting through everything.

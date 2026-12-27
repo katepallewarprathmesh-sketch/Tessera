@@ -33,6 +33,7 @@ module tb_network;
     parameter integer SRAM   = 0;
     parameter integer PIPE   = 0;   // 1 = registered product inside every PE
     parameter integer ACTSRAM = 0;  // 1 = activation store on sixteen macro banks
+    parameter integer FILL2   = 0;  // 1 = two activation lines a cycle (phase 13A)
     localparam integer N = 8, W = 8, ACCW = 32, OW = 48, BIASW = 32, SCW = 20;
     localparam integer AMEM = 4096;
 
@@ -67,12 +68,12 @@ module tb_network;
     wire [31:0]         mem_starve, mem_fill, mem_overlap, mem_conflicts;
     wire [31:0]         mem_oob, mem_prime, mem_defer;
     wire [15:0]         buf_occupancy;
-    wire [31:0]         act_conf, act_drop;
+    wire [31:0]         act_conf, act_drop, mem_fill2;
 
     npu_top #(.N(N), .W(W), .ACCW(ACCW), .OW(OW), .BIASW(BIASW), .SCW(SCW),
               .AMEM(AMEM),
               .BANKED(BANKED), .DBUF(DBUF), .BANKS(BANKS), .WRES(WRES), .SRAM(SRAM),
-              .PIPE(PIPE), .ACTSRAM(ACTSRAM)) dut (
+              .PIPE(PIPE), .ACTSRAM(ACTSRAM), .FILL2(FILL2)) dut (
         .clk(clk), .rst_n(rst_n),
         .w_load(w_load), .w_din(w_din), .w_addr(w_addr),
         .a_load(a_load), .a_din(a_din), .a_addr(a_addr),
@@ -87,7 +88,7 @@ module tb_network;
         .mem_starve(mem_starve), .mem_fill(mem_fill), .mem_overlap(mem_overlap),
         .mem_conflicts(mem_conflicts), .mem_oob(mem_oob), .mem_prime(mem_prime),
         .mem_defer(mem_defer), .buf_occupancy(buf_occupancy),
-        .act_conflicts(act_conf), .act_drops(act_drop));
+        .act_conflicts(act_conf), .act_drops(act_drop), .mem_fill2(mem_fill2));
 
     // ---- activation store trace, for the phase 14 banking study ----------------
     // Off by default. When the plusarg is present the bench writes one line per clock
@@ -126,7 +127,7 @@ module tb_network;
 
     integer i, f, guard, last_tiles, stall_cnt;
     reg [31:0] cyc_s, tiles_s, zero_s, req_s, starve_s, fill_s, overlap_s;
-    reg [31:0] conf_s, oob_s, prime_s, defer_s, conf_act_s, drop_act_s;
+    reg [31:0] conf_s, oob_s, prime_s, defer_s, conf_act_s, drop_act_s, fill2_s;
     reg [95:0] layer_s;
     reg [15:0] occ_s;
     reg seen_done;
@@ -272,6 +273,7 @@ module tb_network;
         starve_s = mem_starve; fill_s = mem_fill; overlap_s = mem_overlap;
         conf_s = mem_conflicts; oob_s = mem_oob; prime_s = mem_prime; defer_s = mem_defer;
         occ_s = buf_occupancy; conf_act_s = act_conf; drop_act_s = act_drop;
+        fill2_s = mem_fill2;
 
         // Read the activation store back through its own port, one word at a time,
         // two clocks apart: on the macro store the word leaves a registered read.
@@ -306,6 +308,7 @@ module tb_network;
         $fwrite(f, "buf_occupancy %0d\n", occ_s);
         $fwrite(f, "act_conflicts %0d\n", conf_act_s);
         $fwrite(f, "act_drops %0d\n", drop_act_s);
+        $fwrite(f, "mem_fill2 %0d\n", fill2_s);
         $fwrite(f, "done_seen %0d\n", seen_done);
         $fwrite(f, "guard %0d\n", guard);
         $fclose(f);

@@ -28,6 +28,10 @@ module bank_buf_any #(
     input  wire                    f_we,
     input  wire [AB-1:0]           f_line,
     input  wire [LINE*W-1:0]       f_data,
+    input  wire                    f2_we,
+    input  wire [AB-1:0]           f2_line,
+    input  wire [LINE*W-1:0]       f2_data,
+    output wire                    f2_ok,
     input  wire                    f_done,
     input  wire                    r_en,
     input  wire                    cnt_en,
@@ -50,6 +54,7 @@ module bank_buf_any #(
             bank_buf_sram #(.DBG_READ(DBG_READ), .W(W), .LINE(LINE), .BANKS(BANKS),
                             .LINES(LINES), .LANES(LANES), .DBUF(DBUF), .AB(AB)) u (
                 .clk(clk), .rst_n(rst_n), .f_we(f_we), .f_line(f_line), .f_data(f_data),
+                .f2_we(f2_we), .f2_line(f2_line), .f2_data(f2_data), .f2_ok(f2_ok),
                 .f_done(f_done), .r_en(r_en), .cnt_en(cnt_en), .r_addr(r_addr),
                 .r_data(r_data), .r_valid(r_valid), .shift_sel(shift_sel), .swap(swap),
                 .prime(prime), .front(front), .fill_lines(fill_lines), .ready(ready),
@@ -58,6 +63,7 @@ module bank_buf_any #(
             bank_buf #(.DBG_READ(DBG_READ), .W(W), .LINE(LINE), .BANKS(BANKS),
                        .LINES(LINES), .LANES(LANES), .DBUF(DBUF), .AB(AB)) u (
                 .clk(clk), .rst_n(rst_n), .f_we(f_we), .f_line(f_line), .f_data(f_data),
+                .f2_we(f2_we), .f2_line(f2_line), .f2_data(f2_data), .f2_ok(f2_ok),
                 .f_done(f_done), .r_en(r_en), .cnt_en(cnt_en), .r_addr(r_addr),
                 .r_data(r_data), .r_valid(r_valid), .shift_sel(shift_sel), .swap(swap),
                 .prime(prime), .front(front), .fill_lines(fill_lines), .ready(ready),

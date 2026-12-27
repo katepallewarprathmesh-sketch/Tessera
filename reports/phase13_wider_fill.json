@@ -1,0 +1,82 @@
+{
+ "batches": 50,
+ "configs": [
+  {
+   "accuracy": 98.75,
+   "act_drops": 0,
+   "batches": 50,
+   "bit_exact": true,
+   "config": {
+    "ACTSRAM": 1,
+    "BANKED": 1,
+    "BANKS": 16,
+    "DBUF": 1,
+    "FILL2": 0,
+    "SRAM": 1,
+    "WRES": 1
+   },
+   "cycles_mean": 3406.0,
+   "cycles_total": 170300,
+   "fill_cycles_mean": 1139.0,
+   "fill_cycles_total": 56950,
+   "images": 400,
+   "label": "one line a cycle",
+   "layers_exact": {
+    "conv1": "50/50",
+    "conv2": "50/50",
+    "logits": "50/50"
+   },
+   "ok": true,
+   "paired_cycles_mean": 0.0,
+   "paired_cycles_total": 0,
+   "starve_mean": 206.0,
+   "starve_total": 10300
+  },
+  {
+   "accuracy": 98.75,
+   "act_drops": 0,
+   "batches": 50,
+   "bit_exact": true,
+   "config": {
+    "ACTSRAM": 1,
+    "BANKED": 1,
+    "BANKS": 16,
+    "DBUF": 1,
+    "FILL2": 1,
+    "SRAM": 1,
+    "WRES": 1
+   },
+   "cycles_mean": 3406.0,
+   "cycles_total": 170300,
+   "fill_cycles_mean": 885.0,
+   "fill_cycles_total": 44250,
+   "images": 400,
+   "label": "two lines a cycle",
+   "layers_exact": {
+    "conv1": "50/50",
+    "conv2": "50/50",
+    "logits": "50/50"
+   },
+   "ok": true,
+   "paired_cycles_mean": 396.0,
+   "paired_cycles_total": 19800,
+   "starve_mean": 206.0,
+   "starve_total": 10300
+  }
+ ],
+ "finding": {
+  "cycles_saved_per_batch": 0.0,
+  "fill_cycles_saved_per_batch": 254.0,
+  "paired_cycles_per_batch": 396.0,
+  "stalls_unchanged": true,
+  "why": "the 206 stall cycles are waits on the tile that produces the next layer's first window, so they are dependency waits and not bandwidth waits; halving the fill leaves them where they were"
+ },
+ "images": 400,
+ "not_measured": [
+  "the weight stream stays one line a cycle; with weight residency its fill happens once",
+  "buffer area and timing cost of the second port: no synthesis run here for the pair"
+ ],
+ "phase": "13A",
+ "verdict": "kept as a measurement, not shipped: it costs a second read lane and a second write port and returns no cycles on this schedule",
+ "what": "two activation lines a cycle in the fill engine"
+}

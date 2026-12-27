@@ -57,6 +57,14 @@ module bank_buf #(
     input  wire                    f_we,
     input  wire [AB-1:0]           f_line,      // line index within the window
     input  wire [LINE*W-1:0]       f_data,
+    // second fill port: phase 13A fills two lines a cycle. A buffer bank has one
+    // write port, so the two lines may only go in together when they land in
+    // different banks; f2_ok says whether the pair the caller is presenting does.
+    // The caller holds the second line for a later cycle when it does not.
+    input  wire                    f2_we,
+    input  wire [AB-1:0]           f2_line,
+    input  wire [LINE*W-1:0]       f2_data,
+    output wire                    f2_ok,
     input  wire                    f_done,      // pulse: window complete
     // ---- read side: LANES lanes, one word each ------------------------------
     input  wire                    r_en,
@@ -126,8 +134,19 @@ module bank_buf #(
         f_phys = wr_buf * LINES + f_bank * LPB + f_slot;
     end
 
+    // the second line's address, evaluated with the same tiled interleave
+    integer f2_bank, f2_slot, f2_phys;
+    always @(*) begin
+        f2_bank = (f2_line >> shift_sel) & (BANKS - 1);
+        f2_slot = ((f2_line >> (shift_sel + SHB)) << shift_sel)
+                  + (f2_line & (f_gran - 1));
+        f2_phys = wr_buf * LINES + f2_bank * LPB + f2_slot;
+    end
+    assign f2_ok = (f2_bank != f_bank);
+
     always @(posedge clk) begin
-        if (f_we) mem[f_phys] <= f_data;
+        if (f_we)  mem[f_phys]  <= f_data;
+        if (f2_we) mem[f2_phys] <= f2_data;
     end
 
     // --------------------------------------------------------------------- read
@@ -162,6 +181,9 @@ module bank_buf #(
             end
             if (f_we) begin
                 if (f_line + 1 > filled_q) filled_q <= f_line + 1;
+            end
+            if (f2_we) begin
+                if (f2_line + 1 > filled_q) filled_q <= f2_line + 1;
             end
             if (swap && DBUF == 1) begin
                 front_q  <= ~front_q;

@@ -50,6 +50,11 @@ module act_store_any #(
     input  wire [AW-1:0]               d_addr,
     input  wire                        d_ren,
     output wire [LANES*W-1:0]          d_data,
+    // second wide read lane: phase 13A, two lines a cycle. Consecutive lines are in
+    // different banks, so a bank only ever serves one of the lanes in a cycle.
+    input  wire [AW-1:0]               d_addr2,
+    input  wire                        d_ren2,
+    output wire [LANES*W-1:0]          d_data2,
     // inspection, for a testbench only: valid while ins_sel is high
     input  wire                        ins_sel,
     input  wire [AW-1:0]               ba_addr,
@@ -62,8 +67,10 @@ module act_store_any #(
         if (ACTSRAM != 0) begin : g_banked_store
             wire [AW-1:0] sel_addr = ins_sel ? {ba_addr[AW-1:3], 3'b000} : d_addr;
             wire          sel_ren  = ins_sel ? 1'b1 : d_ren;
-            wire [LANES*W-1:0] wide;
+            wire          sel_ren2 = ins_sel ? 1'b0 : d_ren2;
+            wire [LANES*W-1:0] wide, wide2;
             wire [31:0] n_read, n_write, n_defer, n_fwd, n_split, n_stall, n_block, n_lane;
+            wire [31:0] n_clash;
 
             act_mem_sram #(.W(W), .AW(AW), .DEPTH(DEPTH), .LANES(LANES), .BANKS(BANKS))
                 u_sram (
@@ -72,10 +79,12 @@ module act_store_any #(
                     .we(we), .w_addr(w_addr), .w_data(w_data),
                     .r_addr(r_addr), .r_data(),
                     .d_addr(sel_addr), .d_ren(sel_ren), .d_data(wide),
+                    .d_addr2(d_addr2), .d_ren2(sel_ren2), .d_data2(wide2),
                     .d_addr_q(), .d_valid(),
                     .cyc_read(n_read), .cyc_write(n_write), .defer_write(n_defer),
                     .fwd_read(n_fwd), .split_write(n_split), .stalled_write(n_stall),
-                    .blocked_write(n_block), .lane_read_unsupported(n_lane));
+                    .blocked_write(n_block), .lane_read_unsupported(n_lane),
+                    .port_collision(n_clash));
 
             // the word arrives one cycle after the line address, which is what the
             // macro's sense amps give; a testbench holds the address and waits
@@ -83,10 +92,11 @@ module act_store_any #(
             always @(posedge clk) ba_q <= wide[ba_addr[2:0]*W +: W];
 
             assign d_data    = wide;
+            assign d_data2   = wide2;
             assign r_data    = {LANES*W{1'b0}};
             assign ba_data   = ba_q;
             assign conflicts = n_block + n_defer;
-            assign drops     = n_stall + n_split;
+            assign drops     = n_stall + n_split + n_clash;
         end else begin : g_flat_store
             act_mem #(.W(W), .AW(AW), .DEPTH(DEPTH), .LANES(LANES)) u_flat (
                 .clk(clk),
@@ -94,6 +104,9 @@ module act_store_any #(
                 .we(we), .w_addr(w_addr), .w_data(w_data),
                 .r_addr(r_addr), .r_data(r_data),
                 .d_addr(d_addr), .d_data(d_data));
+
+            // the register file has no second wide port: FILL2 is a banked store feature
+            assign d_data2 = {LANES*W{1'b0}};
 
             // A word read out of a flop array, through the same inspection path as the
             // banked build so a testbench can walk both the same way. It is clocked on

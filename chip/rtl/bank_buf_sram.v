@@ -49,6 +49,12 @@ module bank_buf_sram #(
     input  wire                    f_we,
     input  wire [AB-1:0]           f_line,
     input  wire [LINE*W-1:0]       f_data,
+    // second fill port, see bank_buf.v: a bank has one write port, so two lines go
+    // in together only when they map to different banks, and f2_ok says so
+    input  wire                    f2_we,
+    input  wire [AB-1:0]           f2_line,
+    input  wire [LINE*W-1:0]       f2_data,
+    output wire                    f2_ok,
     input  wire                    f_done,
     // ---- read side ----------------------------------------------------------
     input  wire                    r_en,
@@ -99,6 +105,10 @@ module bank_buf_sram #(
     wire [31:0] f_bank = (f_line >> shift_sel) & (BANKS - 1);
     wire [31:0] f_slot = ((f_line >> (shift_sel + SHB)) << shift_sel)
                          + (f_line & (f_gran - 1));
+    wire [31:0] f2_bank = (f2_line >> shift_sel) & (BANKS - 1);
+    wire [31:0] f2_slot = ((f2_line >> (shift_sel + SHB)) << shift_sel)
+                          + (f2_line & (f_gran - 1));
+    assign f2_ok = (f2_bank != f_bank);
 
     // -------------------------------------------------------------------- read
     // Arbitration with no priority chain and no variable index in the path.
@@ -204,9 +214,11 @@ module bank_buf_sram #(
                     // port of that same bank is idle then, because it is the back
                     // buffer, except with a single buffer where the schedule
                     // guarantees no overlap
-                    .we     (f_we && this_write_copy && (f_bank == gj)),
-                    .waddr  (f_slot[AWB-1:0]),
-                    .wdata  (f_data),
+                    .we     ((f_we && this_write_copy && (f_bank == gj)) ||
+                             (f2_we && this_write_copy && (f2_bank == gj))),
+                    .waddr  ((f2_we && (f2_bank == gj)) ? f2_slot[AWB-1:0]
+                                                        : f_slot[AWB-1:0]),
+                    .wdata  ((f2_we && (f2_bank == gj)) ? f2_data : f_data),
                     .wmask  ({(DWB/8){1'b1}}),
                     .re     (this_read_copy && bank_re[gj]),
                     .raddr  (bank_raddr[gj][AWB-1:0]),
@@ -265,6 +277,7 @@ module bank_buf_sram #(
                     occ_q <= (f_line + 1 > filled_q) ? f_line + 1 : filled_q;
             end
             if (f_we && (f_line + 1 > filled_q)) filled_q <= f_line + 1;
+            if (f2_we && (f2_line + 1 > filled_q)) filled_q <= f2_line + 1;
             if (swap && DBUF == 1) begin
                 front_q  <= ~front_q;
                 ready_q  <= 1'b0;

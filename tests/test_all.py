@@ -539,6 +539,19 @@ def main() -> int:
           p14n["accuracy"] == 98.75, f"{p14n['accuracy']} % ({p14n['incorrect']} wrong of "
           f"{p14n['images']})")
 
+    p13 = json.load(open(os.path.join(root_dir, "reports/phase13_wider_fill.json"), encoding="utf-8"))
+    one, two = p13["configs"][0], p13["configs"][1]
+    check("two lines a cycle really does halve the fill work",
+          two["fill_cycles_mean"] < one["fill_cycles_mean"] * 0.85,
+          f"{one['fill_cycles_mean']:.0f} -> {two['fill_cycles_mean']:.0f} fill cycles a batch, "
+          f"{two['paired_cycles_mean']:.0f} paired")
+    check("and buys no cycles, because the stalls are dependency waits",
+          two["cycles_mean"] == one["cycles_mean"] and p13["finding"]["stalls_unchanged"],
+          f"{one['cycles_mean']:.0f} cycles either way, {two['starve_mean']:.0f} stalls")
+    check("the wider fill stays bit exact on 400 images",
+          two["bit_exact"] and two["accuracy"] == one["accuracy"],
+          f"{two['accuracy']} % ({two['layers_exact']})")
+
     print("\n--- the three public pages are consistent and deployable ---")
     site = os.path.join(root_dir, "tools/check_site.py")
     if os.path.exists(site):

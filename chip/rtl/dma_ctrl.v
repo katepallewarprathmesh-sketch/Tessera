@@ -48,8 +48,20 @@ module dma_ctrl #(
     // for a tile then moves activations only. This is a hardware decision the policy
     // is allowed to make, so it is a parameter and not a rewrite.
     parameter integer WRES = 0,
-    parameter integer STARVE_DBG = 0
+    parameter integer STARVE_DBG = 0,
+    // Phase 13A: two activation lines a cycle. The pair is (line, line + PAIRSTRIDE)
+    // and not (line, line + 1), because a buffer bank has one write port and the two
+    // lines must land in different banks. With the buffer's tiled interleave the bank
+    // is (line >> shift) & (BANKS - 1), so a stride of 8 lines is 8 >> shift apart for
+    // shift 0 (conv1, conv2) and 1 apart for shift 3 (dense): different banks either
+    // way, with no arbitration in the fill path.
+    parameter integer FILL2 = 0,
+    parameter integer PAIRSTRIDE = 8
 ) (
+    // the buffer's bank interleave shift: with shift 0 consecutive lines are in
+    // different banks, so pairs are adjacent; with shift 3 lines 0..7 share a bank,
+    // so the pair stride is PAIRSTRIDE instead
+    input  wire [2:0]        a_shift,
     input  wire              clk,
     input  wire              rst_n,
     // ---- from the sequencer --------------------------------------------------
@@ -63,9 +75,12 @@ module dma_ctrl #(
     output wire              a_prime, w_prime,
     output reg               a_fill_we, w_fill_we,
     output reg  [AB-1:0]     a_fill_line, w_fill_line,
+    output reg               a_fill_we2,
+    output reg  [AB-1:0]     a_fill_line2,
     output reg               a_fill_done, w_fill_done,
     // ---- read side of the global stores --------------------------------------
     output reg  [15:0]       g_addr,            // activation store, LINE words
+    output reg  [15:0]       g_addr2,           // second lane, FILL2 only
     output reg  [15:0]       gw_addr,           // weight store, LINE words
     // ---- mesh ----------------------------------------------------------------
     output reg               mesh_start,
@@ -78,6 +93,7 @@ module dma_ctrl #(
     output reg  [31:0]       starve_cycles,     // mesh waiting on a prefetch
     output reg  [31:0]       prime_cycles,      // start up, first tile only
     output reg  [31:0]       fill_cycles,       // cycles with a fill in flight
+    output reg  [31:0]       fill2_cycles,      // cycles where two lines went out
     output reg  [31:0]       overlap_cycles,    // fill in flight AND mesh busy
     output reg  [31:0]       defer_cycles,      // held for the previous layer
     input  wire              mesh_busy
@@ -153,6 +169,17 @@ module dma_ctrl #(
                   ((DBUF == 1) || (retired_cnt >= q_id[q_head]));
     wire q_push = seq_start && nxt_valid;
 
+    // Pairs are (cnt, cnt + ps) with ps = 1 for shift 0 and ps = PAIRSTRIDE for shift
+    // 3, so the two lines always land in different banks. The counter walks the first
+    // half of a 2*ps block and jumps out of the second half when the block is done,
+    // which is what makes the coverage a perfect pairing instead of writing lines
+    // twice: a block of 2*ps lines costs ps cycles, so a window of n lines costs
+    // ceil(n / 2) cycles and not n.
+    wire [15:0] ps      = (a_shift == 3'd0) ? 16'd1 : PAIRSTRIDE[15:0];
+    wire [15:0] blk     = a_cnt & ((ps << 1) - 16'd1);
+    wire        pair_ok = ((a_cnt + ps) < a_lines);
+    wire        pair_last = (blk == (ps - 16'd1));
+
     assign a_prime = priming;
     assign w_prime = priming;
 
@@ -166,9 +193,10 @@ module dma_ctrl #(
             a_base_s <= 0; w_base_s <= 0; a_lines <= 0; w_lines <= 0;
             a_cnt <= 0; w_cnt <= 0;
             a_fill_we <= 0; w_fill_we <= 0;
+            a_fill_we2 <= 0; a_fill_line2 <= 0;
             a_fill_line <= 0; w_fill_line <= 0;
             a_fill_done <= 0; w_fill_done <= 0;
-            g_addr <= 0; gw_addr <= 0;
+            g_addr <= 0; gw_addr <= 0; g_addr2 <= 0;
             tile_no <= 0; want_id <= 0;
             fill_id <= 0; ready_id <= 0; ready_v <= 0;
             retired_cnt <= 0; hold_dep <= 0;
@@ -178,7 +206,7 @@ module dma_ctrl #(
             primed <= 0; priming <= 0; a_filled <= 0; w_filled <= 0;
             need_swap <= 0; wait_prime <= 0;
             mesh_start <= 0; have_data <= 0;
-            starve_cycles <= 0; prime_cycles <= 0; fill_cycles <= 0;
+            starve_cycles <= 0; prime_cycles <= 0; fill_cycles <= 0; fill2_cycles <= 0;
             overlap_cycles <= 0; defer_cycles <= 0;
         end else begin
             a_fill_done <= 1'b0;
@@ -193,10 +221,25 @@ module dma_ctrl #(
                     a_fill_we   <= 1'b1;
                     a_fill_line <= a_cnt;
                     g_addr      <= a_base_s + (a_cnt << 3);
-                    a_cnt       <= a_cnt + 16'd1;
+                    // A second line rides along while the pairing phase lasts: the
+                    // pair is (cnt, cnt + PAIRSTRIDE), which the stride argument above
+                    // makes bank disjoint. After cnt reaches PAIRSTRIDE every line the
+                    // pairing phase covered is already in the buffer, so the counter
+                    // jumps over that range instead of writing it twice.
+                    if ((FILL2 != 0) && pair_ok && (blk < ps)) begin
+                        a_fill_we2   <= 1'b1;
+                        a_fill_line2 <= a_cnt + ps;
+                        g_addr2      <= a_base_s + ((a_cnt + ps) << 3);
+                        a_cnt        <= pair_last ? (a_cnt + 16'd1 + ps) : (a_cnt + 16'd1);
+                        fill2_cycles <= fill2_cycles + 32'd1;
+                    end else begin
+                        a_fill_we2 <= 1'b0;
+                        a_cnt      <= a_cnt + 16'd1;
+                    end
                 end else begin
                     a_act       <= 1'b0;
                     a_fill_we   <= 1'b0;
+                    a_fill_we2  <= 1'b0;
                     a_fill_done <= 1'b1;
                     a_filled    <= 1'b1;
                 end
@@ -252,6 +295,7 @@ module dma_ctrl #(
                     w_fill_line<= 16'd0;
                     g_addr     <= win_base;
                     gw_addr    <= w_base;
+                    a_fill_we2 <= 1'b0;
                     w_res_base <= w_base;
                     w_res_len  <= w_len;
                 end else begin

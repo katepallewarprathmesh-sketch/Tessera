@@ -67,7 +67,11 @@ module npu_top #(
     // ACTSRAM = 1 puts the activation store on sixteen single ported macro banks
     // (act_store_any.v, act_mem_sram.v). The read is then registered, so the fill
     // strobe moves a cycle later; that latency is measured, not absorbed for free.
-    parameter integer ACTSRAM = 0
+    parameter integer ACTSRAM = 0,
+    // FILL2 = 1 issues two activation lines a cycle (phase 13A): a second read lane
+    // on the store, a second write port on the buffer, and the pair (line, line + 8)
+    // chosen so the two lines are always in different banks.
+    parameter integer FILL2 = 0
 ) (
     input  wire                     clk,
     input  wire                     rst_n,
@@ -117,7 +121,9 @@ module npu_top #(
     // the banked activation store's own counters: a bank conflict and a dropped write
     // are reported, never silent. Both are zero on the register file build.
     output wire [31:0]              act_conflicts,
-    output wire [31:0]              act_drops
+    output wire [31:0]              act_drops,
+    // phase 13A: cycles where two activation lines went out together
+    output wire [31:0]              mem_fill2
 );
     localparam integer PIX_CONV1 = 8 * MAP * MAP;
     localparam integer PIX_CONV2 = 8 * MAP2 * MAP2;
@@ -152,26 +158,32 @@ module npu_top #(
     wire        a_swap_s, w_swap_s, a_prime_s, w_prime_s;
     wire        a_fill_we_s, w_fill_we_s, a_fill_done_s, w_fill_done_s;
     wire [15:0] a_fill_line_s, w_fill_line_s;
+    wire        a_fill_we_s2, a_fill_we2_s, a_fast_ok;
+    wire [15:0] a_fill_line_s2, dma_a_addr2;
     // The banked activation store registers its wide read, so the data for the line
     // the DMA named arrives one cycle after it named it. The fill strobe, its line
     // index and the done pulse all move a cycle later to meet that data, and nothing
     // else changes. One cycle of fill latency per tile goes out and the run says what
     // came back: 400 images came back at 3,406 cycles a batch, the same count as the
     // register file store, because a fill was already hidden behind the mesh.
-    reg         a_fill_we_q, a_fill_done_q;
-    reg  [15:0] a_fill_line_q;
+    reg         a_fill_we_q, a_fill_done_q, a_fill_we_q2;
+    reg  [15:0] a_fill_line_q, a_fill_line_q2;
     always @(posedge clk) begin
-        a_fill_we_q   <= (ACTSRAM != 0) ? a_fill_we_s   : 1'b0;
-        a_fill_line_q <= a_fill_line_s;
+        a_fill_we_q   <= (ACTSRAM != 0) ? a_fill_we_s    : 1'b0;
+        a_fill_we_q2  <= (ACTSRAM != 0) ? a_fill_we_s2   : 1'b0;
+        a_fill_line_q  <= a_fill_line_s;
+        a_fill_line_q2 <= a_fill_line_s2;
         a_fill_done_q <= (ACTSRAM != 0) ? a_fill_done_s : 1'b0;
     end
-    wire        a_fill_we_buf   = (ACTSRAM != 0) ? a_fill_we_q   : a_fill_we_s;
-    wire [15:0] a_fill_line_buf = (ACTSRAM != 0) ? a_fill_line_q : a_fill_line_s;
-    wire        a_fill_done_buf = (ACTSRAM != 0) ? a_fill_done_q : a_fill_done_s;
+    wire        a_fill_we_buf    = (ACTSRAM != 0) ? a_fill_we_q    : a_fill_we_s;
+    wire        a_fill_we_buf2   = (ACTSRAM != 0) ? a_fill_we_q2   : a_fill_we_s2;
+    wire [15:0] a_fill_line_buf  = (ACTSRAM != 0) ? a_fill_line_q  : a_fill_line_s;
+    wire [15:0] a_fill_line_buf2 = (ACTSRAM != 0) ? a_fill_line_q2 : a_fill_line_s2;
+    wire        a_fill_done_buf  = (ACTSRAM != 0) ? a_fill_done_q  : a_fill_done_s;
     wire        a_ready_s, w_ready_s, a_front_s, w_front_s, have_data;
     wire [15:0] a_filled_s, w_filled_s;
     wire [31:0] a_conf_s, w_conf_s, a_oob_s, w_oob_s;
-    wire [31:0] c_starve, c_fill, c_overlap, c_prime, c_defer;
+    wire [31:0] c_starve, c_fill, c_overlap, c_prime, c_defer, c_fill2;
     wire        promote, wait_prime, fill_settled;
 
     layer_seq #(.N(N), .IMG(IMG), .MAP(MAP), .MAP2(MAP2), .CH(CH), .NC(NC)) u_seq (
@@ -256,6 +268,7 @@ module npu_top #(
     // the mesh never reads this store directly when BANKED = 1.
     wire [15:0]          dma_a_addr;            // line aligned, LINE words at a time
     wire [N*W-1:0]       dma_a_data;
+    wire [N*W-1:0]       dma_a_data2;           // second line, FILL2 only
     wire [N*W-1:0]       act_fetch;
     wire [N*12-1:0]      act_raddr;
     wire                 banked = (BANKED != 0);
@@ -272,6 +285,7 @@ module npu_top #(
         .we(a_we), .w_addr(a_waddr), .w_data(a_wdata),
         .r_addr(act_raddr), .r_data(act_fetch),
         .d_addr(dma_a_addr[11:0]), .d_ren(a_fill_we_s), .d_data(dma_a_data),
+        .d_addr2(dma_a_addr2[11:0]), .d_ren2(a_fill_we_s2), .d_data2(dma_a_data2),
         .ins_sel(act_idle), .ba_addr(ba_addr[11:0]), .ba_data(ba_data),
         .conflicts(act_conf), .drops(act_drop)
     );
@@ -320,6 +334,8 @@ module npu_top #(
                            .LANES(N), .DBUF(DBUF), .SRAM(SRAM)) u_abuf (
                 .clk(clk), .rst_n(rst_n),
                 .f_we(a_fill_we_buf), .f_line(a_fill_line_buf), .f_data(dma_a_data),
+                .f2_we(a_fill_we_buf2), .f2_line(a_fill_line_buf2), .f2_data(dma_a_data2),
+                .f2_ok(a_fast_ok),
                 .f_done(a_fill_done_buf),
                 .r_en(1'b1), .cnt_en(tile_live), .r_addr(a_buf_addr), .r_data(abuf_data),
                 .r_valid(abuf_valid),
@@ -334,6 +350,8 @@ module npu_top #(
                            .LANES(N), .DBUF((WRES != 0) ? 0 : DBUF), .SRAM(SRAM)) u_wbuf (
                 .clk(clk), .rst_n(rst_n),
                 .f_we(w_fill_we_s), .f_line(w_fill_line_s), .f_data(dma_w_data),
+                // the weight stream keeps one line a cycle in phase 13A
+                .f2_we(1'b0), .f2_line({16{1'b0}}), .f2_data({N*W{1'b0}}), .f2_ok(),
                 .f_done(w_fill_done_s),
                 .r_en(1'b1), .cnt_en(tile_live), .r_addr(w_buf_addr), .r_data(wbuf_data),
                 .r_valid(wbuf_valid),
@@ -342,8 +360,8 @@ module npu_top #(
                 .conflicts(w_conf_s), .oob(w_oob_s), .reads()
             );
 
-            dma_ctrl #(.DBUF(DBUF), .WRES(WRES)) u_dma (
-                .clk(clk), .rst_n(rst_n),
+            dma_ctrl #(.DBUF(DBUF), .WRES(WRES), .FILL2(FILL2)) u_dma (
+                .clk(clk), .rst_n(rst_n), .a_shift(a_shift),
                 .seq_start(t_start), .seq_tile_done(tile_done),
                 .win_base(win_base), .win_len(win_len), .w_base(w_base), .w_len(w_len),
                 .nxt_win_base(nxt_win_base), .nxt_win_len(nxt_win_len),
@@ -354,8 +372,10 @@ module npu_top #(
                 .a_prime(a_prime_s), .w_prime(w_prime_s),
                 .a_fill_we(a_fill_we_s), .w_fill_we(w_fill_we_s),
                 .a_fill_line(a_fill_line_s), .w_fill_line(w_fill_line_s),
+                .a_fill_we2(a_fill_we_s2), .a_fill_line2(a_fill_line_s2),
                 .a_fill_done(a_fill_done_s), .w_fill_done(w_fill_done_s),
                 .g_addr(dma_a_addr[15:0]), .gw_addr(dma_w_addr),
+                .g_addr2(dma_a_addr2[15:0]), .fill2_cycles(c_fill2),
                 .mesh_start(mesh_start),
                 .starve_cycles(c_starve), .prime_cycles(c_prime),
                 .fill_cycles(c_fill), .overlap_cycles(c_overlap),
@@ -394,6 +414,7 @@ module npu_top #(
             assign c_overlap  = 32'd0;
             assign c_prime    = 32'd0;
             assign c_defer    = 32'd0;
+            assign c_fill2    = 32'd0;
             assign a_swap_s   = 1'b0;
             assign w_swap_s   = 1'b0;
             assign a_prime_s  = 1'b0;
@@ -422,6 +443,7 @@ module npu_top #(
     assign mem_prime     = c_prime;
     assign mem_defer     = c_defer;
     assign buf_occupancy = a_filled_s;
+    assign mem_fill2     = c_fill2;
 
     // --------------------------------------------------------------- the mesh
     wire [N*N*ACCW-1:0] c_flat;

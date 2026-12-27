@@ -135,6 +135,28 @@ access time or power.
 
 ---
 
+## Two lines a cycle, and why it saves nothing
+
+The fill engine moves one line a cycle. Phase 13A gives it two: a second read lane on the
+activation store, a second write port on the stream buffer, and a pairing rule that keeps the two
+lines in different banks so nothing arbitrates. A window of n lines is filled in ceil(n/2) cycles.
+
+| 400 held out images | one line a cycle | two lines a cycle |
+| --- | --- | --- |
+| fill cycles a batch | 1,139 | 885 |
+| of those, two lines at once | 0 | 396 |
+| stall cycles a batch | 206 | 206 |
+| **cycles a batch** | **3,406** | **3,406** |
+| accuracy | 98.75 % | 98.75 % |
+
+The fill is 254 cycles shorter and the network takes exactly the same time. That is the whole
+result: the 206 stall cycles are waits on the tile that *produces* the next layer's first window,
+so they are dependency waits and not bandwidth waits, and halving a fill cannot touch a wait for
+something that has not been computed yet. The build is kept and not shipped — it costs a second
+read lane and a second write port to buy nothing.
+
+---
+
 ## Timing
 
 | block | estimated clock | note |
