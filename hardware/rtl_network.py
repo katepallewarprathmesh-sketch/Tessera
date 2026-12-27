@@ -124,7 +124,8 @@ def run_rtl(workdir: str, timeout: int = 1800,
             params: Optional[Dict[str, int]] = None) -> Dict[str, object]:
     iverilog, vvp = _which("iverilog"), _which("vvp")
     if not iverilog or not vvp:
-        return dict(ok=False, reason="no Icarus Verilog here, so no RTL claim is made")
+        return dict(ok=False, reason="no Icarus Verilog here, so no RTL claim is made",
+                    tier_missing=True)
     vvp_out = os.path.join(workdir, "net.vvp")
     cmd = [iverilog, "-g2012", "-o", vvp_out, os.path.join(TB_DIR, "tb_network.v")]
     # -P overrides the testbench's architecture parameters: BANKED/DBUF/BANKS
@@ -191,7 +192,8 @@ def run_batch(R, c, q, params, X, y, idx) -> Dict[str, object]:
         build_inputs(R, x_int, q, params, workdir)
         res = run_rtl(workdir)
         if not res["ok"]:
-            return dict(ok=False, reason=res["reason"], log=res.get("log", ""))
+            return dict(ok=False, reason=res["reason"], log=res.get("log", ""),
+                        tier_missing=bool(res.get("tier_missing")))
         cmp = compare(res["a_dump"], res["lo_dump"], ref, n=8)
         cmp["ok"] = True
         cmp["stats"] = res["stats"]

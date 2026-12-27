@@ -228,6 +228,7 @@ def main() -> int:
         got = run_batch(NIR, cq, qq, params, X, Y, idx)
         if not got.get("ok"):
             reason = str(got.get("reason"))[:60]
+            agg["tier_missing"] = bool(got.get("tier_missing"))
             break
         agg["conv1"] &= bool(got["conv1_exact"])
         agg["conv2"] &= bool(got["conv2_exact"])
@@ -239,7 +240,9 @@ def main() -> int:
         agg["d2"] = max(agg["d2"], int(got["conv2_max_delta"]))
         agg["d3"] = max(agg["d3"], int(got["logits_max_delta"]))
         agg["cycles"].append(int(got["stats"]["cycles"]))
-    if reason:
+    if reason and agg.get("tier_missing"):
+        skip("the full network runs in RTL", reason)
+    elif reason:
         check("the full network runs in RTL", False, reason)
     else:
         nb = len(batches)
