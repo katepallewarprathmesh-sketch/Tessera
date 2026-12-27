@@ -2,12 +2,12 @@
  "checks": [
   {
    "check": "history is present",
-   "detail": "31 commits",
+   "detail": "32 commits",
    "ok": true
   },
   {
    "check": "every commit is authored and committed by the owner",
-   "detail": "31 commits, Prathmesh Katepallewar",
+   "detail": "32 commits, Prathmesh Katepallewar",
    "ok": true
   },
   {
@@ -22,22 +22,22 @@
   },
   {
    "check": "HEAD is pushed",
-   "detail": "87f9ef9 The clean tree check no longer requires its own report to be committed",
+   "detail": "436484f WORKSPACE.md: what the workspaces costs, what was removed and why",
    "ok": true
   },
   {
    "check": "every published artefact is committed",
-   "detail": "153 files hashed",
+   "detail": "154 files hashed",
    "ok": true
   },
   {
    "check": "the manifest describes files that exist",
-   "detail": "153 paths",
+   "detail": "154 paths",
    "ok": true
   },
   {
    "check": "a fresh clone passes the whole test suite",
-   "detail": "ALL CHECKS PASSED  (21.2 s)",
+   "detail": "ALL CHECKS PASSED  (21.0 s)",
    "ok": true
   },
   {
@@ -71,9 +71,9 @@
    "ok": true
   }
  ],
- "commits": 31,
+ "commits": 32,
  "failed": [],
- "head": "87f9ef9d409e277ecea52745cdfa0a22b8eaf2f3",
+ "head": "436484fe97a13d88f97f815f368c1e86361641c7",
  "manifest": {
   "CYCLE_REPORT.md": "19985cb261b5436c1073e7ca56229d4727c52578ea134472dfa487b3c94075d6",
   "GAP_ANALYSIS.md": "11126294589fd660b28af512566326abfeca7af82d3632b2b2606e02702b2338",
@@ -86,8 +86,9 @@
   "PHASE7.md": "274cb9e971027413d71f3d6e3c8fef07c5582f06f7c523de0d8e5138eb662392",
   "PHASE8_SRAM.md": "9cb659b067e6787c234fd3b8438828c7ba19a6143bf5430eb985840ad66267a7",
   "PHASE9_TIMING.md": "9d5dda263f96af8f8267f441e20f2f4fe9a08dc609721e473213b34d63787feb",
-  "README.md": "d3faade703278b803c50fc1cdb225b03d2e0868e5b9c196dd0dfacce8cdf33ac",
+  "README.md": "5fd089801de559dcb91ef35c5cad3691761dfa045439332d3566a2b538fe47d9",
   "ROADMAP.md": "55f1aca4487f121f25553d44170541b35d508954677adf6502b4e0ae634b1972",
+  "WORKSPACE.md": "770719e034848db3025481fdb23fde487e83756258f9239c658a6c4c71eefeb4",
   "benchmarks/__init__.py": "86edfd4ce371c8c3a3b47c861a06ee57acc492020a413810d4280253df435367",
   "benchmarks/cnn.py": "daac378bfd63022bdd0871aeaadd18538be77de59402fbceb28b330fee813136",
   "benchmarks/gemm.py": "3187055c7326ceab6c6501187680b7fa9083647adc217da8fca094957826d4dd",
@@ -209,7 +210,7 @@
   "reports/phase9_timing.json": "adef8afe2cc0c83cd419e45d9c6556f56c11eeb37b7b4049882ec6f6c274e93b",
   "reports/policy.json": "714b3144394830cc0d8aee53da49fb6d32af9a0f64c70df01c3be33a5c06f2a0",
   "reports/policy_reliability.json": "3563e0a820e203c7f58f1cf7ff93e88cc381784a280e3a70869d354ffc0cc7fc",
-  "reports/reproducibility.json": "5a90891973338639e7a4a1901fe145c5b9349d5bb9ea8b3c1121950e6458c07e",
+  "reports/reproducibility.json": "452e22badc45fa3e05afb1c952d6d4ddd6ec2979f2b46dc2e89588fefc21d0fe",
   "reports/rtl_latency_cache.json": "79b2cec59976e2738637db7ccc705710d029bccf4a08ddbca83700542e427240",
   "reports/rtl_memory.json": "3fc9346a69a042ea9e6f16af08cf73380e4f4408a3a6205f61e194dacf141190",
   "reports/rtl_network.json": "34c1ec9c159405dd510b29cad7fbd4ea0386702707b75878d42235764e8e7146",
