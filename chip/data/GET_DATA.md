@@ -24,4 +24,4 @@ cd chip/data/linaige && gunzip -k *.csv.gz   # leaves the .gz files in place
 ```
 
 The data is not committed to git; it is third party and re-fetchable with the curl above. `python3 model/train_occupancy.py`
-rebuilds every number in `model/OCCUPANCY.md`.
+rebuilds every number in the occupancy study.
