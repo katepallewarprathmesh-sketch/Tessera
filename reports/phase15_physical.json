@@ -1,0 +1,95 @@
+{
+ "die_area_claim": null,
+ "die_area_note": "no die area is claimed anywhere: mapped logic area is what exists, and calling it chip area would be the exact error this file exists to prevent",
+ "measured": {
+  "clock_estimates_mhz": {
+   "means": "two independent mapper runs of the same source; the spread between them is reported rather than collapsed to one number",
+   "source": "phase9_timing.json",
+   "tier": "sta",
+   "value": {
+    "bank_buf_sram": [
+     109.5,
+     122.8
+    ],
+    "dma_ctrl": [
+     262.6,
+     305.8
+    ],
+    "systolic_array": [
+     121.7,
+     128.1
+    ]
+   }
+  },
+  "cycles_and_correctness": {
+   "means": "the one claim in this repository with no asterisk: a simulation of the design on held out digits, compared to the integer reference",
+   "source": "phase14_network.json",
+   "tier": "rtl_sim",
+   "value": {
+    "accuracy": 98.75,
+    "bit_exact": true,
+    "cycles_per_batch": 3406.0
+   }
+  },
+  "macro_geometry": {
+   "means": "SRAM bits held in macro instances; the macros are blackboxes under synthesis, so this is a count and not a placed area",
+   "source": "phase11_buffers.json",
+   "tier": "synth",
+   "value": {
+    "macros": null,
+    "source_note": "line and bit counts of the macro instances",
+    "sram_bits": null
+   }
+  },
+  "mapped_logic_area_um2": {
+   "means": "standard cell area from Yosys mapping with the sky130 liberty; logic and flops only, not a die, not a package",
+   "source": "phase11_ppa.json",
+   "tier": "synth",
+   "value": 530327.0
+  }
+ },
+ "milestone": "M8",
+ "not_measured": [
+  {
+   "needs": "openroad (OpenROAD/OpenSTA) plus a floorplan and a routed design",
+   "number": "post-route clock and critical path",
+   "present": false,
+   "would_replace": "the mapped-logic clock estimates, which are not a frequency"
+  },
+  {
+   "needs": "a timing tool with a liberty and switching activity, or silicon",
+   "number": "dynamic and static power",
+   "present": false,
+   "would_replace": "the energy model, which is a model and is labelled one"
+  },
+  {
+   "needs": "an SRAM memory compiler for the geometry the design asks for (16 banks, 64 bits wide, 32 lines deep)",
+   "number": "macro area, access time and power",
+   "present": false,
+   "would_replace": "the bit and macro counts, which are geometry and not silicon"
+  },
+  {
+   "needs": "klayout or magic for DRC, netgen for LVS, on a layout that does not exist",
+   "number": "DRC and LVS clean",
+   "present": false,
+   "would_replace": "nothing: there is no layout to check"
+  },
+  {
+   "needs": "a full physical design flow",
+   "number": "clock tree, IR drop, packaging, yield",
+   "present": false,
+   "would_replace": "nothing: none of it is modelled here and none is claimed"
+  }
+ ],
+ "phase": 15,
+ "rule": "a number appears in the documents with its tier; where no tool exists the number is absent and the gap is listed here instead",
+ "tools_present": {
+  "iverilog": true,
+  "openroad": false,
+  "sta": false,
+  "verilator": true,
+  "vvp": true,
+  "yosys": true
+ },
+ "what": "the physical milestone, answered honestly"
+}

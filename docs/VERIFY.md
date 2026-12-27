@@ -50,6 +50,7 @@ Each row is one question and the command that answers it. Runtimes are on a four
 | Does the network still work on it? | `make p14net` | 4 min | 400 images, 3,406 cycles, 98.75 %, bit exact, 0 dropped writes |
 | What does a wider fill buy? | `make p13` | 8 min | 254 fewer fill cycles, 0 fewer cycles, 206 stalls either way |
 | Does a surrogate earn its keep? | `make hil` | 3 min | 3 of 3 seeds reach 3,406 cycles, and 13 of 48 builds tie there |
+| What is physical, and what is not? | `make p15` | 1 s | the measured list, and the five things no tool here can produce |
 
 `make repro` runs `p71`, `p10` and `p11` together and takes about ten minutes; that is the quick
 evidence run when you want to see the machine's own numbers without sitting through everything.

@@ -7,7 +7,8 @@ CHIP ?= chip
 PY   ?= python3
 
 .PHONY: help sim net netbanked netsram membuf memequiv mem synth p7 p7-cal p7-synth \
-        p7-policy p71 p8 p9 p10 p11 p12 p13 p14 p14net hil actstore actbench repro space \
+        p7-policy p71 p8 p9 p10 p11 p12 p13 p14 p14net p15 hil actstore actbench repro \
+        space \
         site \
         sitebrowser \
         tests all clean db dbcheck
@@ -32,6 +33,7 @@ help:
 	@echo "make p11         joint PPA (phase 11)"
 	@echo "make p13         two activation lines a cycle, and what it buys (phase 13A)"
 	@echo "make hil         hardware in the loop: surrogate proposes, RTL decides (M4)"
+	@echo "make p15         the physical milestone: what is measured, what is not (M8)"
 	@echo "make p14         activation store as memory, priced and proven equivalent (phase 14)"
 	@echo "make p14net      400 images with the activation store on macro banks (~4 min)"
 	@echo "make actstore    what a banked activation store costs, from a recorded trace"
@@ -119,6 +121,9 @@ p13:
 
 hil:
 	$(PY) experiments/hil_loop.py
+
+p15:
+	$(PY) experiments/phase15_physical.py
 
 p14:
 	$(PY) experiments/phase14_act_store.py

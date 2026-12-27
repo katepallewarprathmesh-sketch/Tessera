@@ -258,6 +258,32 @@ Two other experiments, reported because the result is the point:
 
 ---
 
+## What is not measured, and what it would take
+
+There is no signoff timing tool, no place and route, no memory compiler and no extractor on the
+machine this was built on. Rather than scale an estimate and call it silicon, the gap is written
+down, and every number that does exist carries the tier that produced it:
+
+| number | tier | what it is |
+| --- | --- | --- |
+| 0.530 mm² | synth | standard cell area from a sky130 liberty; logic and flops, not a die |
+| 122.8 / 128.1 / 305.8 MHz | sta | one mapping of the same source; the second mapping gives 109.5 / 121.7 / 262.6 |
+| macro geometry | synth | 16 banks, 64 bits wide, 32 lines deep; bits counted, area not known |
+| 3,406 cycles, 98.75 % | rtl_sim | the claim with no asterisk: a simulation compared to the integer reference |
+
+| not measured | would need |
+| --- | --- |
+| post-route clock and critical path | OpenROAD or OpenSTA on a placed and routed design |
+| dynamic and static power | a timed netlist with switching activity, or silicon |
+| macro area, access time, power | a memory compiler for 16 banks of 64 bits by 32 lines |
+| DRC and LVS | KLayout or magic, and netgen, on a layout that does not exist |
+| clock tree, IR drop, packaging, yield | a full physical design flow |
+
+No die area is claimed anywhere. Mapped logic area is what exists, and calling it chip area is the
+exact error this milestone exists to prevent.
+
+---
+
 ## Scope: what each figure does and does not cover
 
 Kept in one place, deliberately, so a reader can check any number against its basis.

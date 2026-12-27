@@ -567,6 +567,18 @@ def main() -> int:
           f"{sum(1 for r in hil['measured_table'] if r.get('cycles') == 3406.0)} of "
           f"{len(hil['measured_table'])} measured builds tie at 3,406")
 
+    p15 = json.load(open(os.path.join(root_dir, "reports/phase15_physical.json"), encoding="utf-8"))
+    check("the physical milestone names what it cannot measure",
+          len(p15["not_measured"]) >= 5 and
+          all(m["needs"] and m["would_replace"] for m in p15["not_measured"]),
+          f"{len(p15['not_measured'])} gaps, each with the tool it needs")
+    check("no die area is claimed anywhere",
+          p15["die_area_claim"] is None and "mapped logic area" in p15["die_area_note"],
+          "mapped logic area stays mapped logic area")
+    check("every measured number carries its tier and its source",
+          all(v.get("tier") and v.get("source") for v in p15["measured"].values()),
+          ", ".join(f"{k}:{v['tier']}" for k, v in p15["measured"].items()))
+
     print("\n--- the three public pages are consistent and deployable ---")
     site = os.path.join(root_dir, "tools/check_site.py")
     if os.path.exists(site):
