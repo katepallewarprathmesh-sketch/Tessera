@@ -380,3 +380,162 @@ the second of those is now delivered, with the numbers and the ids. The next for
 explicit: the mesh cannot be beaten by rewrites that keep the port contract, so either the
 port contract becomes negotiable (item 1, `emit_bench.py`, which is why it is first) or the
 product is the evidence layer and the front of trades.
+
+---
+
+## 11. Novelty after generation 9: six threads, and which one goes first
+
+The words *novelty, optimization, AI, chip, sparse, spike* run four different questions together:
+what the field would call new, what the loop can be trusted to decide, what the workloads are, and
+what the silicon actually is. Each gets a claim, a measurement that decides it, a price and a kill
+criterion below. The rule does not change: a claim that no bench decided is not a claim.
+
+### 11.1 What is already novel, and what is only engineering
+
+Defensible in public, all measured here:
+
+- **The evidence layer.** A bundle re-derives its own RTL from the description, hashes the bench
+  that decided it, and fails when either moves. Provenance is typed (simulated, synthesised,
+  timing-analysed, modelled) and cannot be silently mixed.
+- **The legality gate.** A candidate that cannot be built is refused by the schema, before an
+  emitter sees it. The 8-bank stale collision and the infeasible transformer mappings in 4 of 5
+  seeds are the motivating evidence, and both are in the reports.
+- **The published negatives.** Two rewrites measured and retired: multiplier sharing (12.3 % fewer
+  cells, 2.09x slower) and cut skew chains (53 fewer to 620 more cells, four fabrics). A catalogue
+  that keeps its failures is worth more than one that does not.
+- **The frontier itself.** 2.75 cycles/tap at 42,192 cells to 0.50 cycles/tap at 78,371, every point
+  decided by a generated bench, with the capture array deleted and the readout walked out of the
+  accumulators one anti-diagonal at a time.
+
+Not novel, and should not be sold as such: the int8 systolic mesh, the skew ladders, requantisation,
+double buffering, hardware-in-the-loop NAS (`internal/TESSERA_X_PLAN.md` section 4 puts the field
+against it), structured pruning, spiking networks. The contribution is provenance and legality, not
+the loop and not the paradigm.
+
+The consequence: novelty has to arrive as a *structural* claim this machine's evidence bar can make.
+Two candidates exist, and the data says which goes first.
+
+### 11.2 Sparse: the claim, and why it goes first
+
+Measured already, in `reports/sparsity.json`: structured 2:4 pruning takes the shipped network from
+98.75 % to 94.50 % and removes 49.8 % of the multiplies, and saves **zero cycles**, because the mesh
+has no 2-of-4 muxing and no zero skip. The existing zero gate clock-gated 41,801 of 104,704
+multiplies (39.9 %) and is not instantiated; it is a power mechanism and is credited with nothing.
+
+The structural claim to test is not "sparsity makes it faster". It is:
+
+> **2:4 is what makes multiplier sharing free in time.** Generation 3 built one multiplier per pair of
+> columns and measured the trade: 12.3 % fewer cells, 2.09x slower, because a shared multiplier must
+> serve both columns in two phases. Under 2:4 the two surviving weights of a group of four occupy
+> those two phases exactly, so the sharing costs no cycles and the area win stays.
+
+That is testable with machinery that already exists, and it turns a modelling claim
+(`chip/opt/OPT.md` has "about a third of the baseline cycles" labelled unproven) into a measured one.
+
+What it needs, in order:
+
+1. Typed fields: `sparsity: none | 2of4`, a metadata width (2 bits per group of four), and the
+   accumulator carry for a window that spans two groups.
+2. An element that selects two of four weight slots on alternate phases, in front of the shared
+   multiplier, with the select driven by the metadata rather than by a counter.
+3. A bench with a sparse golden model: the same tile, the surviving weights supplied with their
+   positions, zeros elsewhere, so a wrong select is a mismatch and not a slower pass.
+4. The accuracy loop: accuracy-aware pruning plus straight-through fine tuning on the same 400 held
+   out images the shipped model reports.
+
+Gates, all three required:
+
+- retrained accuracy **>= 97.0 %** on the same split (94.50 % unretrained is the starting number);
+- cycles at equal accuracy **within 1.05x** of the dense streaming fabric, because the claim is area,
+  not speed;
+- cells **at least 15 % below** the dense wide fabric at the same tile length.
+
+Price: two generations, gen 11 (datapath, metadata, bench) and gen 12 (accuracy loop and the full
+network end to end), about three weeks. Kill: if the retrained accuracy sits under 97 %, or the
+muxing eats the multiplier saving to within 5 % of dense cells, sparse is published as a model result
+and stops there.
+
+### 11.3 Spike: the bet not taken yet, and the three day probe that decides it
+
+Attractive because it is the one direction where 0.50 cycles/tap is not the floor: work becomes
+proportional to events rather than to positions.
+
+It cannot go first. There is no accuracy evidence in this repository for a spiking network, no
+integer reference for LIF dynamics, and the evidence bar here is bit-exactness against an independent
+integer reference. A spike datapath built before that reference exists would be the first claim on
+this project made without a bench, which is the one thing the project refuses.
+
+So the first step is a probe, three days, labelled model only: a rate-coded LIF layer in numpy on the
+same 400 image split, answering one question with numbers. Events per image, accuracy at 4 to 8 time
+steps, and (events x event cost) against (dense cycles x dense cost) at equal accuracy.
+
+Gate: if the event count at equal accuracy does not beat the dense cycle count by at least 1.5x on
+this workload, spike is retired for this machine in the same shape as the storage and sharing
+results, and the probe stays in the repository as the reason. If it does clear 1.5x, the event
+contract is worth building, and it would reuse what exists: a spike is a tap whose payload is a
+coordinate, the streaming tile machinery already delivers taps, and the burst readout would be
+unchanged.
+
+### 11.4 Optimization: make the loop's claim as hard as the hardware's
+
+The policy's numbers are already good: 43.5 % mean gain on held out workloads, within 7.8 % of full
+joint search, about 1.3 ms against 12.5 s, and the validator is load bearing because the unguarded
+policy emitted infeasible mappings on a held out transformer in 4 of 5 seeds. What has never been
+published is the head to head that makes it a claim rather than a demonstration:
+
+- Freeze a 48 candidate Genesis space (mutations x tile lengths x port contracts), and score only
+  from signed bundles, so every evaluation is a measured circuit and not a cost model.
+- Three budgets (16, 48, all), five seeds, four searchers: random, the existing GP with expected
+  improvement, the analytical model, and the learned policy.
+- Publish medians, feasibility violations and wall clock, including if the policy loses.
+
+Gate: the policy beats GP-EI's median at budget 48 and never emits an infeasible candidate. If it
+does not, the report says so and the product is the search, not the policy. Price: one week, no new
+RTL, and it is the cheapest thread here and the easiest for a buyer to check.
+
+### 11.5 AI workloads: the arena, not another benchmark suite
+
+The mapping results on ResNet18, MobileNetV2, a transformer block and attention are published, but
+the accuracy claims are one workload: 400 digits at 98.75 %. The next step is three real ones through
+the same flow, each with its own integer reference and its own held out split (a keyword spotter, a
+small detector head, one transformer block), and for each of them the question only this project can
+answer: **which candidate in the catalogue wins for this workload**, with the bundle to prove it.
+
+That is what makes a front commercial: the variant space is per workload, and a customer buys the
+variant, not the mesh. Price: two weeks, mostly reference models. Gate: every workload number
+carries a tier and a bundle or it is not published.
+
+### 11.6 Chip: the last tier is physical, and the pins
+
+0.530 mm2 of mapped logic, 122.8 MHz from a static timing pass written for this project, seven blocks
+routed with zero DRC. Missing: a routed die, macro characterisation, RCX, LVS. Two concrete moves:
+
+- **Route the smallest Genesis candidate that fits the box end to end** and put the routed clock in
+  the same table as the mapped cells. That is the difference between mapped and chip, and the sparse
+  datapath does not ship until it survives it.
+- **Pins.** The streaming readout puts N squared accumulators on the bus, 2,048 wires on an 8 by 8.
+  A serialising contract (one diagonal every k cycles) trades cycles for pins, and it is measurable
+  in the existing machinery as one more port contract. For a real part it is not optional: the port
+  list decides the package.
+
+### 11.7 The order, with kill criteria
+
+| when | what | claim it would publish | kill criterion |
+| --- | --- | --- | --- |
+| this week | gen 10, the size sweep | whether the front bends at constant MACs in less array | no candidate beats the wide point on cells at equal cycles |
+| week 1 | the search head to head | policy against a GP at equal budget, scored from bundles | policy loses the median at 48 evaluations |
+| weeks 2 to 3 | three workloads | per workload winners from the catalogue | a workload with no bundle does not count |
+| weeks 2 to 4 | gen 11, sparse datapath | 2:4 as the thing that makes sharing free in time | muxing eats the multiplier saving |
+| weeks 4 to 6 | gen 12, the accuracy loop | 2:4 at >= 97 % on the same 400 images | under 97 % after retraining |
+| week 6 | route the sparse candidate | routed clock and cells for the sparse block | does not close timing |
+| week 7 | the spike probe | events against cycles at equal accuracy, model only | under 1.5x, retire the direction |
+
+### 11.8 What would make this plan wrong
+
+- If 2:4 retraining cannot hold 97 %, sparse is a model result and the product is the evidence layer
+  plus the front, which is what generations 5 to 9 already are.
+- If the routed sparse block does not close at a constant period, the area win is real and unusable,
+  and the honest answer becomes "fewer multipliers at the same clock, not more throughput".
+- If the buyer's workload is dense and small, the fast end is irrelevant and the small end is the
+  product: generation 4's 41,198 cell candidate at 2.00 cycles/tap, and the plan should say so before
+  a customer discovers it.
