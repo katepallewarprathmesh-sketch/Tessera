@@ -2,17 +2,17 @@
  "artifacts": {
   "array.sv": {
    "present": true,
-   "sha256": "593e28d8de0cc247b2b81f0fb62bdf7baee5cf6726f4c6e60fd0284b9d8c6dc1",
+   "sha256": "7b4ea6b92fa89d7e58205fb00b52eff40aee5bfcddfe7cf235eebd511e9cd32b",
    "why": "the emitted compute array"
   },
   "netlist.v": {
    "present": true,
-   "sha256": "7783629e4abe065e3a0e0b6c933b325dc3d5eddcbf258ea3d7aca23f6e1eb948",
+   "sha256": "73fb6092e896d0bdf626d659b3e1adb8636cda60d43d0fafe0adf6ab1cc73c6b",
    "why": "the mapped netlist"
   },
   "pe.sv": {
    "present": true,
-   "sha256": "6fb441f8973b0794e6415b35c302b958616664264f725b103d1bb90b46d5fb5c",
+   "sha256": "f43a03f4f565748254da8e8831813fdeeddb3d70c3019f27605c288f2e6982d3",
    "why": "the emitted processing element"
   },
   "shim.sv": {
@@ -27,12 +27,12 @@
   },
   "spec.json": {
    "present": true,
-   "sha256": "e8cd200d53aa5527547731620d421861328e5be397192978c6431073e72ae1fc",
+   "sha256": "27b369b8269d153d0e4ac24d94c1f66505cdf0715836ad20de2a7d196c5043f3",
    "why": "the architecture description the candidate was built from"
   },
   "synth.log": {
    "present": true,
-   "sha256": "317587233f5c10a2577d19a24e11d9738c28f90d5af50f5159be41293cd6a67d",
+   "sha256": "2306cd9e47274e37022fe36afbdde09454289e49c5f69706bddf9293baab21b5",
    "why": "the mapper's output for this design"
   }
  },
@@ -78,7 +78,7 @@
    "derived_from": "synth.log",
    "produced_by": "physical/synth.tcl + standard cell liberty",
    "tier": "synth",
-   "value": 23947.968
+   "value": 23642.6752
   },
   {
    "claim": "cells",
@@ -117,7 +117,7 @@
  "parents": [
   "g1_outreg_probe"
  ],
- "signature": "d104d382668e749f5856ae86ff984e79766bdcb8ad7e7920be3ee8df0c13282a",
+ "signature": "71019bd24f23aeaa92e7d787701dee89a8c77358fa6bc81ee6e3e17942791503",
  "spec": {
   "digest": "fd68e24fecf7",
   "fabric": {
@@ -128,6 +128,7 @@
    },
    "cols": 2,
    "dataflow": "output_stationary",
+   "multiplex": "none",
    "pe": {
     "acc_width": 32,
     "pipe": "none",

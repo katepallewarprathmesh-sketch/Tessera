@@ -2,41 +2,41 @@
  "artifacts": {
   "array.sv": {
    "present": true,
-   "sha256": "aa5d0e496e8129893bf5ea517092de7e2c1103d387b447ed8e9d23208acaa660",
+   "sha256": "76b49b5975acdebeffd0a50444bb1dfdd54abf15f15354c371c0bbca0e063998",
    "why": "the emitted compute array"
   },
   "netlist.v": {
-   "present": false,
-   "sha256": null,
+   "present": true,
+   "sha256": "7921def640eb3a2814095b6d4f6c8812fa01f895d5a334301c29eee5777d6917",
    "why": "the mapped netlist"
   },
   "pe.sv": {
    "present": true,
-   "sha256": "38ad3fee76c87d3c7741745182c1f83a9634363176bf8028708064aca78977d5",
+   "sha256": "3b37436345cb5b029b7823a263d2232bcda0f219d928c6ad9d7b4f9ebdc22764",
    "why": "the emitted processing element"
   },
   "shim.sv": {
    "present": true,
-   "sha256": "1b7d4f6faad3f67f554c61af45a5d657b978a7650bf1cc67d8999c31eccbd7a4",
+   "sha256": "7832a6a026feee7f4b3990bf05812c599e22e2d2b63e9ae822a4082f604f3ac5",
    "why": "the generated design under the hand written module name"
   },
   "sim.log": {
    "present": true,
-   "sha256": "173258ec9a130e04a4f9857d5fb1ac8a1ccb9c418316e8e7fc89bfa2a819ab75",
+   "sha256": "6ad6a7c4602b9d74cbbc5ac3643c5b2003f85ddee757c57996d69c6428170d05",
    "why": "the unmodified Generation 0 bench's output for this design"
   },
   "spec.json": {
    "present": true,
-   "sha256": "b0c3d55f1862f11b010e2b0b221d095d9147c7b4a0872cfd36c6a0fb3757b148",
+   "sha256": "1eceb9c6d2cc844f307b19a881a31c15031c8d7751e2c110989c4d8b526edc8a",
    "why": "the architecture description the candidate was built from"
   },
   "synth.log": {
-   "present": false,
-   "sha256": null,
+   "present": true,
+   "sha256": "be06b837947f4bbd0443ba3a28067eb7a93e403a91fcfc38171330984178b34a",
    "why": "the mapper's output for this design"
   }
  },
- "candidate": "g1_fifo_tiny2x2",
+ "candidate": "g1_outreg_g2_bcasta_g1_bcastb_gen0_mesh8x8",
  "claims": [
   {
    "claim": "tiles",
@@ -64,42 +64,42 @@
    "derived_from": "sim.log",
    "produced_by": "chip/tb/tb_systolic_array.v",
    "tier": "rtl_sim",
-   "value": 2730.0
+   "value": 0.0
   },
   {
    "claim": "bench_passed",
    "derived_from": "sim.log",
    "produced_by": "chip/tb/tb_systolic_array.v",
    "tier": "rtl_sim",
-   "value": 0.0
+   "value": 1.0
   },
   {
    "claim": "area_um2",
    "derived_from": "synth.log",
    "produced_by": "physical/synth.tcl + standard cell liberty",
    "tier": "synth",
-   "value": null
+   "value": 377609.6576
   },
   {
    "claim": "cells",
    "derived_from": "synth.log",
    "produced_by": "physical/synth.tcl + standard cell liberty",
    "tier": "synth",
-   "value": null
+   "value": 44344.0
   },
   {
    "claim": "flops",
    "derived_from": "synth.log",
    "produced_by": "physical/synth.tcl + standard cell liberty",
    "tier": "synth",
-   "value": null
+   "value": 5457.0
   }
  ],
  "declared": {
-  "latency_at_spec_n": null,
-  "latency_rule": null
+  "latency_at_spec_n": 23,
+  "latency_rule": "2N + klen - 2 + 1 readout"
  },
- "digest": "b4fab49f7c05",
+ "digest": "dc45d286885a",
  "environment": {
   "bench": "chip/tb/tb_systolic_array.v",
   "bench_sha256": "77e330a2df3d617b74d17d90219ad6e94bd6ec74d0f7fe60b946232d3de8d3f7",
@@ -112,41 +112,42 @@
   "synthesis": "Yosys 0.72+120 (git sha1 792a22c39, Release, Clang /usr/bin/clang++ 21.1.8)"
  },
  "format": "tessera-genesis-bundle/1",
- "mutation": "skew delay lines rebuilt as per-lane circular buffers; same delays, different structure",
+ "mutation": "an output register between the accumulators and the pin, with out_valid one cycle later: one pipeline stage bought for one cycle of latency",
  "note": "claims are re-derived from the artifacts at verification time; this file is a summary and a signature, not the source",
  "parents": [
-  "tiny2x2"
+  "g2_bcasta_g1_bcastb_gen0_mesh8x8"
  ],
- "signature": "1fafe597a84872b07c0421aa1f2a5c7ee65ec9d693c186aca0d7f26bbebeed63",
+ "signature": "d4fb87d9476386646d98790f589b9cb80976993744fc818947b141ebf58d068c",
  "spec": {
-  "digest": "eaac1fa3c8a7",
+  "digest": "dc45d286885a",
   "fabric": {
    "acc": {
-    "readout": "direct",
+    "readout": "registered",
     "style": "per_pe",
     "width": 32
    },
-   "cols": 2,
+   "cols": 8,
    "dataflow": "output_stationary",
+   "multiplex": "none",
    "pe": {
     "acc_width": 32,
     "pipe": "none",
-    "style": "fwd",
+    "style": "mac",
     "width": 8
    },
-   "rows": 2,
+   "rows": 8,
    "schedule": "wavefront",
    "skew": {
-    "style": "fifo"
+    "style": "shift"
    }
   },
-  "generation": 2,
-  "mutation": "skew delay lines rebuilt as per-lane circular buffers; same delays, different structure",
-  "name": "g1_fifo_tiny2x2",
+  "generation": 3,
+  "mutation": "an output register between the accumulators and the pin, with out_valid one cycle later: one pipeline stage bought for one cycle of latency",
+  "name": "g1_outreg_g2_bcasta_g1_bcastb_gen0_mesh8x8",
   "parents": [
-   "tiny2x2"
+   "g2_bcasta_g1_bcastb_gen0_mesh8x8"
   ],
   "schema_version": 1
  },
- "structure_digest": "eaac1fa3c8a7"
+ "structure_digest": "dc45d286885a"
 }

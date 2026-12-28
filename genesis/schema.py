@@ -30,7 +30,7 @@ SCHEMA_VERSION = 1
 
 # Fields the representation gained after Generation 0 was measured, and the value each of
 # them has for Gen 0's machine. A field at this value is not part of a candidate's id.
-GEN0_FIELD_VALUES = {("pe", "pipe"): "none"}
+GEN0_FIELD_VALUES = {("pe", "pipe"): "none", ("multiplex",): "none"}
 
 # The closed vocabularies. A value outside these is not "unusual", it is invalid:
 # the emitters have code paths for exactly these and no others.
@@ -39,6 +39,8 @@ GEN0_FIELD_VALUES = {("pe", "pipe"): "none"}
 PE_STYLES = ("fwd", "bcast_b", "bcast_a", "mac")
 SKEW_STYLES = ("shift", "fifo", "ladder")
 PIPE_STYLES = ("none", "prod")
+# How many multipliers the array builds, per pair of columns.
+MULTIPLEX = ("none", "share2")
 ACC_STYLES = ("per_pe",)
 READOUTS = ("direct", "registered")
 DATAFLOWS = ("output_stationary",)
@@ -155,6 +157,18 @@ class Fabric:
     # A candidate that changes the schedule must state its own, and the bench is
     # generated from this number rather than from the hand written testbench's constant.
     schedule: str = "wavefront"
+    # multiplex:
+    #   none    -- one multiplier per element. Every element works every cycle, so the
+    #              array needs N*N multipliers and the wavefront advances a column a cycle.
+    #   share2  -- one multiplier per pair of columns, the pair on alternate phases, so the
+    #              wavefront advances a column every two cycles and half the multipliers
+    #              never exist. Sharing costs a phase mux in front of every multiplier, a
+    #              full-step register on every horizontal hop (the pair is anti-phase, so
+    #              the hop is otherwise half a step) and an elastic buffer in front of the
+    #              array, because a fabric that consumes one tap every two cycles has to
+    #              absorb a stream that arrives one tap every cycle. All three costs are
+    #              in the emitted RTL, so all three are in the mapped cell count.
+    multiplex: str = "none"
 
     def validate(self) -> None:
         if self.rows < 1 or self.cols < 1:
@@ -168,6 +182,16 @@ class Fabric:
             raise Illegal("acc.width and pe.acc_width disagree")
         if self.schedule not in ("wavefront", "mult2"):
             raise Illegal(f"schedule {self.schedule!r} is not one of ('wavefront', 'mult2')")
+        if self.multiplex not in MULTIPLEX:
+            raise Illegal(f"multiplex {self.multiplex!r} is not one of {MULTIPLEX}")
+        if (self.multiplex == "share2") != (self.schedule == "mult2"):
+            # a half rate array and a half rate latency rule are one decision, not two
+            raise Illegal("multiplex share2 and schedule mult2 must be set together")
+        if self.multiplex == "share2":
+            if self.rows & (self.rows - 1):
+                raise Illegal(f"share2 needs a power of two fabric, N = {self.rows}")
+            if self.pe.style != "fwd" or self.pe.pipe != "none":
+                raise Illegal("share2 is only emitted for the forwarded, unpipelined element")
 
     def latency(self, klen: int) -> int:
         """Cycles from start pulse to out_valid, by contract."""
@@ -182,6 +206,12 @@ class Fabric:
         """
         extra = (1 if self.pe.pipe == "prod" else 0) + \
                 (1 if self.acc.readout == "registered" else 0)
+        if self.multiplex == "share2":
+            # Every hop costs two cycles, so the fill and the drain double along with the
+            # stream: the whole schedule runs at half rate, it is not just the streaming
+            # phase that grows. On top of that the elastic buffer costs one step, because a
+            # tap has to be written before it can be read.
+            return 2 * (2 * n + klen - 2) + 2 + extra
         if self.schedule == "wavefront":
             return 2 * n + klen - 2 + extra
         if self.schedule == "mult2":
@@ -193,7 +223,11 @@ class Fabric:
 
     def latency_rule(self) -> str:
         """The rule as it is written on a report, derived from the fields, not copied."""
-        base = {"wavefront": "2N + klen - 2", "mult2": "2N + 2*klen - 2"}.get(self.schedule)
+        if self.multiplex == "share2":
+            base = "2 x (2N + klen - 2) + 2 elastic buffer"
+        else:
+            base = {"wavefront": "2N + klen - 2", "mult2": "2N + 2*klen - 2"}.get(
+                self.schedule)
         if base is None:
             raise Illegal(f"no latency rule for schedule {self.schedule!r}")
         if self.pe.pipe == "prod":
@@ -282,6 +316,7 @@ class ArchSpec:
             acc=Acc(style=f["acc"]["style"], width=f["acc"]["width"],
                     readout=f["acc"].get("readout", "direct")),
             schedule=f.get("schedule", "wavefront"),
+            multiplex=f.get("multiplex", "none"),
         )
         spec = ArchSpec(name=str(d["name"]), fabric=fabric,
                         generation=int(d.get("generation", 0)),

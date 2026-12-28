@@ -1,0 +1,56 @@
+{
+ "arch": {
+  "acc": {
+   "readout": "registered",
+   "style": "per_pe",
+   "width": 32
+  },
+  "cols": 8,
+  "dataflow": "output_stationary",
+  "pe": {
+   "acc_width": 32,
+   "style": "mac",
+   "width": 8
+  },
+  "rows": 8,
+  "schedule": "wavefront",
+  "skew": {
+   "style": "shift"
+  }
+ },
+ "candidate": "g1_outreg_g2_bcasta_g1_bcastb_gen0_mesh8x8",
+ "digest": "dc45d286885a",
+ "generation": 3,
+ "mutation": "an output register between the accumulators and the pin, with out_valid one cycle later: one pipeline stage bought for one cycle of latency",
+ "parents": [
+  "g2_bcasta_g1_bcastb_gen0_mesh8x8"
+ ],
+ "synth": {
+  "area_um2": 377609.6576,
+  "array_rows": 8,
+  "cells": 44344,
+  "corner": "tt_025C_1v80",
+  "flops": 5457,
+  "library": "sky130_fd_sc_hd__tt_025C_1v80_nolp.lib",
+  "period_ps": 5000,
+  "simulated_at": "N=4, by chip/tb/tb_systolic_array.v",
+  "status": "ok",
+  "tier": "synth",
+  "top": "systolic_array"
+ },
+ "verify": {
+  "accumulators_checked": 3200,
+  "bench": "chip/tb/tb_systolic_array.v, unmodified",
+  "bench_declared_latency": 10,
+  "latency_at_bench_n": 11,
+  "latency_at_spec_n": 23,
+  "latency_check": "agrees",
+  "latency_measured_at_bench_n": 11,
+  "latency_rule": "2N + klen - 2 + 1 readout",
+  "macs_exercised": 12800,
+  "mismatches": 0,
+  "status": "pass",
+  "tier": "rtl_sim",
+  "tiles": 200
+ }
+}

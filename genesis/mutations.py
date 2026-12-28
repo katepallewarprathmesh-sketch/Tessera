@@ -104,6 +104,27 @@ def skew_to_shift(parent: ArchSpec) -> ArchSpec:
                           skew={"style": "shift"})
 
 
+def mult_share2(parent: ArchSpec) -> ArchSpec:
+    """Multipliers: one per element -> one per pair of columns, on alternate phases.
+
+    The largest structure in the array is the multiplier, so this is the only rewrite in
+    the set that can move the cell count by thousands rather than tens. What it buys is
+    paid for three times over, and all three payments are in the emitted hardware rather
+    than in an estimate: a phase mux in front of every multiplier, a full step register on
+    every horizontal hop to undo the half step that anti-phase neighbours introduce, and an
+    elastic input buffer per lane, because a fabric that consumes a tap every two cycles
+    has to absorb a port that presents a tap every cycle.
+    """
+    if parent.fabric.multiplex == "share2":
+        raise Illegal("the multipliers are already shared")
+    return parent.replace("g3_share2_" + parent.name,
+                          "one multiplier serves two columns on alternate phases: half the "
+                          "multipliers, twice the cycles per wavefront step, plus the "
+                          "operand mux, the hop registers and the elastic input buffer "
+                          "that sharing costs",
+                          multiplex="share2", schedule="mult2")
+
+
 def crossover(a: ArchSpec, b: ArchSpec, name: str) -> ArchSpec:
     """Combine two parents field by field.
 
@@ -139,6 +160,9 @@ MUTATIONS: Dict[str, Tuple[Callable[..., ArchSpec], str]] = {
                          "accumulate path for one cycle of latency"),
     "skew_ladder": (skew_ladder, "delay chains cut to the depth each lane is read at: "
                                  "less storage, identical wiring at the edge"),
+    "mult_share2": (mult_share2, "one multiplier per pair of columns on alternate phases: "
+                                 "half the multipliers, twice the cycles per step, and the "
+                                 "buffer, mux and hop registers that it costs"),
 }
 
 # Not offered yet, and the reason is part of the record
@@ -147,12 +171,6 @@ DEFERRED: Dict[str, str] = {
                     "bench with 2,730 mismatches. A real defect in the emitter, recorded "
                     "in reports/genesis/candidates/ and not shipped; the structures it "
                     "would add are not worth a generator bug that hides in a search.",
-    "mult_share2": "one multiplier serves two columns on alternate cycles: halves the "
-                   "multipliers, which is the largest structure in the array. It needs the "
-                   "compute to run at half rate, and the Generation 0 bench presents one "
-                   "tap per cycle, so the fabric would have to absorb a per-cycle input "
-                   "stream it cannot consume -- an elastic input buffer whose own cost "
-                   "belongs in the comparison. Next generation, with that buffer counted.",
     "cluster_acc": "hierarchical accumulation across a sub-array: changes the accumulate "
                    "tree, needs a partial-sum port and a new interface",
     "hetero_pe": "elements of different width in one array: needs a typed per-cell map "

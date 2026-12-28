@@ -1,0 +1,57 @@
+{
+ "arch": {
+  "acc": {
+   "readout": "registered",
+   "style": "per_pe",
+   "width": 32
+  },
+  "cols": 8,
+  "dataflow": "output_stationary",
+  "multiplex": "share2",
+  "pe": {
+   "acc_width": 32,
+   "style": "fwd",
+   "width": 8
+  },
+  "rows": 8,
+  "schedule": "mult2",
+  "skew": {
+   "style": "shift"
+  }
+ },
+ "candidate": "g3_share2_g1_outreg_gen0_mesh8x8",
+ "digest": "85533dd8b5d1",
+ "generation": 2,
+ "mutation": "one multiplier serves two columns on alternate phases: half the multipliers, twice the cycles per wavefront step, plus the operand mux, the hop registers and the elastic input buffer that sharing costs",
+ "parents": [
+  "g1_outreg_gen0_mesh8x8"
+ ],
+ "synth": {
+  "area_um2": 382246.6048,
+  "array_rows": 8,
+  "cells": 39192,
+  "corner": "tt_025C_1v80",
+  "flops": 7009,
+  "library": "sky130_fd_sc_hd__tt_025C_1v80_nolp.lib",
+  "period_ps": 5000,
+  "simulated_at": "N=4, by chip/tb/tb_systolic_array.v",
+  "status": "ok",
+  "tier": "synth",
+  "top": "systolic_array"
+ },
+ "verify": {
+  "accumulators_checked": 3200,
+  "bench": "chip/tb/tb_systolic_array.v, unmodified",
+  "bench_declared_latency": 10,
+  "latency_at_bench_n": 23,
+  "latency_at_spec_n": 47,
+  "latency_check": "agrees",
+  "latency_measured_at_bench_n": 23,
+  "latency_rule": "2 x (2N + klen - 2) + 2 elastic buffer + 1 readout",
+  "macs_exercised": 12800,
+  "mismatches": 0,
+  "status": "pass",
+  "tier": "rtl_sim",
+  "tiles": 200
+ }
+}

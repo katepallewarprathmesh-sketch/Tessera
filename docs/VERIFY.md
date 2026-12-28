@@ -163,9 +163,22 @@ and recorded — twenty candidates across two fabric sizes. The report is built 
 records on disk, so `--report-only` rebuilds it without measuring anything and cannot drift
 from the catalogue.
 
-Reports: `reports/genesis/generation1.json` and `reports/genesis/generation2.json`, one
+`make genesis-g3` runs generation 3: one multiplier shared by two elements, which is the
+only rewrite in the typed space that changes the cell count by thousands. It passes the
+unmodified bench with 0 mismatches at the counted 46 cycles and is **37,012 cells against
+42,192 — 12.3 % smaller — at 2.09× the latency and 1.4 % more area**. What the sharing forces
+is emitted, not assumed: an elastic input buffer per lane with an empty flag (`tap_valid`,
+`rd_step`), a per-element accumulation window (a global window adds the drain tail twice —
+2,770 mismatches, measured before it was understood), and the phase mux in front of the
+multiplier. Gate G1 asked for one candidate with fewer cells *and* lower latency; three
+generations and thirty-two candidates produced none, so the criterion fired and the result is
+published as the trade it is.
+
+Reports: `reports/genesis/generation1.json`, `generation2.json` and `generation3.json`, one
 record per candidate under `reports/genesis/candidates/<digest>.json`, and the reasoning in
-`internal/GENESIS_PLAN.md`. No number here comes from a model — cells and area are mapped,
+`internal/GENESIS_PLAN.md`. Each report rebuilds from the records with `--report-only`, and
+each experiment pins the rewrites it offered, so a later generation cannot silently enlarge
+an older report. No number here comes from a model — cells and area are mapped,
 and each is labelled.
 
 **Latency is counted, not declared.** Every candidate is simulated twice: once against the
@@ -188,9 +201,19 @@ them with what the bundle asserts, so:
 - editing an artifact fails (`synth.log: hash ... != recorded ...`)
 - moving the library, the bench or the exclusion list fails
 
-All three are asserted in `tests/test_all.py`, not merely described. The residual gap is
-stated: log plus hash plus re-sign is a consistent forgery, which is why `--rerun` rebuilds
-and re-simulates from the description. The commercial plan is `docs/MASTER_PLAN.md`.
+All three are asserted in `tests/test_all.py`, not merely described. A fourth is asserted
+because it used to fail: **the RTL and the description in a bundle are re-derived from the
+description at verification time**, not hashed from whatever sits in `build/`. Until
+generation 3 the check hashed the leftovers, so nine bundles verified against files the
+current emitter no longer produced — a signature that proves a file exists is not a signature
+over a design. Tool output (the logs) is still hashed where it sits, and only re-derived
+under `--rerun`. All thirty-two bundles were re-signed from re-derived artifacts; two ids
+that predated the field-omission rule (`6c73b908da5c`, `b4fab49f7c05`) could not be
+reproduced from their own records and were retired in favour of `d85a6738d250` and
+`eaac1fa3c8a7`, which carry fuller evidence.
+
+The residual gap is stated: log plus hash plus re-sign is a consistent forgery, which is why
+`--rerun` rebuilds and re-simulates from the description. The commercial plan is `docs/MASTER_PLAN.md`.
 
 ## The defect that was open, and how it closed
 

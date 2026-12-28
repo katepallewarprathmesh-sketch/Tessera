@@ -26,9 +26,9 @@
   "probe"
  ],
  "synth": {
-  "area_um2": 23620.1536,
+  "area_um2": 23581.3664,
   "array_rows": 2,
-  "cells": 2801,
+  "cells": 2773,
   "corner": "tt_025C_1v80",
   "flops": 321,
   "library": "sky130_fd_sc_hd__tt_025C_1v80_nolp.lib",
@@ -42,8 +42,10 @@
   "accumulators_checked": 3200,
   "bench": "chip/tb/tb_systolic_array.v, unmodified",
   "bench_declared_latency": 10,
-  "latency_at_bench_n": 7,
+  "latency_at_bench_n": 11,
   "latency_at_spec_n": 5,
+  "latency_check": "agrees",
+  "latency_measured_at_bench_n": 11,
   "latency_rule": "2N + klen - 2 + 1 readout",
   "macs_exercised": 12800,
   "mismatches": 0,

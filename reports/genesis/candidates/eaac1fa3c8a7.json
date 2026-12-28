@@ -1,6 +1,7 @@
 {
  "arch": {
   "acc": {
+   "readout": "direct",
    "style": "per_pe",
    "width": 32
   },
@@ -18,7 +19,7 @@
   }
  },
  "candidate": "g1_fifo_tiny2x2",
- "digest": "b4fab49f7c05",
+ "digest": "eaac1fa3c8a7",
  "generation": 2,
  "mutation": "skew delay lines rebuilt as per-lane circular buffers; same delays, different structure",
  "parents": [
@@ -31,7 +32,10 @@
  "verify": {
   "accumulators_checked": 3200,
   "bench": "chip/tb/tb_systolic_array.v, unmodified",
-  "latency_cycles": 10,
+  "bench_declared_latency": 10,
+  "latency_at_bench_n": 10,
+  "latency_at_spec_n": 4,
+  "latency_rule": "2N + klen - 2",
   "macs_exercised": 12800,
   "mismatches": 2730,
   "status": "fail",

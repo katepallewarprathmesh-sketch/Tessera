@@ -192,6 +192,74 @@
   </section>
 
   <section>
+    <h2><span>generation 3</span>Half the multipliers, and the bill that comes with them</h2>
+    <table>
+      <thead>
+        <tr><th>candidate</th><th>structure</th><th>reference bench</th>
+          <th style="text-align:right">cells</th><th style="text-align:right">latency</th>
+          <th style="text-align:right">mapped area</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>the transcribed baseline</td><td>8×8 mesh, one multiplier per element</td>
+          <td class="ok">pass · 0 mismatches</td><td class="num">42,192</td>
+          <td class="num">22</td><td class="num">326,910 µm²</td></tr>
+        <tr><td><b>one multiplier, two elements</b></td><td>the multiplier alternates between two
+            columns; every element keeps its own sum</td>
+          <td class="ok">pass · 0 mismatches</td><td class="num"><b>37,012</b></td>
+          <td class="num">46</td><td class="num">331,418 µm²</td></tr>
+        <tr><td>the same, with the readout registered</td><td>composed rewrite</td>
+          <td class="ok">pass · 0 mismatches</td><td class="num">39,192</td>
+          <td class="num">47</td><td class="num">382,247 µm²</td></tr>
+      </tbody>
+    </table>
+    <p class="note">
+      <b>32 multipliers become 16: 5,180 fewer standard cells, 12.3 % of the machine.</b> It is
+      also 2.09× the latency and 1.4 % <i>more</i> area, and both of those numbers come from the
+      same tools as the first. Halving the multipliers does not halve the array, because the
+      multipliers were never most of it: the operand registers, the accumulators and the wires
+      between them are, and sharing a multiplier makes all three more expensive.
+    </p>
+    <div class="grid">
+      <div class="card">
+        <span class="n">what sharing forces · 1</span>
+        <h3>An elastic input buffer</h3>
+        <p>The reference bench presents one tap per cycle. A half-rate array consumes one every
+          two, so it has to store the difference: N slots per lane, an empty flag to stop the
+          last tap from being replayed, and one step of latency before the first tap can be
+          read. This is in the emitted RTL and therefore in the mapped cost.</p>
+      </div>
+      <div class="card">
+        <span class="n">what sharing forces · 2</span>
+        <h3>A per-element accumulation window</h3>
+        <p>After the last tap the mesh still holds values for several steps. A single global
+          window adds them a second time — <b>measured: 2,770 mismatches</b> — so every element
+          accumulates only during the steps its own tile element streams. The window is a
+          structural field, not a fudge in the arithmetic.</p>
+      </div>
+      <div class="card">
+        <span class="n">what sharing forces · 3</span>
+        <h3>An operand mux in front of the multiplier</h3>
+        <p>One multiplier, two elements, and a phase input deciding which element owns the
+          cycle. Every operand and accumulator register still updates on the step edge, which is
+          what keeps a hop between neighbours one step long instead of two.</p>
+      </div>
+    </div>
+    <p class="note">
+      The declaration and the count agree: the description says
+      <b>2 × (2N + klen − 2) + 2</b> cycles, and a second simulation counts 46 on the size the
+      bench drives. Nothing about the schedule was allowed to be a claim.
+    </p>
+    <p class="note">
+      <b>Gate 1 fires on its own words.</b> Three generations, thirty-two candidates, and not one
+      of them is both smaller and faster than the transcribed baseline. What the search produced
+      instead is the first real trade in the catalogue: a machine 12.3 % smaller that is 2.09×
+      slower, which belongs on a front and in a product line where multipliers are the scarce
+      resource, and does not belong in a claim that the generated architecture beats the
+      hand-written one. The result is published as the trade it is.
+    </p>
+  </section>
+
+  <section>
     <h2><span>the ledger</span>Every number is re-derived, never trusted</h2>
     <div class="grid">
       <div class="card">
@@ -251,12 +319,12 @@
   <section>
     <h2><span>next</span>What has to become true</h2>
     <div class="grid">
-      <div class="card"><span class="n">gate 1 · generation 3</span><h3>A structural win on a measured axis</h3>
-        <p>Two generations and twenty-five candidates have produced nothing smaller <i>and</i>
-          faster, so the third is spent on the only move that could: one multiplier serving two
-          columns, with the input buffer it needs costed inside the candidate rather than
-          assumed away. If that generation also ties, the criterion fires and the search stops
-          being the product — the evidence layer and the variant factory become it.</p></div>
+      <div class="card"><span class="n">gate 1 · fired</span><h3>Three generations, no free structural win</h3>
+        <p>The criterion was: a candidate with fewer cells <i>and</i> lower latency, or the search
+          stops being the product. The sharing rewrite bought 12.3 % of the cells and cost 2.09×
+          the latency, so the criterion fired, exactly as written. What is sold from here is not
+          a better mesh: it is the evidence layer that decided this in three generations instead
+          of three tape-outs, and the front of measured trades a customer can choose from.</p></div>
       <div class="card"><span class="n">gate 2</span><h3>Verification that fires outside this repository</h3>
         <p>A customer's continuous integration rejects a change because the design stopped
           being equivalent to their reference. That is the moment the ledger is real.</p></div>
@@ -271,9 +339,9 @@
     <a href="index.html">← the demo</a> &nbsp;·&nbsp;
     <a href="design.html">the chip deep dive</a> &nbsp;·&nbsp;
     <a href="silicon.html">silicon &amp; results</a><br><br>
-    Two generations: thirty candidates, one hand-written control, every one simulated against
-    an unmodified reference bench and mapped onto a standard-cell library at a typical corner
-    with a 5 ns target. Latency is counted in simulation and has to match what the description
+    Three generations: thirty-two candidates, one hand-written control, every one simulated
+    against an unmodified reference bench and mapped onto a standard-cell library at a typical
+    corner with a 5 ns target. Latency is counted in simulation and has to match what the description
     declares; cells, flops and area come from mapping. Nothing on this page comes from a model.
   </footer>
 </div>

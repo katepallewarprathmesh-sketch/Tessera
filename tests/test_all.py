@@ -726,6 +726,90 @@ def main() -> int:
           == _eight.get("smaller"),
           "no candidate is both smaller and faster; the smaller list is recomputed from rows")
 
+    print("\n--- genesis generation 3: one multiplier, two elements ---")
+    _share = _apply("mult_share2", _base)[0]
+    _sh_files = _emit.emit(_share)
+    check("the half rate array is a different machine under the same port contract",
+          _share.digest() != _base.digest() and _share.fabric.multiplex == "share2"
+          and _share.fabric.schedule == "mult2"
+          and "a_hop" not in _sh_files["array.sv"],
+          f"{_share.name} {_share.digest()} drives the same ports at half rate")
+    check("halving the multipliers is declared as a structure, not as a saving",
+          _share.fabric.latency(8) == 2 * (2 * 8 + 8 - 2) + 2
+          and "elastic buffer" in _share.fabric.latency_rule()
+          and _share.fabric.latency(8) > _base.fabric.latency(8),
+          f"{_share.fabric.latency_rule()} = {_share.fabric.latency(8)} cycles at 8x8")
+    _paid = ("u_pair" in _sh_files["array.sv"] and "abuf" in _sh_files["array.sv"]
+             and "tap_valid" in _sh_files["array.sv"]
+             and "rd_step" in _sh_files["array.sv"]
+             and "w_en0" in _sh_files["array.sv"] and "seed1" in _sh_files["array.sv"]
+             and "mul_a" in _sh_files["array.sv"] and "a1_in" in _sh_files["array.sv"])
+    _missing = [t for t in ("u_pair", "abuf", "tap_valid", "rd_step", "w_en0", "seed1",
+                            "mul_a", "a1_in") if t not in _sh_files["array.sv"]]
+    check("the three structures the sharing forces are in the emitted RTL",
+          _paid and not _missing,
+          "elastic buffer with an empty flag, a per element accumulation window, "
+          "and the operand mux in front of the multiplier"
+          + (f" (missing: {_missing})" if _missing else ""))
+    check("the sharing is refused where it has no meaning, instead of being emitted",
+          _raises(_Illegal, _apply, "mult_share2", _share),
+          "applying the rewrite twice raises: one machine, one id")
+    if _have_sim:
+        _sv = _lab.verify(_share, _lab.materialise(_share))
+        check("the half rate array passes the unmodified bench, at the counted latency",
+              _sv["status"] == "pass"
+              and _sv["latency_at_spec_n"] == _share.fabric.latency(8),
+              f"passes with {_sv.get('mismatches')} mismatches at "
+              f"{_sv.get('latency_at_spec_n')} cycles")
+    else:
+        skip("the half rate array passes the unmodified bench, at the counted latency",
+             "no simulator on this machine")
+
+    _g3path = os.path.join(root_dir, "reports/genesis/generation3.json")
+    _g3 = json.load(open(_g3path))
+    _g3rows_ok = all(json.load(open(os.path.join(root_dir, "reports/genesis/candidates",
+                                                 r["record"]["digest"] + ".json")))["arch"]
+                     == r["record"]["arch"] for r in _g3["rows"])
+    check("the generation 3 report is read from the records, not typed by hand",
+          _g3rows_ok and len(_g3["rows"]) >= 3,
+          f"{len(_g3['rows'])} candidates, every row matching its record in the catalogue")
+    _g3v = _g3["verdict"]
+    _small = [_r["record"]["candidate"] for _r in _g3["rows"]
+              if _r["objective"] and _r["record"]["arch"]["rows"] == 8
+              and _r["objective"]["cells"] < _g3v["baseline"]["cells"]]
+    check("the published generation 3 result claims no improvement it did not measure",
+          _g3v["smaller_and_faster"] == [] and _small == _g3v["smaller"],
+          "fewer cells at more than twice the latency is a trade, and is reported as one")
+
+    print("\n--- genesis ledger: a signature must survive a change of emitter ---")
+    from genesis import emit as _ledger_emit, ledger as _ledger
+    _bundle_path = os.path.join(root_dir, "reports/genesis/bundles", _rec["digest"] + ".json")
+    if os.path.isfile(_bundle_path):
+        # the verdict before the emitter is touched: earlier blocks in this file edit the
+        # artifacts in build/ on purpose, so the property being checked is that touching the
+        # emitter changes the verdict and restoring it changes it back, not that the whole
+        # ledger is clean in the middle of a test run
+        _ok_before = _ledger.verify_bundle(_bundle_path)[0]
+        _real_emit = _ledger_emit.emit
+        try:
+            _ledger_emit.emit = lambda spec: {k: v + "\n// drift\n"
+                                              for k, v in _real_emit(spec).items()}
+            _ok_drift, _why_drift, _ = _ledger.verify_bundle(_bundle_path)
+        finally:
+            _ledger_emit.emit = _real_emit
+        check("an emitter that no longer produces the signed RTL fails verification",
+              (not _ok_drift) and any("re-derived" in w for w in _why_drift),
+              "the hash is taken from a fresh emission, not from a leftover file in build/")
+        _ok_again, _why_again, _ = _ledger.verify_bundle(_bundle_path)
+        check("the same bundle verifies again once the emitter is restored",
+              _ok_again == _ok_before,
+              f"the verdict went back to {_ok_before}, so the check has no memory of the "
+              "drift it just saw" + ("" if _ok_again else
+                                     ": " + "; ".join(_why_again[:1])))
+    else:
+        skip("an emitter that no longer produces the signed RTL fails verification",
+             "no published bundle for the baseline on this machine")
+
     print("\n--- genesis: an old record is tolerated, not crashed on ---")
     _old = dict(_rec)
     _old["verify"] = {k: v for k, v in _rec["verify"].items() if not k.startswith("latency_")}

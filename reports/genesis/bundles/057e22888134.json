@@ -1,0 +1,153 @@
+{
+ "artifacts": {
+  "array.sv": {
+   "present": true,
+   "sha256": "a561d4aa73eccc33afded5f9286f974720b63253b96d4278f40b8dc863332471",
+   "why": "the emitted compute array"
+  },
+  "netlist.v": {
+   "present": true,
+   "sha256": "29030e8f92a0ced317d7cd57ca151b427218d08fdb857f8dc1ef4699924d69ea",
+   "why": "the mapped netlist"
+  },
+  "pe.sv": {
+   "present": true,
+   "sha256": "4bda9af07db5255830127719065a6145a6333efdf710637aac6009152c571be8",
+   "why": "the emitted processing element"
+  },
+  "shim.sv": {
+   "present": true,
+   "sha256": "ed56300ad62d9fd90559ba968049c1f98a7323e8c883e90dca2251988451b100",
+   "why": "the generated design under the hand written module name"
+  },
+  "sim.log": {
+   "present": true,
+   "sha256": "2033f2db622e55cb45345e6129b659f26aaa43a39f01fbd03861d0397d60d098",
+   "why": "the unmodified Generation 0 bench's output for this design"
+  },
+  "spec.json": {
+   "present": true,
+   "sha256": "d621ed71e6a2063454c122185354d8e65e1e2bd2ffe4f9e9ecdabbb13976f24b",
+   "why": "the architecture description the candidate was built from"
+  },
+  "synth.log": {
+   "present": true,
+   "sha256": "060cdf8a79e91013706d2013fc0d00a66dcebf74d89d99a3db329ddf2fb30a24",
+   "why": "the mapper's output for this design"
+  }
+ },
+ "candidate": "g3_share2_gen0_mesh8x8",
+ "claims": [
+  {
+   "claim": "tiles",
+   "derived_from": "sim.log",
+   "produced_by": "chip/tb/tb_systolic_array.v",
+   "tier": "rtl_sim",
+   "value": 200.0
+  },
+  {
+   "claim": "accumulators_checked",
+   "derived_from": "sim.log",
+   "produced_by": "chip/tb/tb_systolic_array.v",
+   "tier": "rtl_sim",
+   "value": 3200.0
+  },
+  {
+   "claim": "macs_exercised",
+   "derived_from": "sim.log",
+   "produced_by": "chip/tb/tb_systolic_array.v",
+   "tier": "rtl_sim",
+   "value": 12800.0
+  },
+  {
+   "claim": "mismatches",
+   "derived_from": "sim.log",
+   "produced_by": "chip/tb/tb_systolic_array.v",
+   "tier": "rtl_sim",
+   "value": 0.0
+  },
+  {
+   "claim": "bench_passed",
+   "derived_from": "sim.log",
+   "produced_by": "chip/tb/tb_systolic_array.v",
+   "tier": "rtl_sim",
+   "value": 1.0
+  },
+  {
+   "claim": "area_um2",
+   "derived_from": "synth.log",
+   "produced_by": "physical/synth.tcl + standard cell liberty",
+   "tier": "synth",
+   "value": 331417.856
+  },
+  {
+   "claim": "cells",
+   "derived_from": "synth.log",
+   "produced_by": "physical/synth.tcl + standard cell liberty",
+   "tier": "synth",
+   "value": 37012.0
+  },
+  {
+   "claim": "flops",
+   "derived_from": "synth.log",
+   "produced_by": "physical/synth.tcl + standard cell liberty",
+   "tier": "synth",
+   "value": 4960.0
+  }
+ ],
+ "declared": {
+  "latency_at_spec_n": 46,
+  "latency_rule": "2 x (2N + klen - 2) + 2 elastic buffer"
+ },
+ "digest": "057e22888134",
+ "environment": {
+  "bench": "chip/tb/tb_systolic_array.v",
+  "bench_sha256": "77e330a2df3d617b74d17d90219ad6e94bd6ec74d0f7fe60b946232d3de8d3f7",
+  "dont_use_sha256": "88cd93a6c2feb1fb6f5bf0b2e38d965f1d25bcccf59bce366eecd5379183c68c",
+  "library_sha256": "41109b3f17709fe3808cde48b2588b6568b5ef8f489547a57dd998aaf1db4204",
+  "python": "Python 3.13.18",
+  "race": "sky130_fd_sc_hd__tt_025C_1v80_nolp.lib",
+  "simulator": "Icarus Verilog version 14.0 (devel) (s20260301-1737-g2ddf78877-dirty)",
+  "synth_script_sha256": "eb818fc406ab3babe0fb8fc5eaf26ee2cdf563a33674edefdb87f28574d77d0c",
+  "synthesis": "Yosys 0.72+120 (git sha1 792a22c39, Release, Clang /usr/bin/clang++ 21.1.8)"
+ },
+ "format": "tessera-genesis-bundle/1",
+ "mutation": "one multiplier serves two columns on alternate phases: half the multipliers, twice the cycles per wavefront step, plus the operand mux, the hop registers and the elastic input buffer that sharing costs",
+ "note": "claims are re-derived from the artifacts at verification time; this file is a summary and a signature, not the source",
+ "parents": [
+  "gen0_mesh8x8"
+ ],
+ "signature": "fab0daac229cb8a48610457f943c12cc32e44bfbe59cf9410d30ce231b25601e",
+ "spec": {
+  "digest": "057e22888134",
+  "fabric": {
+   "acc": {
+    "readout": "direct",
+    "style": "per_pe",
+    "width": 32
+   },
+   "cols": 8,
+   "dataflow": "output_stationary",
+   "multiplex": "share2",
+   "pe": {
+    "acc_width": 32,
+    "pipe": "none",
+    "style": "fwd",
+    "width": 8
+   },
+   "rows": 8,
+   "schedule": "mult2",
+   "skew": {
+    "style": "shift"
+   }
+  },
+  "generation": 1,
+  "mutation": "one multiplier serves two columns on alternate phases: half the multipliers, twice the cycles per wavefront step, plus the operand mux, the hop registers and the elastic input buffer that sharing costs",
+  "name": "g3_share2_gen0_mesh8x8",
+  "parents": [
+   "gen0_mesh8x8"
+  ],
+  "schema_version": 1
+ },
+ "structure_digest": "057e22888134"
+}

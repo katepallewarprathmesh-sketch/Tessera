@@ -2,7 +2,7 @@
  "artifacts": {
   "array.sv": {
    "present": true,
-   "sha256": "7229341ba2587948680c6aa95b399932db062b20ec6ae97d48d338eca8a46759",
+   "sha256": "b3a8e98a7ebca5f3dbc4b4c257e4def6f52ac9b511403dd36f9635ed0b6af37c",
    "why": "the emitted compute array"
   },
   "netlist.v": {
@@ -12,22 +12,22 @@
   },
   "pe.sv": {
    "present": true,
-   "sha256": "d1813b42c3cec17a3045cff1e81d7b652616babcb58ea7edc2abdd07d41d815d",
+   "sha256": "76e4ba45c9e6ea958a892bdf0ced77b381c385d33b7f85834c0833b86ae48eb6",
    "why": "the emitted processing element"
   },
   "shim.sv": {
    "present": true,
-   "sha256": "8851357c51dabf6a1f2a7afd34f6851c791182da8c8c4cebfcc33f688fec2952",
+   "sha256": "e2c25ef63e20ed035798a90913cd49b4557c2dfe1d7a21d59bdfe71e4eaa52c8",
    "why": "the generated design under the hand written module name"
   },
   "sim.log": {
    "present": true,
-   "sha256": "7abce12fd8c959d2ebd423ed43e455e47dd1d1988a52f0fa93805e4e331ba2ee",
+   "sha256": "173258ec9a130e04a4f9857d5fb1ac8a1ccb9c418316e8e7fc89bfa2a819ab75",
    "why": "the unmodified Generation 0 bench's output for this design"
   },
   "spec.json": {
    "present": true,
-   "sha256": "5b9ab55dd796bb0f3bba6e215ef2a0b3e7df3a9fd44e4216dfed83120dcd84a8",
+   "sha256": "bc9d7f380773e2fd869396b411bf1f6fa6294827273874342cdbcc543451bb1c",
    "why": "the architecture description the candidate was built from"
   },
   "synth.log": {
@@ -36,7 +36,7 @@
    "why": "the mapper's output for this design"
   }
  },
- "candidate": "gen0_mesh8x8",
+ "candidate": "g1_fifo_tiny2x2",
  "claims": [
   {
    "claim": "tiles",
@@ -64,14 +64,14 @@
    "derived_from": "sim.log",
    "produced_by": "chip/tb/tb_systolic_array.v",
    "tier": "rtl_sim",
-   "value": 0.0
+   "value": 2730.0
   },
   {
    "claim": "bench_passed",
    "derived_from": "sim.log",
    "produced_by": "chip/tb/tb_systolic_array.v",
    "tier": "rtl_sim",
-   "value": 1.0
+   "value": 0.0
   },
   {
    "claim": "area_um2",
@@ -96,10 +96,10 @@
   }
  ],
  "declared": {
-  "latency_at_spec_n": null,
-  "latency_rule": null
+  "latency_at_spec_n": 4,
+  "latency_rule": "2N + klen - 2"
  },
- "digest": "6c73b908da5c",
+ "digest": "eaac1fa3c8a7",
  "environment": {
   "bench": "chip/tb/tb_systolic_array.v",
   "bench_sha256": "77e330a2df3d617b74d17d90219ad6e94bd6ec74d0f7fe60b946232d3de8d3f7",
@@ -112,37 +112,42 @@
   "synthesis": "Yosys 0.72+120 (git sha1 792a22c39, Release, Clang /usr/bin/clang++ 21.1.8)"
  },
  "format": "tessera-genesis-bundle/1",
- "mutation": "the hand written 8x8 output stationary mesh, transcribed",
+ "mutation": "skew delay lines rebuilt as per-lane circular buffers; same delays, different structure",
  "note": "claims are re-derived from the artifacts at verification time; this file is a summary and a signature, not the source",
- "parents": [],
- "signature": "ff684a84033f8cdd0020a4c3d62e4603263ab0fafd5c1d2787a82d557e9a9941",
+ "parents": [
+  "tiny2x2"
+ ],
+ "signature": "f64a8004b2ecf4e766e767b5e01bc646d74d5288d16b23b08f8a871599767dcd",
  "spec": {
-  "digest": "d85a6738d250",
+  "digest": "eaac1fa3c8a7",
   "fabric": {
    "acc": {
     "readout": "direct",
     "style": "per_pe",
     "width": 32
    },
-   "cols": 8,
+   "cols": 2,
    "dataflow": "output_stationary",
+   "multiplex": "none",
    "pe": {
     "acc_width": 32,
     "pipe": "none",
     "style": "fwd",
     "width": 8
    },
-   "rows": 8,
+   "rows": 2,
    "schedule": "wavefront",
    "skew": {
-    "style": "shift"
+    "style": "fifo"
    }
   },
-  "generation": 0,
-  "mutation": "the hand written 8x8 output stationary mesh, transcribed",
-  "name": "gen0_mesh8x8",
-  "parents": [],
+  "generation": 2,
+  "mutation": "skew delay lines rebuilt as per-lane circular buffers; same delays, different structure",
+  "name": "g1_fifo_tiny2x2",
+  "parents": [
+   "tiny2x2"
+  ],
   "schema_version": 1
  },
- "structure_digest": "d85a6738d250"
+ "structure_digest": "eaac1fa3c8a7"
 }

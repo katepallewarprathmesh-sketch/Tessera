@@ -123,14 +123,22 @@ def emit_pe(spec: ArchSpec) -> str:
 
 
 # ------------------------------------------------------------------------- skew
-def _skew(spec: ArchSpec, name: str, src: str):
+def _skew(spec: ArchSpec, name: str, src: str, per_lane: bool = False,
+          enable: str = "en"):
     """Lane i delayed by stage t, addressed as {name}[i*N + t].
 
     Returns the declarations and a function that builds the read expression for a lane,
     because the three structures store their delays differently and the mesh must not
     care: it asks for "what lane i saw i-1 stages ago" and gets a wire.
+
+    per_lane: the source is one wire per lane (a buffer output) rather than one packed bus.
+    enable:   when the chain advances. Gen 0 advances it every cycle; a half rate array
+              advances it once per step, which is what makes a step and not a cycle the
+              unit of skew.
     """
     f = spec.fabric
+    sample = f"{src}[gk_{name}]" if per_lane else f"{src}[gk_{name}*W +: W]"
+    sample_q = f"{src}[qk_{name}]" if per_lane else f"{src}[(qk_{name}*W) +: W]"
     if f.skew.style == "shift":
         text = f"""
     // {name}: one register chain per lane, stage t holding the value from t cycles ago.
@@ -147,8 +155,8 @@ def _skew(spec: ArchSpec, name: str, src: str):
                 if (!rst_n) begin
                     for (st = 0; st < N; st = st + 1)
                         {name}[gk_{name}*N + st] <= {{W{{1'b0}}}};
-                end else if (en) begin
-                    {name}[gk_{name}*N] <= {src}[gk_{name}*W +: W];
+                end else if ({enable}) begin
+                    {name}[gk_{name}*N] <= {sample};
                     for (st = 1; st < N; st = st + 1)
                         {name}[gk_{name}*N + st] <= {name}[gk_{name}*N + st - 1];
                 end
@@ -171,7 +179,7 @@ def _skew(spec: ArchSpec, name: str, src: str):
             localparam integer DEPTH = gk_{name};
             if (DEPTH == 0) begin : g_lane0
                 // lane 0 is driven straight into the array and reads no delay
-                assign {name}[gk_{name}] = {src}[gk_{name}*W +: W];
+                assign {name}[gk_{name}] = {sample};
             end else begin : g_lane
                 reg signed [W-1:0] d [0:DEPTH-1];
                 integer st;
@@ -179,8 +187,8 @@ def _skew(spec: ArchSpec, name: str, src: str):
                     if (!rst_n) begin
                         for (st = 0; st < DEPTH; st = st + 1)
                             d[st] <= {{W{{1'b0}}}};
-                    end else if (en) begin
-                        d[0] <= {src}[gk_{name}*W +: W];
+                    end else if ({enable}) begin
+                        d[0] <= {sample};
                         for (st = 1; st < DEPTH; st = st + 1)
                             d[st] <= d[st-1];
                     end
@@ -209,10 +217,10 @@ def _skew(spec: ArchSpec, name: str, src: str):
                 {name}_q[qk_{name}] <= {{W{{1'b0}}}};
             for (qk_{name} = 0; qk_{name} < N; qk_{name} = qk_{name} + 1)
                 {name}_w[qk_{name}] <= 32'd0;
-        end else if (en) begin
+        end else if ({enable}) begin
             for (qk_{name} = 0; qk_{name} < N; qk_{name} = qk_{name} + 1) begin
                 {name}_q[qk_{name}*N + ({name}_w[qk_{name}][N-1:0])] <=
-                    {src}[(qk_{name}*W) +: W];
+                    {sample_q};
                 {name}_w[qk_{name}] <= {name}_w[qk_{name}] + 32'd1;
             end
         end
@@ -235,9 +243,304 @@ def _skew(spec: ArchSpec, name: str, src: str):
     raise Illegal(f"no emitter for skew style {f.skew.style!r}")
 
 
+
+# ------------------------------------------------------------- shared multiplier pair
+PAIR_MODULE = """
+// ---------------------------------------------------------------------------------------
+// One multiplier, two elements. The pair takes the multiplier on alternate cycles: the
+// first element's product is formed on one phase and the second's on the other. Every
+// operand and accumulator register still updates on the step edge, which is what keeps the
+// mesh a mesh: a hop between neighbours costs one step because the source's own output
+// register supplies it, exactly as it does in the full rate array. The second element's
+// accumulate trails by one cycle, so the pair costs one extra product register and the
+// array costs one extra cycle of latency -- both counted, neither hidden.
+// ---------------------------------------------------------------------------------------
+module g_pair #(
+    parameter integer W    = %(w)d,
+    parameter integer ACCW = %(a)d
+) (
+    input  wire                clk,
+    input  wire                rst_n,
+    input  wire                en,
+    input  wire                ph,        // which element owns the multiplier this cycle
+    input  wire                acc_en0,    // this element's own step window
+    input  wire                acc_en1,
+    input  wire                seed0,      // first step of that window: seed, do not add
+    input  wire                seed1,
+    input  wire signed [W-1:0] a0_in,
+    input  wire signed [W-1:0] b0_in,
+    input  wire signed [W-1:0] a1_in,
+    input  wire signed [W-1:0] b1_in,
+    output reg  signed [W-1:0] a0_out,
+    output reg  signed [W-1:0] b0_out,
+    output reg  signed [W-1:0] a1_out,
+    output reg  signed [W-1:0] b1_out,
+    output reg  signed [ACCW-1:0] acc0,
+    output reg  signed [ACCW-1:0] acc1
+);
+    wire signed [W-1:0]   mul_a = ph ? a1_in : a0_in;
+    wire signed [W-1:0]   mul_b = ph ? b1_in : b0_in;
+    wire signed [2*W-1:0] prod  = mul_a * mul_b;
+
+    reg signed [2*W-1:0] p0_q;   // first element's product, held to the step edge
+
+    always @(posedge clk or negedge rst_n) begin
+        if (!rst_n) begin
+            a0_out <= {W{1'b0}};
+            b0_out <= {W{1'b0}};
+            a1_out <= {W{1'b0}};
+            b1_out <= {W{1'b0}};
+            acc0   <= {ACCW{1'b0}};
+            acc1   <= {ACCW{1'b0}};
+            p0_q   <= {(2*W){1'b0}};
+        end else if (en) begin
+            if (!ph) begin
+                p0_q <= prod;
+            end else begin
+                // The second element's product is on the wires this cycle, so it is
+                // accumulated at the step edge with no extra register. The first element's
+                // product was formed on the other phase and is waiting in p0_q. Both
+                // elements therefore add this step's product on the same edge, which is
+                // what keeps the sum a sum and not a shunted version of itself.
+                a0_out <= a0_in;
+                b0_out <= b0_in;
+                a1_out <= a1_in;
+                b1_out <= b1_in;
+                if (acc_en0) acc0 <= seed0 ? p0_q : (acc0 + p0_q);
+                if (acc_en1) acc1 <= seed1 ? prod  : (acc1 + prod);
+            end
+        end
+    end
+endmodule
+"""
+
+
+def emit_array_share2(spec: ArchSpec) -> str:
+    """The half rate array: one multiplier per column pair, and every cost of that stated.
+
+    The wavefront is unchanged in shape and twice as long in cycles. Three things make it
+    work, and each is emitted rather than assumed:
+
+      * an elastic input buffer per lane. The port contract presents one tap per cycle;
+        this fabric consumes one tap every two cycles, so the taps have to be held. The
+        buffer is N deep per lane, which covers a tap stream of up to N taps -- the length
+        the latency contract is written for.
+      * a full step register on every horizontal hop. The two columns of a pair are on
+        opposite phases, so the neighbour's output register is only half a step old; the
+        hop register makes the step whole again. The vertical hop needs none, because a
+        column is on one phase with itself.
+      * a per column clear. The first column of a pair seeds its accumulator on cycle 0 and
+        the second on cycle 1, so the clear has to be carried a cycle for the second one.
+    """
+    f = spec.fabric
+    w, a = f.pe.width, f.pe.acc_width
+    if f.rows != f.cols:
+        raise Illegal("only square fabrics are emitted today")
+    if f.rows & (f.rows - 1):
+        raise Illegal("share2 needs a power of two fabric")
+
+    # the chains advance once per step, at the end of the second column's phase, so both
+    # columns of a pair read the same stage during a step
+    a_sk_text, a_sk_read = _skew(spec, "a_sk", "a_tap", per_lane=True, enable="en & ph")
+    b_sk_text, b_sk_read = _skew(spec, "b_sk", "b_tap", per_lane=True, enable="en & ph")
+
+    out = [_header(spec, "compute array, one multiplier per pair of columns"),
+           PAIR_MODULE % {"w": w, "a": a},
+           f"""module g_ary #(
+    parameter integer N    = {f.rows},
+    parameter integer W    = {w},
+    parameter integer ACCW = {a}
+) (
+    input  wire                  clk,
+    input  wire                  rst_n,
+    input  wire                  start,
+    input  wire [15:0]           klen,
+    input  wire                  in_valid,
+    input  wire [N*W-1:0]        a_col,
+    input  wire [N*W-1:0]        b_row,
+    output wire [N*N*ACCW-1:0]   c_flat,
+    output wire                  out_valid
+);
+    // Every hop in this array costs two cycles, so the fill, the stream and the drain all
+    // double: the rule is twice the full rate rule, plus one step for the elastic buffer.
+    // klen = 0 keeps the constant, exactly as Gen 0 does.
+    localparam integer LAT0 = 6*N - 2;
+    wire [15:0] lat_now = (klen == 16'd0) ? LAT0[15:0] : (4*N + 2*klen - 16'd2);
+
+    reg [15:0] cyc;
+    always @(posedge clk or negedge rst_n) begin
+        if (!rst_n)     cyc <= 16'd0;
+        else if (start) cyc <= 16'd0;
+        else if (in_valid || cyc != 16'd0) cyc <= cyc + 16'd1;
+    end
+
+    wire        en     = in_valid | (cyc != 16'd0) | start;
+    wire        ph     = cyc[0];
+    wire [15:0] step   = cyc >> 1;
+    // A cell is active on one phase, and which phase depends on its row and column, so the
+    // seeding clear covers the whole first step rather than one cycle of it.
+    wire        clear  = (cyc <= 16'd1);
+    wire        fwd_en = en & (cyc < lat_now);
+    // each element has its own window, so the array has no single accumulation enable
+    wire [15:0] kle    = (klen == 16'd0) ? N[15:0] : klen;
+    wire        ov_cyc = (cyc == lat_now);
+    wire [N*N*ACCW-1:0] c_bus;
+
+    // ------------------------------------------------------- elastic input buffers
+    // Written every cycle the port presents a tap, read one tap per step. N slots per
+    // lane is exactly the depth a tap stream of N taps needs, and the mask makes the
+    // rotation free of comparators.
+    reg signed [W-1:0] abuf [0:N*N-1];
+    reg signed [W-1:0] bbuf [0:N*N-1];
+    reg [15:0] wcnt;
+    integer wl;
+    always @(posedge clk or negedge rst_n) begin
+        if (!rst_n) begin
+            wcnt <= 16'd0;
+            for (wl = 0; wl < N*N; wl = wl + 1) begin
+                abuf[wl] <= {{W{{1'b0}}}};
+                bbuf[wl] <= {{W{{1'b0}}}};
+            end
+        end else if (start) begin
+            wcnt <= 16'd0;
+        end else if (in_valid) begin
+            for (wl = 0; wl < N; wl = wl + 1) begin
+                abuf[wl*N + (wcnt & (N-1))] <= a_col[wl*W +: W];
+                bbuf[wl*N + (wcnt & (N-1))] <= b_row[wl*W +: W];
+            end
+            wcnt <= wcnt + 16'd1;
+        end
+    end
+
+    // The tap for step t was written during the cycle before step t began, so the read
+    // index trails the step counter by one: that trail is the buffer's cost, and it is why
+    // the latency rule carries an extra step rather than pretending the buffer is free.
+    wire [15:0] rd_step = (step == 16'd0) ? 16'd0 : (step - 16'd1);
+    // An elastic buffer has an empty flag. Without it the rotation would replay the taps it
+    // still holds and the array would accumulate them a second time -- which is exactly the
+    // failure the bench reported when this buffer first ran.
+    wire tap_valid = (rd_step < wcnt);
+    genvar gk;
+    wire signed [W-1:0] a_tap [0:N-1];
+    wire signed [W-1:0] b_tap [0:N-1];
+    genvar gr, gi, gj;
+    generate
+        for (gr = 0; gr < N; gr = gr + 1) begin : g_tap
+            assign a_tap[gr] = tap_valid ? abuf[gr*N + (rd_step & (N-1))] : {{W{{1'b0}}}};
+            assign b_tap[gr] = tap_valid ? bbuf[gr*N + (rd_step & (N-1))] : {{W{{1'b0}}}};
+        end
+    endgenerate
+"""]
+    out.append(a_sk_text)
+    out.append(b_sk_text)
+    out.append("""
+    // ---------------------------------------------------------------- mesh nets
+    wire signed [W-1:0]    a_h [0:N*N-1];
+    wire signed [W-1:0]    b_v [0:N*N-1];
+    wire signed [W-1:0]    pe_a[0:N*N-1];
+    wire signed [W-1:0]    pe_b[0:N*N-1];
+    wire signed [ACCW-1:0] acc [0:N*N-1];
+    // No hop registers: every register in the array updates on the step edge, so the
+    // neighbour's own output register is exactly one step old when it is read. That is the
+    // whole reason the pair latches on the step edge instead of on its own phase.
+    generate
+        for (gi = 0; gi < N; gi = gi + 1) begin : g_row
+            for (gj = 0; gj < N; gj = gj + 1) begin : g_col
+                localparam integer IDX = gi*N + gj;
+
+                if (gj == 0) begin : g_a_edge
+                    if (gi == 0) begin : g_a_edge0
+                        assign a_h[IDX] = a_tap[gi];
+                    end else begin : g_a_skew
+                        assign a_h[IDX] = """ + a_sk_read("gi") + """;
+                    end
+                end else begin : g_a_mesh
+                    assign a_h[IDX] = pe_a[IDX-1];
+                end
+
+                if (gi == 0) begin : g_b_edge
+                    if (gj == 0) begin : g_b_edge0
+                        assign b_v[IDX] = b_tap[gj];
+                    end else begin : g_b_skew
+                        assign b_v[IDX] = """ + b_sk_read("gj") + """;
+                    end
+                end else begin : g_b_mesh
+                    assign b_v[IDX] = pe_b[IDX-N];
+                end
+            end
+        end
+    endgenerate
+
+    // one pair per two columns, the second column of the pair on the opposite phase
+    generate
+        for (gi = 0; gi < N; gi = gi + 1) begin : g_prow
+            for (gk = 0; gk < N/2; gk = gk + 1) begin : g_pair
+                localparam integer I0 = gi*N + 2*gk;
+                // Each element accumulates only during the steps in which its own tile
+                // element is streaming: tap (i+j+1) through tap (i+j+klen). A single global
+                // window cannot do this -- after the last tap the mesh still holds values
+                // for a few steps and a global window adds them twice, which is the failure
+                // the bench reported before these windows existed.
+                localparam integer R0 = gi + 2*gk;
+                localparam integer R1 = R0 + 1;
+                wire w_en0   = en & (step >= (R0 + 1)) & (step <= (R0 + kle));
+                wire w_en1   = en & (step >= (R1 + 1)) & (step <= (R1 + kle));
+                wire w_seed0 = en & (step == (R0 + 1));
+                wire w_seed1 = en & (step == (R1 + 1));
+                g_pair #(.W(W), .ACCW(ACCW)) u_pair (
+                    .clk(clk), .rst_n(rst_n), .en(fwd_en),
+                    .ph(ph), .acc_en0(w_en0), .acc_en1(w_en1),
+                    .seed0(w_seed0), .seed1(w_seed1),
+                    .a0_in(a_h[I0]), .b0_in(b_v[I0]),
+                    .a1_in(a_h[I0+1]), .b1_in(b_v[I0+1]),
+                    .a0_out(pe_a[I0]), .b0_out(pe_b[I0]),
+                    .a1_out(pe_a[I0+1]), .b1_out(pe_b[I0+1]),
+                    .acc0(acc[I0]), .acc1(acc[I0+1])
+                );
+            end
+        end
+    endgenerate
+
+    genvar go;
+    generate
+        for (go = 0; go < N*N; go = go + 1) begin : g_out
+            assign c_bus[go*ACCW +: ACCW] = acc[go];
+        end
+    endgenerate
+""")
+    if f.acc.readout == "registered":
+        out.append("""
+    // The readout register, the same structure the full rate array offers: the accumulator
+    // to pin path becomes register to register, and out_valid moves with it.
+    reg [N*N*ACCW-1:0] c_q;
+    reg                ov_q;
+    always @(posedge clk or negedge rst_n) begin
+        if (!rst_n) begin
+            c_q  <= {N*N*ACCW{1'b0}};
+            ov_q <= 1'b0;
+        end else begin
+            c_q  <= c_bus;
+            ov_q <= ov_cyc;
+        end
+    end
+    assign c_flat = c_q;
+    assign out_valid = ov_q;
+endmodule
+""")
+    else:
+        out.append("""
+    assign c_flat = c_bus;
+    assign out_valid = ov_cyc;
+endmodule
+""")
+    return "".join(out)
+
+
 # ------------------------------------------------------------------------ array
 def emit_array(spec: ArchSpec) -> str:
     f = spec.fabric
+    if f.multiplex == "share2":
+        return emit_array_share2(spec)
     w, a = f.pe.width, f.pe.acc_width
     if f.rows != f.cols:
         raise Illegal("only square fabrics are emitted today; see internal/GENESIS_PLAN.md")

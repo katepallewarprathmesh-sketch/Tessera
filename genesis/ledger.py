@@ -28,6 +28,7 @@ import re
 import subprocess
 from typing import Dict, List, Optional, Tuple
 
+from genesis import emit as emit_mod
 from genesis import lab
 from genesis.schema import ArchSpec
 
@@ -206,12 +207,34 @@ def verify_bundle(path: str, rerun: bool = False) -> Tuple[bool, List[str], Dict
     if hashlib.sha256(body.encode()).hexdigest() != bundle.get("signature"):
         problems.append("signature does not match the body: the bundle was edited")
 
-    # 2. artifacts still hash to what the bundle says
+    # 2. artifacts still hash to what the bundle says. The RTL and the description are
+    #    re-derived from the description in the bundle, not read off the disk: a leftover
+    #    file in build/ that happens to match proves nothing about the emitter, and a
+    #    candidate whose generator has since changed is exactly the case the ledger exists
+    #    to catch. Tool output (logs) cannot be re-derived without running the tool, so it
+    #    is hashed where it sits and only re-derived under --rerun.
+    spec = None
+    if bundle.get("spec"):
+        try:
+            spec = ArchSpec.from_json(json.dumps(bundle["spec"]))
+        except Exception as exc:                        # a bundle naming an unknown structure
+            problems.append(f"spec: the description in the bundle will not load ({exc})")
+    fresh = {}
+    if spec is not None:
+        fresh = dict(emit_mod.emit(spec))
+        fresh["spec.json"] = spec.to_json()
     for name, info in bundle["artifacts"].items():
-        actual = sha256_file(os.path.join(outdir, name))
-        if actual != info.get("sha256"):
-            problems.append(f"{name}: hash {str(actual)[:12]} != recorded "
-                            f"{str(info.get('sha256'))[:12]}")
+        if name in fresh:
+            actual = hashlib.sha256(fresh[name].encode()).hexdigest()
+            if actual != info.get("sha256"):
+                problems.append(f"{name}: re-derived hash {actual[:12]} != recorded "
+                                f"{str(info.get('sha256'))[:12]} "
+                                f"(the emitter no longer produces the artefacts that were signed)")
+        else:
+            actual = sha256_file(os.path.join(outdir, name))
+            if actual != info.get("sha256"):
+                problems.append(f"{name}: hash {str(actual)[:12]} != recorded "
+                                f"{str(info.get('sha256'))[:12]}")
 
     # 3. environment: the bench and the library are part of the claim, not context
     env_now = environment()

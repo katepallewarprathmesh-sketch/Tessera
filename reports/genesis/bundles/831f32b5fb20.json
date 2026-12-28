@@ -2,7 +2,7 @@
  "artifacts": {
   "array.sv": {
    "present": true,
-   "sha256": "0ac64dd64ac708a983fa895ef619f1ba89049fe82220186bcf3c99e4c4cb9f08",
+   "sha256": "faf26f190d7de548e54bddb8ba5fc038af10842960998882b126fb050fe9b723",
    "why": "the emitted compute array"
   },
   "netlist.v": {
@@ -12,7 +12,7 @@
   },
   "pe.sv": {
    "present": true,
-   "sha256": "ecd6ffc4f1fdbb0a64dadba34e59dbca13dc8990157f1d6a0bb314ed01435eee",
+   "sha256": "2367240f556ddccdb7a37cdaf171db4c3466789cb6ab740ef8de166b92dafdb9",
    "why": "the emitted processing element"
   },
   "shim.sv": {
@@ -27,12 +27,12 @@
   },
   "spec.json": {
    "present": true,
-   "sha256": "417fca3452a82549e7181e0a6fc172c29c75bed2319282b6880be965cd294ef2",
+   "sha256": "71586a898b122771268f26fadff74dce17021596a940e18665b7d17fe40d35d8",
    "why": "the architecture description the candidate was built from"
   },
   "synth.log": {
    "present": true,
-   "sha256": "6d2afffa9c23f8e8b6be87e2206a4793b9272e960c0bc64b1983d46d0c03de9f",
+   "sha256": "84649ea5d591fdc5e39621a424edafcb1410335b8158b96d522b3fdfe402c165",
    "why": "the mapper's output for this design"
   }
  },
@@ -117,7 +117,7 @@
  "parents": [
   "gen0_mesh8x8"
  ],
- "signature": "37242e7b8f49f0199d321294abe4644995b28e28091824c0bc446213ece1de47",
+ "signature": "6c2c6666c819b0fe011b526a1a863d85f3bfd8f52281ad69a2021ad90f559c1f",
  "spec": {
   "digest": "831f32b5fb20",
   "fabric": {
@@ -128,6 +128,7 @@
    },
    "cols": 2,
    "dataflow": "output_stationary",
+   "multiplex": "none",
    "pe": {
     "acc_width": 32,
     "pipe": "none",

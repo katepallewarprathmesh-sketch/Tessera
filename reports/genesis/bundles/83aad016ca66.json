@@ -2,17 +2,17 @@
  "artifacts": {
   "array.sv": {
    "present": true,
-   "sha256": "d58dca16fe81b0d50ea69830adff7a65d41c0b7efd6324ed375d31f4fa227042",
+   "sha256": "7e8700ef9b06e322c63f87450d7daf7c69534f178e17b26884821c36b9461060",
    "why": "the emitted compute array"
   },
   "netlist.v": {
    "present": true,
-   "sha256": "8b068355fc4a136d9975ff129ff5e1b739b6f88a0a181ff9b5b7d8250705f4c5",
+   "sha256": "ee76a262017323fbc648b18c867787e50eb4f38ae2b7c480cd487f1876702d43",
    "why": "the mapped netlist"
   },
   "pe.sv": {
    "present": true,
-   "sha256": "6bb4ff52f18c5acb77a22317b6c04b53be285940df7fb516272276422b2ddec5",
+   "sha256": "a706e467f04258e18e23ffbc721f482a8f2144c7936ac770e60d0808a34881b9",
    "why": "the emitted processing element"
   },
   "shim.sv": {
@@ -27,12 +27,12 @@
   },
   "spec.json": {
    "present": true,
-   "sha256": "bc32ecce3ff521a8d1e63663e836e3825c47452c7202f03aea3536a0c6dc9c0f",
+   "sha256": "1e9b2a66c4ea00e6bf9fd282f83e5ce97cc7a70b28dc19b37cb3027798ddaf85",
    "why": "the architecture description the candidate was built from"
   },
   "synth.log": {
    "present": true,
-   "sha256": "939f36a1aec445356cff97f65e8c6e19944d56ad436ed8e37022e8f902746c01",
+   "sha256": "2900e36591eec2908abe32cdadbd0c2498b324c33eebd4fe112f4a3951454019",
    "why": "the mapper's output for this design"
   }
  },
@@ -78,14 +78,14 @@
    "derived_from": "synth.log",
    "produced_by": "physical/synth.tcl + standard cell liberty",
    "tier": "synth",
-   "value": 23620.1536
+   "value": 23581.3664
   },
   {
    "claim": "cells",
    "derived_from": "synth.log",
    "produced_by": "physical/synth.tcl + standard cell liberty",
    "tier": "synth",
-   "value": 2801.0
+   "value": 2773.0
   },
   {
    "claim": "flops",
@@ -117,7 +117,7 @@
  "parents": [
   "probe"
  ],
- "signature": "fa7b77c45ed4b3370ccc5eb9b55c40092d1f502e101e02b3ce05bdf6e95105e0",
+ "signature": "432ea0bcdce94a5a0edabbefd23cc9eb54fe512817a26d333923b23740625e96",
  "spec": {
   "digest": "83aad016ca66",
   "fabric": {
@@ -128,6 +128,7 @@
    },
    "cols": 2,
    "dataflow": "output_stationary",
+   "multiplex": "none",
    "pe": {
     "acc_width": 32,
     "pipe": "none",

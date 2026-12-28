@@ -119,7 +119,7 @@ written 42,320 through the same mapper. Ledger implemented: a bundle re-derives 
 from the artifacts and fails when a claim or a log is edited (both asserted in the test
 suite). Command: `make genesis-verify`.
 
-**P1 — the cycle axis. IN PROGRESS, ONE GENERATION FROM THE KILL CRITERION.**
+**P1 — the cycle axis. GATE G1 FIRED AT GENERATION 3.**
 Schedule-changing and structure-changing mutations, each with its own latency contract and
 a latency that is *counted* in simulation rather than declared. **Gate G1:** any candidate
 with *both* fewer cells and lower latency at equal correctness, on the same corner.
@@ -130,6 +130,40 @@ Where it stands after two generations:
 |---|---|---|
 | 1 | 5 + a hand-written control | null: every behaviour-preserving rewrite cost more cells at the same latency |
 | 2 | 20 (broadcast A, broadcast B, registered product, cut delay chains, and every composition) | **still null as an improvement**: the best is 42,184 cells against the baseline's 42,192 — 8 cells, 0.02 %, at identical latency |
+| 3 | 5 (one multiplier per pair of elements, and the readout register on top of it) | **the criterion fires, the front gains a trade**: `g3_share2_gen0_mesh8x8` `057e22888134` is 37,012 cells (−12.3 %) at 46 cycles (2.09×) and 331,418 µm² (+1.4 %). 32 multipliers become 16; the three structures sharing forces — elastic input buffer, per-element accumulation window, phase mux — are emitted and mapped, not assumed away |
+
+### Gate G1: fired, and what it decided
+
+G1 asked for one candidate with **both** fewer cells and lower latency, against a
+hand-written baseline, decided by an unmodified bench, on three generations. Three
+generations and thirty-two candidates produced none. The sharing rewrite is the clearest
+evidence that the answer is structural rather than a matter of search effort: it is the only
+move in the typed space that changes the count by thousands, and what it buys (12.3 % of the
+standard cells) it pays for with 2.09× the latency and 1.4 % more area. The multipliers were
+never most of the array; the operand registers, the accumulators and the wires are.
+
+So the search stops being the product, as the criterion says. What is sold from here:
+
+* **the evidence layer** — a candidate, its emitted RTL, its bench log, its mapped netlist,
+  and a signature that fails when any of them moves. It decided this in three generations
+  instead of three tape-outs, and it did it with two real defects found on the way (below).
+* **the front** — measured trades a customer can choose from. A machine 12.3 % smaller at
+  2.09× the latency is the wrong machine for a latency-bound accelerator and the right one
+  where multipliers and standard cells are the scarce resource.
+* **the audit** — the same flow aimed at somebody else's design, which is item 6 below.
+
+Two defects were found and fixed in the evidence layer while G1 was being decided, both of
+which would have made a signed bundle say something false:
+
+1. **`verify` hashed leftovers.** It compared a bundle against whatever sat in `build/`
+   rather than re-deriving the RTL from the description in the bundle, so nine bundles
+   verified against files the current emitter no longer produces. Verification now re-derives
+   the RTL and the description and compares those, and hashes tool output only where it sits.
+   All thirty-two bundles were re-signed from freshly re-derived artifacts and now verify.
+2. **Two ids predated the omission rule.** `6c73b908da5c` and `b4fab49f7c05` were ids of
+   machines that now hash as `d85a6738d250` and `eaac1fa3c8a7`; their records could not be
+   reproduced from their own contents. They were retired, and the machines live on under the
+   current ids with fuller evidence.
 
 The eight-cell result is a tie and is reported as a tie. What generation 2 did establish is
 where the area actually is and is not: hoisting one operand hop out of the element *costs*
@@ -195,9 +229,10 @@ energy per inference, verified end to end.
    interface change (an elastic input buffer, a partial-sum port) can be decided by evidence
    instead of by the one bench this repository happens to have. *(still the blocker under
    everything below)*
-2. `mult_share2` mutation — half the multipliers, twice the tap stream, with the input
-   buffer costed inside the candidate. This is generation 3 and it is the last one before
-   the G1 kill criterion fires.
+2. ~~`mult_share2` mutation~~ — **done**, `reports/genesis/generation3.json`, five
+   candidates. It passes the unmodified bench with 0 mismatches at the counted 46 cycles and
+   is 12.3 % smaller, 2.09× slower and 1.4 % larger in area. This was the last generation
+   before the G1 kill criterion fired, and it fired.
 3. ~~`experiments/genesis_g2.py`~~ — **done**, `reports/genesis/generation2.json`, twenty
    candidates, verdict computed from the records rather than typed by hand.
 4. Route the smallest candidate that fits this box end to end, 0 violations, and put the
@@ -209,4 +244,7 @@ energy per inference, verified end to end.
 
 Deliverable of the fortnight: **either a candidate that beats the baseline on a measured
 axis, or a documented generation proving the search space as currently typed cannot** —
-both are worth money, and only one of them was true for Generation 1 and for Generation 2.
+the second of those is now delivered, with the numbers and the ids. The next fork is
+explicit: the mesh cannot be beaten by rewrites that keep the port contract, so either the
+port contract becomes negotiable (item 1, `emit_bench.py`, which is why it is first) or the
+product is the evidence layer and the front of trades.

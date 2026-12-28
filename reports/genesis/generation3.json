@@ -1,0 +1,359 @@
+{
+ "generation": 3,
+ "parents": [
+  "gen0_mesh8x8",
+  "g2_bcasta_gen0_mesh8x8",
+  "g2_bcasta_g1_bcastb_gen0_mesh8x8",
+  "g1_outreg_gen0_mesh8x8"
+ ],
+ "rows": [
+  {
+   "mutation": "mult_share2",
+   "objective": {
+    "area_um2": 331417.856,
+    "cells": 37012.0,
+    "latency_cycles": 46.0
+   },
+   "parent": "gen0_mesh8x8",
+   "record": {
+    "arch": {
+     "acc": {
+      "readout": "direct",
+      "style": "per_pe",
+      "width": 32
+     },
+     "cols": 8,
+     "dataflow": "output_stationary",
+     "multiplex": "share2",
+     "pe": {
+      "acc_width": 32,
+      "style": "fwd",
+      "width": 8
+     },
+     "rows": 8,
+     "schedule": "mult2",
+     "skew": {
+      "style": "shift"
+     }
+    },
+    "candidate": "g3_share2_gen0_mesh8x8",
+    "digest": "057e22888134",
+    "generation": 1,
+    "mutation": "one multiplier serves two columns on alternate phases: half the multipliers, twice the cycles per wavefront step, plus the operand mux, the hop registers and the elastic input buffer that sharing costs",
+    "parents": [
+     "gen0_mesh8x8"
+    ],
+    "synth": {
+     "area_um2": 331417.856,
+     "array_rows": 8,
+     "cells": 37012,
+     "corner": "tt_025C_1v80",
+     "flops": 4960,
+     "library": "sky130_fd_sc_hd__tt_025C_1v80_nolp.lib",
+     "period_ps": 5000,
+     "simulated_at": "N=4, by chip/tb/tb_systolic_array.v",
+     "status": "ok",
+     "tier": "synth",
+     "top": "systolic_array"
+    },
+    "verify": {
+     "accumulators_checked": 3200,
+     "bench": "chip/tb/tb_systolic_array.v, unmodified",
+     "bench_declared_latency": 10,
+     "latency_at_bench_n": 22,
+     "latency_at_spec_n": 46,
+     "latency_check": "agrees",
+     "latency_measured_at_bench_n": 22,
+     "latency_rule": "2 x (2N + klen - 2) + 2 elastic buffer",
+     "macs_exercised": 12800,
+     "mismatches": 0,
+     "status": "pass",
+     "tier": "rtl_sim",
+     "tiles": 200
+    }
+   }
+  },
+  {
+   "mutation": "out_register",
+   "objective": {
+    "area_um2": 377786.0768,
+    "cells": 44478.0,
+    "latency_cycles": 23.0
+   },
+   "parent": "gen0_mesh8x8",
+   "record": {
+    "arch": {
+     "acc": {
+      "readout": "registered",
+      "style": "per_pe",
+      "width": 32
+     },
+     "cols": 8,
+     "dataflow": "output_stationary",
+     "pe": {
+      "acc_width": 32,
+      "style": "fwd",
+      "width": 8
+     },
+     "rows": 8,
+     "schedule": "wavefront",
+     "skew": {
+      "style": "shift"
+     }
+    },
+    "candidate": "g1_outreg_gen0_mesh8x8",
+    "digest": "8f7ac7f376b4",
+    "generation": 1,
+    "mutation": "an output register between the accumulators and the pin, with out_valid one cycle later: one pipeline stage bought for one cycle of latency",
+    "parents": [
+     "gen0_mesh8x8"
+    ],
+    "synth": {
+     "area_um2": 377786.0768,
+     "array_rows": 8,
+     "cells": 44478,
+     "corner": "tt_025C_1v80",
+     "flops": 5457,
+     "library": "sky130_fd_sc_hd__tt_025C_1v80_nolp.lib",
+     "period_ps": 5000,
+     "simulated_at": "N=4, by chip/tb/tb_systolic_array.v",
+     "status": "ok",
+     "tier": "synth",
+     "top": "systolic_array"
+    },
+    "verify": {
+     "accumulators_checked": 3200,
+     "bench": "chip/tb/tb_systolic_array.v, unmodified",
+     "bench_declared_latency": 10,
+     "latency_at_bench_n": 11,
+     "latency_at_spec_n": 23,
+     "latency_check": "agrees",
+     "latency_measured_at_bench_n": 11,
+     "latency_rule": "2N + klen - 2 + 1 readout",
+     "macs_exercised": 12800,
+     "mismatches": 0,
+     "status": "pass",
+     "tier": "rtl_sim",
+     "tiles": 200
+    }
+   }
+  },
+  {
+   "mutation": "out_register",
+   "objective": {
+    "area_um2": 377503.3056,
+    "cells": 44489.0,
+    "latency_cycles": 23.0
+   },
+   "parent": "g2_bcasta_gen0_mesh8x8",
+   "record": {
+    "arch": {
+     "acc": {
+      "readout": "registered",
+      "style": "per_pe",
+      "width": 32
+     },
+     "cols": 8,
+     "dataflow": "output_stationary",
+     "pe": {
+      "acc_width": 32,
+      "style": "bcast_a",
+      "width": 8
+     },
+     "rows": 8,
+     "schedule": "wavefront",
+     "skew": {
+      "style": "shift"
+     }
+    },
+    "candidate": "g2_bcasta_g1_outreg_gen0_mesh8x8",
+    "digest": "a2baa58cf2fb",
+    "generation": 2,
+    "mutation": "A operand moved out of the element and into row delay registers: the mirror of the weight broadcast, trading the same register in the other direction",
+    "parents": [
+     "g1_outreg_gen0_mesh8x8"
+    ],
+    "synth": {
+     "area_um2": 377503.3056,
+     "array_rows": 8,
+     "cells": 44489,
+     "corner": "tt_025C_1v80",
+     "flops": 5457,
+     "library": "sky130_fd_sc_hd__tt_025C_1v80_nolp.lib",
+     "period_ps": 5000,
+     "simulated_at": "N=4, by chip/tb/tb_systolic_array.v",
+     "status": "ok",
+     "tier": "synth",
+     "top": "systolic_array"
+    },
+    "verify": {
+     "accumulators_checked": 3200,
+     "bench": "chip/tb/tb_systolic_array.v, unmodified",
+     "bench_declared_latency": 10,
+     "latency_at_bench_n": 11,
+     "latency_at_spec_n": 23,
+     "latency_check": "agrees",
+     "latency_measured_at_bench_n": 11,
+     "latency_rule": "2N + klen - 2 + 1 readout",
+     "macs_exercised": 12800,
+     "mismatches": 0,
+     "status": "pass",
+     "tier": "rtl_sim",
+     "tiles": 200
+    }
+   }
+  },
+  {
+   "mutation": "out_register",
+   "objective": {
+    "area_um2": 377609.6576,
+    "cells": 44344.0,
+    "latency_cycles": 23.0
+   },
+   "parent": "g2_bcasta_g1_bcastb_gen0_mesh8x8",
+   "record": {
+    "arch": {
+     "acc": {
+      "readout": "registered",
+      "style": "per_pe",
+      "width": 32
+     },
+     "cols": 8,
+     "dataflow": "output_stationary",
+     "pe": {
+      "acc_width": 32,
+      "style": "mac",
+      "width": 8
+     },
+     "rows": 8,
+     "schedule": "wavefront",
+     "skew": {
+      "style": "shift"
+     }
+    },
+    "candidate": "g1_outreg_g2_bcasta_g1_bcastb_gen0_mesh8x8",
+    "digest": "dc45d286885a",
+    "generation": 3,
+    "mutation": "an output register between the accumulators and the pin, with out_valid one cycle later: one pipeline stage bought for one cycle of latency",
+    "parents": [
+     "g2_bcasta_g1_bcastb_gen0_mesh8x8"
+    ],
+    "synth": {
+     "area_um2": 377609.6576,
+     "array_rows": 8,
+     "cells": 44344,
+     "corner": "tt_025C_1v80",
+     "flops": 5457,
+     "library": "sky130_fd_sc_hd__tt_025C_1v80_nolp.lib",
+     "period_ps": 5000,
+     "simulated_at": "N=4, by chip/tb/tb_systolic_array.v",
+     "status": "ok",
+     "tier": "synth",
+     "top": "systolic_array"
+    },
+    "verify": {
+     "accumulators_checked": 3200,
+     "bench": "chip/tb/tb_systolic_array.v, unmodified",
+     "bench_declared_latency": 10,
+     "latency_at_bench_n": 11,
+     "latency_at_spec_n": 23,
+     "latency_check": "agrees",
+     "latency_measured_at_bench_n": 11,
+     "latency_rule": "2N + klen - 2 + 1 readout",
+     "macs_exercised": 12800,
+     "mismatches": 0,
+     "status": "pass",
+     "tier": "rtl_sim",
+     "tiles": 200
+    }
+   }
+  },
+  {
+   "mutation": "mult_share2",
+   "objective": {
+    "area_um2": 382246.6048,
+    "cells": 39192.0,
+    "latency_cycles": 47.0
+   },
+   "parent": "g1_outreg_gen0_mesh8x8",
+   "record": {
+    "arch": {
+     "acc": {
+      "readout": "registered",
+      "style": "per_pe",
+      "width": 32
+     },
+     "cols": 8,
+     "dataflow": "output_stationary",
+     "multiplex": "share2",
+     "pe": {
+      "acc_width": 32,
+      "style": "fwd",
+      "width": 8
+     },
+     "rows": 8,
+     "schedule": "mult2",
+     "skew": {
+      "style": "shift"
+     }
+    },
+    "candidate": "g3_share2_g1_outreg_gen0_mesh8x8",
+    "digest": "85533dd8b5d1",
+    "generation": 2,
+    "mutation": "one multiplier serves two columns on alternate phases: half the multipliers, twice the cycles per wavefront step, plus the operand mux, the hop registers and the elastic input buffer that sharing costs",
+    "parents": [
+     "g1_outreg_gen0_mesh8x8"
+    ],
+    "synth": {
+     "area_um2": 382246.6048,
+     "array_rows": 8,
+     "cells": 39192,
+     "corner": "tt_025C_1v80",
+     "flops": 7009,
+     "library": "sky130_fd_sc_hd__tt_025C_1v80_nolp.lib",
+     "period_ps": 5000,
+     "simulated_at": "N=4, by chip/tb/tb_systolic_array.v",
+     "status": "ok",
+     "tier": "synth",
+     "top": "systolic_array"
+    },
+    "verify": {
+     "accumulators_checked": 3200,
+     "bench": "chip/tb/tb_systolic_array.v, unmodified",
+     "bench_declared_latency": 10,
+     "latency_at_bench_n": 23,
+     "latency_at_spec_n": 47,
+     "latency_check": "agrees",
+     "latency_measured_at_bench_n": 23,
+     "latency_rule": "2 x (2N + klen - 2) + 2 elastic buffer + 1 readout",
+     "macs_exercised": 12800,
+     "mismatches": 0,
+     "status": "pass",
+     "tier": "rtl_sim",
+     "tiles": 200
+    }
+   }
+  }
+ ],
+ "verdict": {
+  "baseline": {
+   "area_um2": 326909.7824,
+   "candidate": "gen0_mesh8x8",
+   "cells": 42192.0,
+   "digest": "d85a6738d250",
+   "latency_cycles": 22.0
+  },
+  "slower": [
+   "g3_share2_gen0_mesh8x8",
+   "g3_share2_g1_outreg_gen0_mesh8x8",
+   "g1_outreg_g2_bcasta_g1_bcastb_gen0_mesh8x8",
+   "g1_outreg_gen0_mesh8x8",
+   "g2_bcasta_g1_outreg_gen0_mesh8x8"
+  ],
+  "smaller": [
+   "g3_share2_gen0_mesh8x8",
+   "g3_share2_g1_outreg_gen0_mesh8x8"
+  ],
+  "smaller_and_faster": []
+ }
+}

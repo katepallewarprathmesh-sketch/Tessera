@@ -34,6 +34,12 @@ ROOT = lab.ROOT
 RECORDS = lab.RECORDS
 OUT = os.path.join(ROOT, "reports", "genesis", "generation2.json")
 
+# The rewrites this generation offered. It is pinned rather than read from MUTATIONS: the
+# report is a record of a run, and a later generation that adds a rewrite must not silently
+# enlarge it (the population would grow rows nobody measured and the report would stop
+# rebuilding). Generation 3's rewrite is measured by experiments/genesis_g3.py.
+MUTATIONS_G2 = ("bcast_a", "bcast_b", "out_register", "pipe_pe", "skew_ladder")
+
 
 def spec_of(rec):
     return ArchSpec.from_dict(dict(
@@ -83,12 +89,17 @@ def main(argv=None) -> int:
         rec = json.load(open(os.path.join(RECORDS, dig + ".json")))
         return (rec.get("verify") or {}).get("status") == "pass"
 
-    parents = [s for s in have.values() if s.generation <= a.max_gen and passes(s.digest())]
+    # A rewrite labels its child with the generation that introduced the rewrite, not with
+    # parent.generation + 1, so a generation 3 parent can produce a child that calls itself
+    # generation 2. The population is therefore filtered by lineage as well as by number.
+    later = tuple(f"g{g}_" for g in range(a.max_gen + 2, 10))
+    parents = [s for s in have.values() if s.generation <= a.max_gen
+               and not s.name.startswith(later) and passes(s.digest())]
     parents.sort(key=lambda s: (s.generation, s.name))
 
     children, blocked = [], set()
     for parent in parents:
-        for name in sorted(MUTATIONS):
+        for name in MUTATIONS_G2:
             try:
                 child = apply_mutation(name, parent)[0]
             except Illegal:
@@ -96,7 +107,7 @@ def main(argv=None) -> int:
             if child.digest() not in blocked:
                 blocked.add(child.digest())
                 children.append((parent, name, child))
-    print(f"genesis generation 2  ·  {len(parents)} parent(s), {len(MUTATIONS)} structural "
+    print(f"genesis generation 2  ·  {len(parents)} parent(s), {len(MUTATIONS_G2)} structural "
           f"mutations  ·  {len(children)} child(ren) in the population")
 
     for parent, name, child in children:
