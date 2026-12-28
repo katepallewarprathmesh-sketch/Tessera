@@ -144,6 +144,15 @@ def build_bundle(digest: str) -> Dict[str, object]:
         path = os.path.join(outdir, name)
         artifacts[name] = {"sha256": sha256_file(path), "why": why,
                            "present": os.path.isfile(path)}
+    # A candidate decided by a generated bench carries that bench as an artifact. It is the
+    # thing that decided it, so it belongs in the evidence: a "pass" whose bench is not in
+    # the bundle is a pass nobody can re-derive.
+    gen_bench = os.path.join(outdir, "bench_gen.sv")
+    if os.path.isfile(gen_bench):
+        artifacts["bench_gen.sv"] = {
+            "sha256": sha256_file(gen_bench), "present": True,
+            "why": "the generated bench for this candidate's port contract: the thing that "
+                   "decided it, so it is part of the claim"}
 
     claims = claims_from_logs(outdir)
     # A bundle signed where nothing was measured is a signature over an empty claim list:

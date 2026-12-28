@@ -44,6 +44,7 @@ DEFAULT_DIGESTS = (
     "92ad840b602f",   # g2_pipe_gen0_mesh8x8, registered product
     "057e22888134",   # g3_share2_gen0_mesh8x8, one multiplier per pair
     "85533dd8b5d1",   # g3_share2 with the readout registered
+    "d87a97e2e9e6",   # g4_halfrate_g3_share2_gen0_mesh8x8, the port contract instead
 )
 
 # A sweep that brackets the interesting cases: a short dot product the reference bench
@@ -66,8 +67,10 @@ def spec_of(rec):
 
 def run_one(spec: ArchSpec, paths, size: int, klens, tiles: int, seed: int):
     outdir = os.path.dirname(paths["array.sv"])
+    # respect_limit=False is the point of this sweep: the description declares an input
+    # limit, and this is the tool that checks whether the declaration is the real one
     bench = emit_bench.write_bench(spec, outdir, klens=klens, tiles=tiles, seed=seed,
-                                  size=size)
+                                  size=size, respect_limit=False)
     vvp = os.path.join(outdir, "bench_gen.vvp")
     src = [bench, paths["pe.sv"], paths["array.sv"], paths["shim.sv"]]
     build = subprocess.run(["iverilog", "-g2012", "-o", vvp] + src,
@@ -129,6 +132,7 @@ def main(argv=None) -> int:
         # present a narrower one than its pin list suggests
         ok = [r["klen"] for r in res.get("rows", []) if r["mismatches"] == 0]
         entry = dict(candidate=rec["candidate"], digest=digest, size=n,
+                     declared_klen_limit=spec.fabric.klen_limit(n),
                      klen_max_ok=(max(ok) if ok else None),
                      klen_failed=[r["klen"] for r in res.get("rows", []) if r["mismatches"]],
                      reference_bench=rec["verify"]["status"], **res)
@@ -146,6 +150,20 @@ def main(argv=None) -> int:
                   str(r['mismatches']) + ' WRONG'}  "
                   f"time {'ok' if r['agrees'] else 'WRONG'}")
 
+    # the declared input limit is a claim like any other: it has to bound what was measured,
+    # and it has to be tight, or the declaration is wrong in one direction or the other
+    limits = {}
+    for r in report["rows"]:
+        d, m_ = r.get("declared_klen_limit"), r.get("klen_max_ok")
+        if d is None:
+            limits[r["candidate"]] = "no declared limit: answered every klen asked"
+            continue
+        inside = all(x["mismatches"] == 0 for x in r["rows"] if x["klen"] <= d)
+        outside = [x["klen"] for x in r["rows"] if x["klen"] > d and x["mismatches"]]
+        limits[r["candidate"]] = dict(declared=d, measured_max_clean=m_,
+                                      clean_inside=inside,
+                                      wrong_outside=bool(outside) or not any(
+                                          x["klen"] > d for x in r["rows"]))
     bad = [r for r in report["rows"] if r.get("mismatches") or
            any(not x["agrees"] for x in r.get("rows", []))]
     limited = {r["candidate"]: r.get("klen_max_ok") for r in report["rows"]
@@ -158,6 +176,7 @@ def main(argv=None) -> int:
                                      if not x["agrees"]),
         "disagreement_ids": [r["candidate"] for r in bad],
         "operating_range_by_candidate": limited,
+        "declared_limits": limits,
         "note": "a candidate that is wrong above some klen is not hidden: the largest klen "
                 "each candidate answered correctly is published next to the number of "
                 "configurations it got wrong",

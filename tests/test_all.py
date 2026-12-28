@@ -848,6 +848,70 @@ def main() -> int:
           _gcv["replaces_the_reference_bench"] is False,
           "a candidate's pass or fail is still the unmodified reference bench's word")
 
+    print("\n--- genesis generation 4: the contract instead of the silicon ---")
+    _shared = _apply("mult_share2", _base)[0]
+    check("the half rate contract is refused where it means nothing",
+          _raises(_Illegal, _apply, "half_rate_port", _base),
+          "a slower interface on a full rate fabric is refused before it is emitted")
+    _half = _apply("half_rate_port", _shared)[0]
+    check("the contract rewrite is one machine with one id",
+          _raises(_Illegal, _apply, "half_rate_port", _half)
+          and _half.digest() != _shared.digest(),
+          f"{_half.name} {_half.digest()} is not the same candidate as its parent")
+    _hf = _emit.emit(_half)
+    check("the buffer, its pointers and its empty flag leave the hardware",
+          "abuf" not in _hf["array.sv"] and "tap_valid" not in _hf["array.sv"]
+          and "a_q" in _hf["array.sv"],
+          "one register per lane replaces an N deep buffer with a mask and a valid flag")
+    check("the contract keeps the latency and drops the input limit",
+          _half.fabric.latency(8) == _shared.fabric.latency(8)
+          and _half.fabric.klen_limit(8) is None
+          and _shared.fabric.klen_limit(8) == 2 * 8 - 2,
+          f"same {_half.fabric.latency(8)} cycles at 8x8, and the klen limit of "
+          f"{_shared.fabric.klen_limit(8)} goes with the buffer")
+
+    _g4path = os.path.join(root_dir, "reports/genesis/generation4.json")
+    _g4 = json.load(open(_g4path))
+    _g4rows_ok = all(json.load(open(os.path.join(root_dir, "reports/genesis/candidates",
+                                                 r["record"]["digest"] + ".json")))["arch"]
+                     == r["record"]["arch"] for r in _g4["rows"])
+    _g4v = _g4["verdict"]
+    check("the generation 4 report is read from the records, not typed by hand",
+          _g4rows_ok and len(_g4["rows"]) >= 2,
+          f"{len(_g4['rows'])} candidates, every row matching its record in the catalogue")
+    _gen = [r for r in _g4["rows"]
+            if r["record"]["verify"].get("bench_kind") == "generated"]
+    check("a candidate with a new contract is decided by a bench generated for it",
+          _gen and all(r["record"]["verify"].get("bench_sha256") for r in _gen),
+          f"{len(_gen)} candidate(s) decided by genesis/emit_bench.py, each record carrying "
+          "the hash of the bench that decided it")
+    _v3 = _g4v.get("versus_generation3") or {}
+    check("the published generation 4 result claims no win it did not measure",
+          _g4v.get("smaller_and_faster") == [] and _v3.get("cells_delta", 1) < 0
+          and _v3.get("same_latency") is True,
+          "at the same latency as generation 3 it is "
+          f"{_v3.get('cells_delta', 0):.0f} cells and {_v3.get('area_delta_um2', 0):.0f} um2, "
+          "and still "
+          "not faster than the baseline")
+
+    _lim = _gc["verdict"]["declared_limits"]
+    _sh_lim = [v for k, v in _lim.items() if "share2" in k and isinstance(v, dict)]
+    check("a declared input limit is checked against the measurement, both ways",
+          _sh_lim and all(v["clean_inside"] and v["wrong_outside"]
+                          and v["measured_max_clean"] == v["declared"] for v in _sh_lim),
+          "declared 2N-2, measured 2N-2, clean inside the bound and wrong outside it")
+
+    _hb = os.path.join(root_dir, "reports/genesis/bundles", _half.digest() + ".json")
+    if os.path.isfile(_hb):
+        _hbj = json.load(open(_hb))
+        check("the bench that decided a candidate is inside its signed bundle",
+              "bench_gen.sv" in _hbj["artifacts"]
+              and _hbj["artifacts"]["bench_gen.sv"]["present"],
+              "a pass whose bench is not in the bundle is a pass nobody can re-derive")
+    else:
+        skip("the bench that decided a candidate is inside its signed bundle",
+             "no bundle for the half rate candidate on this machine")
+
     print("\n--- genesis ledger: a signature must survive a change of emitter ---")
     from genesis import emit as _ledger_emit, ledger as _ledger
     _bundle_path = os.path.join(root_dir, "reports/genesis/bundles", _rec["digest"] + ".json")

@@ -2,8 +2,13 @@
  "artifacts": {
   "array.sv": {
    "present": true,
-   "sha256": "68f6c3ae688da9281172c4ae066909320064eeaff1703dc39a3d7f6b29dd5f24",
+   "sha256": "90d0798d2aa83c667a7403c428742493948db35d0b04a62a3fe76daf0621e2e9",
    "why": "the emitted compute array"
+  },
+  "bench_gen.sv": {
+   "present": true,
+   "sha256": "3f4b78277723082e9bf4518849a2cf10d9efab56c5a6927bd7c228ae70796b3e",
+   "why": "the generated bench for this candidate's port contract: the thing that decided it, so it is part of the claim"
   },
   "netlist.v": {
    "present": true,
@@ -117,7 +122,7 @@
  "parents": [
   "g1_outreg_gen0_mesh8x8"
  ],
- "signature": "41d0af408acfcc34afdada45eaaba7d88f91ee35348f3058bc6f9f5fc89add50",
+ "signature": "a2ab5fc36637dc455f16324fe749a7d867689602fa7d4b291d8f013c12b828a0",
  "spec": {
   "digest": "85533dd8b5d1",
   "fabric": {

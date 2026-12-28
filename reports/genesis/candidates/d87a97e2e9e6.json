@@ -1,0 +1,61 @@
+{
+ "arch": {
+  "acc": {
+   "readout": "direct",
+   "style": "per_pe",
+   "width": 32
+  },
+  "cols": 8,
+  "dataflow": "output_stationary",
+  "multiplex": "share2",
+  "pe": {
+   "acc_width": 32,
+   "style": "fwd",
+   "width": 8
+  },
+  "port": "half_rate",
+  "rows": 8,
+  "schedule": "mult2",
+  "skew": {
+   "style": "shift"
+  }
+ },
+ "candidate": "g4_halfrate_g3_share2_gen0_mesh8x8",
+ "digest": "d87a97e2e9e6",
+ "generation": 2,
+ "mutation": "the port holds each tap for two cycles so the fabric that consumes one tap per step needs no elastic buffer at all: one register per lane replaces the buffer, the write and read pointers and the empty flag, and the klen limit the buffer imposed goes with them -- paid for by a slower driver protocol and by needing a generated bench instead of the reference one",
+ "parents": [
+  "g3_share2_gen0_mesh8x8"
+ ],
+ "synth": {
+  "area_um2": 291432.0064,
+  "array_rows": 8,
+  "cells": 34086,
+  "corner": "tt_025C_1v80",
+  "flops": 4048,
+  "library": "sky130_fd_sc_hd__tt_025C_1v80_nolp.lib",
+  "period_ps": 5000,
+  "simulated_at": "N=4, by chip/tb/tb_systolic_array.v",
+  "status": "ok",
+  "tier": "synth",
+  "top": "systolic_array"
+ },
+ "verify": {
+  "accumulators_checked": 1536,
+  "bench": "genesis/emit_bench.py, generated for contract half_rate",
+  "bench_declared_latency": 46,
+  "bench_kind": "generated",
+  "bench_sha256": "d0eb261f03a814cf49acb4ec27f38594e7ed85fbcd3a827b1dec9a88345423d4",
+  "latency_at_bench_n": 22,
+  "latency_at_spec_n": 46,
+  "latency_check": "agrees",
+  "latency_measured_at_bench_n": 22,
+  "latency_rule": "2 x (2N + klen - 2) + 2 tap register",
+  "macs_exercised": 14336,
+  "mismatches": 0,
+  "port_contract": "half_rate",
+  "status": "pass",
+  "tier": "rtl_sim",
+  "tiles": 24
+ }
+}

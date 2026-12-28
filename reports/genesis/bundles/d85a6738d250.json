@@ -5,6 +5,11 @@
    "sha256": "36816cddc316ba64ca35ea1dac06e6a1fa0fac8abfc7660ab727eff7d4de0ac5",
    "why": "the emitted compute array"
   },
+  "bench_gen.sv": {
+   "present": true,
+   "sha256": "49a349e8d55a67937ba9b13398f9d1828a8f63a686242ad83a5af1d7449d776d",
+   "why": "the generated bench for this candidate's port contract: the thing that decided it, so it is part of the claim"
+  },
   "netlist.v": {
    "present": true,
    "sha256": "4a30379c971b0b31a1c26143b2e5b5da6813bfe71fa474a4f68b33386c3f27f3",
@@ -32,7 +37,7 @@
   },
   "synth.log": {
    "present": true,
-   "sha256": "f794e644a6c7a2f125595af294c32aaf2f389eedd72b1c283bade6b6cafb1180",
+   "sha256": "f20720ed31483a2628ee5f3112d0b63b1715347ea72c6f0b4f11871436df10d6",
    "why": "the mapper's output for this design"
   }
  },
@@ -115,7 +120,7 @@
  "mutation": "the hand written 8x8 output stationary mesh, transcribed",
  "note": "claims are re-derived from the artifacts at verification time; this file is a summary and a signature, not the source",
  "parents": [],
- "signature": "557032294af9c827c19818181843e3e6ba1cc9041adb80ea257cec65de3ea26d",
+ "signature": "e197edfffbce968d3eeb18ab32443db1ea3cd9d3c8955cc1b04c3793be2b13d6",
  "spec": {
   "digest": "d85a6738d250",
   "fabric": {

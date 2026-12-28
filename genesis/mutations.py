@@ -125,6 +125,36 @@ def mult_share2(parent: ArchSpec) -> ArchSpec:
                           multiplex="share2", schedule="mult2")
 
 
+def half_rate_port(parent: ArchSpec) -> ArchSpec:
+    """The port contract: one tap per cycle -> one tap every two cycles.
+
+    Not a hardware change at all, and that is the point. The half rate fabric of generation 3
+    consumes one tap per step, and it was paying for an elastic input buffer per lane to
+    absorb a port that delivers twice as fast. Rewriting the *contract* instead of the
+    silicon means the driver holds each tap for two cycles, and the buffer has nothing to do:
+    one register per lane, sampled on the step edge, is the whole interface. The depth, the
+    write pointer, the read pointer, the mask and the empty flag all leave the hardware, and
+    the klen limit that the buffer imposed leaves with them.
+
+    The cost is real and is not hidden: a customer's driver has to speak the slower protocol,
+    and this candidate cannot be decided by the reference bench, which presents a tap every
+    cycle. It is decided by the bench generated for its own contract, and the record says so.
+    """
+    if parent.fabric.port == "half_rate":
+        raise Illegal("this candidate already presents the half rate contract")
+    if parent.fabric.multiplex != "share2":
+        raise Illegal("the half rate contract only means anything on a half rate fabric: "
+                      "apply mult_share2 first, or the interface is slower for nothing")
+    return parent.replace(
+        "g4_halfrate_" + parent.name,
+        "the port holds each tap for two cycles so the fabric that consumes one tap per step "
+        "needs no elastic buffer at all: one register per lane replaces the buffer, the "
+        "write and read pointers and the empty flag, and the klen limit the buffer imposed "
+        "goes with them -- paid for by a slower driver protocol and by needing a generated "
+        "bench instead of the reference one",
+        port="half_rate")
+
+
 def crossover(a: ArchSpec, b: ArchSpec, name: str) -> ArchSpec:
     """Combine two parents field by field.
 
@@ -160,6 +190,10 @@ MUTATIONS: Dict[str, Tuple[Callable[..., ArchSpec], str]] = {
                          "accumulate path for one cycle of latency"),
     "skew_ladder": (skew_ladder, "delay chains cut to the depth each lane is read at: "
                                  "less storage, identical wiring at the edge"),
+    "half_rate_port": (half_rate_port,
+                       "the port contract holds each tap for two cycles, which deletes the "
+                       "elastic input buffer a half rate fabric would otherwise need, and "
+                       "the klen limit that came with it"),
     "mult_share2": (mult_share2, "one multiplier per pair of columns on alternate phases: "
                                  "half the multipliers, twice the cycles per step, and the "
                                  "buffer, mux and hop registers that it costs"),

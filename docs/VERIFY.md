@@ -234,6 +234,46 @@ report, and a candidate's pass or fail is still the unmodified bench's word. Thi
 second opinion, and it is the one that can be asked a different question — which is what a
 new interface needs before it can be a candidate at all.
 
+### Generation 4: the contract instead of the silicon
+
+Generation 3's half rate fabric paid for its interface with an elastic input buffer per lane.
+Generation 4 rewrites the *contract* instead: the driver holds each tap for two cycles, so one
+register per lane replaces the buffer, the write and read pointers, the mask and the empty
+flag — and the `klen <= 2N - 2` input limit that came with the buffer goes with it.
+
+`make genesis-g4` writes `reports/genesis/generation4.json` from three parents:
+
+| candidate | interface | decided by | cells | latency | mapped area |
+| --- | --- | --- | --- | --- | --- |
+| `gen0_mesh8x8` (baseline) | one tap per cycle | reference bench | 42,192 | 22 | 326,910 µm² |
+| `g3_share2_gen0_mesh8x8` | buffered, one per cycle | reference bench | 37,012 | 46 | 331,418 µm² |
+| `g4_halfrate_g3_share2_g2_ladder_gen0_mesh8x8` | one tap every two cycles | generated bench | **33,965** | 46 | **291,675 µm²** |
+| `g4_halfrate_g3_share2_gen0_mesh8x8` | one tap every two cycles | generated bench | 34,086 | 46 | 291,432 µm² |
+
+At the same 46 cycles the contract change is worth 3,047 cells and 39,743 µm² over generation 3;
+against the baseline the best of them is 19.5 % fewer cells and 10.8 % less mapped area, which
+makes it the first generated candidate that is smaller in both cells and area than the design it
+came from. It is still 2.09x the latency, so gate 1 stays fired — the price of halving the
+multipliers is now paid in protocol rather than in storage, which is a different product decision
+rather than a better one.
+
+Three rules this generation had to add, all of them asserted in the suite:
+
+- **A candidate with its own contract is decided by its own bench.** The reference bench presents
+  a tap every cycle and hard-codes its size, so it cannot decide a half rate interface at all.
+  Those candidates are decided by the bench generated for them; the record carries
+  `bench_kind: generated` and the bench's hash, and the bundle carries the bench file as an
+  artifact, because a pass whose bench is not in the bundle is a pass nobody can re-derive.
+- **A declared input limit is checked in both directions.** `Fabric.klen_limit(n)` declares
+  `2N - 2` for the buffered half rate fabric and nothing for the others; the contract sweep
+  measures it and reports `clean_inside`, `wrong_outside` and `measured_max_clean`, which for
+  generation 3's candidates all read true, 2N - 2 and 2N - 2. A declaration that measurement
+  contradicts is a bug in the declaration, and the fourth generation is what happens when the
+  declaration is removed instead.
+- **The contract is part of the description.** `Fabric.port` is validated against
+  `PORT_CONTRACTS`, and the half rate contract is refused on a full rate fabric: a slower
+  interface that buys nothing is not a candidate.
+
 ### The claim ledger
 
 `make genesis-verify` signs every candidate's evidence and then verifies it. A bundle holds

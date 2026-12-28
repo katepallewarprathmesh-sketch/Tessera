@@ -18,6 +18,7 @@ number does not exist yet.
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import re
@@ -70,16 +71,60 @@ def materialise(spec: ArchSpec) -> Dict[str, str]:
         paths[name] = p
     with open(os.path.join(out, "spec.json"), "w") as fh:
         fh.write(spec.to_json())
+    # a candidate that does not present the reference contract is decided by the bench
+    # generated for the contract it does present; that bench is an artifact, so it is written
+    # next to the RTL and hashed with it
+    if getattr(spec.fabric, "port", "gen0") != "gen0":
+        from genesis import emit_bench as _eb
+        paths["bench_gen.sv"] = _eb.write_bench(spec, out, klens=_contract_klens(spec),
+                                                tiles=8)
     return paths
 
 
+def _contract_klens(spec: ArchSpec) -> tuple:
+    """The klen values a candidate is decided at: below N, at N, and above it if allowed."""
+    n = max(spec.fabric.rows, spec.fabric.cols)
+    want = sorted({max(1, n // 2), n, 2 * n})
+    limit = spec.fabric.klen_limit(n)
+    if limit:
+        want = [k for k in want if k <= limit] or [n]
+    return tuple(want)
+
+
+def sha256_file(path: str):
+    """The hash of an artifact, or None when there is no file to hash."""
+    if not os.path.isfile(path):
+        return None
+    with open(path, "rb") as fh:
+        return hashlib.sha256(fh.read()).hexdigest()
+
+
 def verify(spec: ArchSpec, paths: Dict[str, str]) -> Dict[str, object]:
-    """Elaborate the generated RTL against the Generation 0 self-checking bench."""
+    """Elaborate the generated RTL against a self-checking bench for its own contract.
+
+    The reference bench decides the reference contract, and nothing else: it hard-codes one
+    size and one tap per cycle, which is what makes it a reference and what makes it
+    unusable for a candidate that presents a different interface. Those candidates are
+    decided by the bench generated for their contract, and the record says which bench it
+    was, with the hash of the file, so a claim of "pass" is never detached from the thing
+    that decided it.
+    """
     if not toolchain()["simulator"]:
         return {"status": "skipped", "why": "no simulator on this machine"}
     out = os.path.join(BUILD, spec.digest())
+    port = getattr(spec.fabric, "port", "gen0")
+    if port == "gen0":
+        bench = BENCH
+        bench_note = "chip/tb/tb_systolic_array.v, unmodified"
+        bench_kind = "reference"
+    else:
+        from genesis import emit_bench as _eb
+        bench = paths.get("bench_gen.sv") or _eb.write_bench(
+            spec, out, klens=_contract_klens(spec), tiles=8)
+        bench_note = f"genesis/emit_bench.py, generated for contract {port}"
+        bench_kind = "generated"
     vvp = os.path.join(out, "sim.vvp")
-    srcs = [BENCH] + [paths[k] for k in ("pe.sv", "array.sv", "shim.sv")]
+    srcs = [bench] + [paths[k] for k in ("pe.sv", "array.sv", "shim.sv")]
     b = subprocess.run(["iverilog", "-g2012", "-o", vvp] + srcs,
                        capture_output=True, text=True, env=env(), cwd=ROOT)
     if b.returncode != 0:
@@ -95,6 +140,9 @@ def verify(spec: ArchSpec, paths: Dict[str, str]) -> Dict[str, object]:
     return {
         "status": "pass" if ok else "fail",
         "tier": "rtl_sim",
+        "port_contract": port,
+        "bench_kind": bench_kind,
+        "bench_sha256": sha256_file(bench) if os.path.isfile(bench) else None,
         # The rule is written by the description, so a candidate that adds a pipeline stage
         # cannot inherit the baseline's number. The self-checking bench waits for out_valid
         # and proves the data, not the timing; the timing is checked separately, by
@@ -102,7 +150,7 @@ def verify(spec: ArchSpec, paths: Dict[str, str]) -> Dict[str, object]:
         "latency_rule": spec.fabric.latency_rule(),
         "latency_at_bench_n": spec.fabric.latency_at(4, 4),
         "latency_at_spec_n": spec.fabric.latency(spec.fabric.rows),
-        "bench": "chip/tb/tb_systolic_array.v, unmodified",
+        "bench": bench_note,
         "tiles": int(m.group(1)) if m else None,
         "accumulators_checked": int(m.group(2)) if m else None,
         "macs_exercised": int(m.group(3)) if m else None,
@@ -123,7 +171,7 @@ module lat_bench;
     reg [N*W-1:0] a_col = 0, b_row = 0;
     wire [N*N*ACCW-1:0] c_flat;
     wire out_valid;
-    integer cyc = 0, t0 = 0, lat = 0, k;
+    integer cyc = 0, t0 = 0, lat = 0, k, r;
 
     systolic_array #(.N(N), .W(W), .ACCW(ACCW)) dut (
         .clk(clk), .rst_n(rst_n), .start(start), .klen(%(klen)d), .in_valid(in_valid),
@@ -141,7 +189,7 @@ module lat_bench;
             in_valid = 1'b1;
             a_col <= {N*W{1'b0}} + k[7:0];
             b_row <= {N*W{1'b0}} + k[7:0];
-            @(negedge clk);
+            for (r = 0; r < %(rate)d; r = r + 1) @(negedge clk);
         end
         in_valid = 1'b0;
         while (out_valid !== 1'b1) @(negedge clk);
@@ -168,7 +216,9 @@ def measure(spec: ArchSpec, paths: Dict[str, str], n: int = 4, klen: int = 4) ->
     os.makedirs(out, exist_ok=True)
     bench = os.path.join(out, "lat.sv")
     with open(bench, "w") as fh:
-        fh.write(LAT_BENCH % {"n": n, "klen": klen})
+        fh.write(LAT_BENCH % {"n": n, "klen": klen,
+                              "rate": 2 if getattr(spec.fabric, "port", "gen0")
+                              == "half_rate" else 1})
     vvp = os.path.join(out, "lat.vvp")
     srcs = [bench] + [paths[k] for k in ("pe.sv", "array.sv", "shim.sv")]
     b = subprocess.run(["iverilog", "-g2012", "-o", vvp] + srcs,

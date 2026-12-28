@@ -42,6 +42,9 @@ from genesis.schema import ArchSpec, Illegal
 CONTRACTS: Dict[str, str] = {
     "gen0": "start, klen, in_valid, a_col, b_row -> c_flat, out_valid; "
             "one tap per cycle, drain with zeros",
+    "half_rate": "the same pins as gen0, and the driver holds each tap for two cycles: "
+                 "the contract a fabric that consumes one tap per step can actually keep up "
+                 "with, so it needs no elastic buffer at all",
 }
 
 # The klen values a generated bench drives by default: below N, at N, and far above N.
@@ -77,17 +80,26 @@ def emit_bench(spec: ArchSpec,
                klens: Sequence[int] = DEFAULT_KLENS,
                tiles: int = 8,
                seed: int = 0x1234_5678,
-               size: int = 0) -> str:
+               size: int = 0,
+               respect_limit: bool = True) -> str:
     """Emit the self-checking bench for this description's contract.
 
     size: the array size to instantiate. 0 means the size the candidate claims, which is
     the point of the exercise -- the reference bench can only drive its own 4 by 4.
+    respect_limit: skip klen values beyond the description's own declared input limit. A
+    candidate must not be failed for a question it declared it cannot answer; the contract
+    sweep turns this off on purpose, to check that the declared limit is the real one.
     """
     refuse_unknown(spec)
     f = spec.fabric
     n = int(size) or max(f.rows, f.cols)
     w, a = f.pe.width, f.acc.width
     ks = _klens(spec, klens)
+    limit = f.klen_limit(n)
+    if respect_limit and limit:
+        kept = tuple(k for k in ks if k <= limit)
+        ks = kept or (min(ks),)
+    rate = 2 if getattr(f, "port", "gen0") == "half_rate" else 1
     kmax = max(ks)
     kmax = max(kmax, n)
     lat_rule = f.latency_rule()
@@ -97,6 +109,8 @@ def emit_bench(spec: ArchSpec,
 
     decl = ", ".join(str(declared(k)) for k in ks)
     klist = ", ".join(str(k) for k in ks)
+    limit_note = (f"declared input limit klen <= {limit}" if limit
+                  else "no declared input limit")
     kl_lines = "\n".join(f"        klen_list[{i}] = {k};" for i, k in enumerate(ks))
     decl_lines = "\n".join(f"        declared_list[{i}] = {declared(k)};"
                             for i, k in enumerate(ks))
@@ -112,6 +126,7 @@ def emit_bench(spec: ArchSpec,
 //
 // Latency contract: {lat_rule}
 //   at N = {n}: {decl} cycles for klen = {klist}
+// Port pacing: one tap every {rate} cycle(s). {limit_note}
 // ---------------------------------------------------------------------------------------
 module tb_genesis_bench;
 
@@ -122,6 +137,7 @@ module tb_genesis_bench;
     localparam int KMAX   = {kmax};
     localparam int TILES  = {int(tiles)};
     localparam int SEED0  = 32'h{int(seed) & 0xffff_ffff:08x};
+    localparam int RATE   = {rate};   // port cycles per tap: 1 for gen0, 2 for half_rate
 
     logic                 clk = 0;
     logic                 rst_n = 0;
@@ -148,6 +164,7 @@ module tb_genesis_bench;
     int                   seed;
     int                   cyc;              // cycles since the start pulse
     int                   lat_counted;      // count for the current configuration
+    int                   lat_at_n;         // the count at klen = N, for the summary line
     bit                   lat_bad;
     bit                   counting;         // the counter runs from start to out_valid
 
@@ -192,7 +209,7 @@ module tb_genesis_bench;
 
     // ---------------------------------------------------------------- one tile
     task automatic run_tile(input int kl, input int corner);
-        int ii, jj, t;
+        int ii, jj, t, r;
         begin
             for (idx = 0; idx < N*KMAX; idx = idx + 1) begin
                 if (idx < N*kl) A[idx] = (corner != 0) ? ((idx[0]) ? 8'sd127 : -8'sd128)
@@ -218,7 +235,7 @@ module tb_genesis_bench;
                 in_valid = 1;
                 for (ii = 0; ii < N; ii = ii + 1) a_col[ii*W +: W] = A[ii*KMAX + k];
                 for (jj = 0; jj < N; jj = jj + 1) b_row[jj*W +: W] = B[k*N + jj];
-                @(negedge clk);
+                for (r = 0; r < RATE; r = r + 1) @(negedge clk);
             end
             in_valid = 0;
             a_col = '0;                        // drain with zeros: stale operands must not
@@ -237,6 +254,7 @@ module tb_genesis_bench;
             // cycle one: without this the count is one higher than the contract at every
             // configuration, which is a definition, not a disagreement
             lat_counted = cyc - 1;
+            if (kl == N) lat_at_n = lat_counted;
             if (lat_counted !== declared_list[nk]) lat_bad = 1'b1;
 
             for (ii = 0; ii < N; ii = ii + 1)
@@ -265,7 +283,7 @@ module tb_genesis_bench;
 
         seed = SEED0;
         errors = 0; checked = 0; tiles_done = 0; macs = 0; lat_bad = 1'b0;
-        counting = 1'b0; cyc = 0; err_cfg = 0;
+        counting = 1'b0; cyc = 0; err_cfg = 0; lat_at_n = 0;
 
         repeat (3) @(posedge clk);
         rst_n = 1;
@@ -284,6 +302,9 @@ module tb_genesis_bench;
         $display("tiles %0d, accumulators checked %0d, MACs exercised %0d",
                  tiles_done, checked, macs);
         $display("klen sweep {klist} declared {decl} cycles at N {n}");
+        // the same summary line the reference bench prints, so one parser reads both logs;
+        // it is the *counted* latency at klen = N, not a restatement of the rule
+        $display("latency %0d cycles per tile", lat_at_n);
         if (errors == 0 && !lat_bad) $display("RESULT: PASS");
         else if (errors != 0)        $display("RESULT: FAIL (%0d mismatches)", errors);
         else                         $display("RESULT: FAIL (a counted latency disagreed)");

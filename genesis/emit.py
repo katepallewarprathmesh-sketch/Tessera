@@ -344,48 +344,45 @@ def emit_array_share2(spec: ArchSpec) -> str:
     a_sk_text, a_sk_read = _skew(spec, "a_sk", "a_tap", per_lane=True, enable="en & ph")
     b_sk_text, b_sk_read = _skew(spec, "b_sk", "b_tap", per_lane=True, enable="en & ph")
 
-    out = [_header(spec, "compute array, one multiplier per pair of columns"),
-           PAIR_MODULE % {"w": w, "a": a},
-           f"""module g_ary #(
-    parameter integer N    = {f.rows},
-    parameter integer W    = {w},
-    parameter integer ACCW = {a}
-) (
-    input  wire                  clk,
-    input  wire                  rst_n,
-    input  wire                  start,
-    input  wire [15:0]           klen,
-    input  wire                  in_valid,
-    input  wire [N*W-1:0]        a_col,
-    input  wire [N*W-1:0]        b_row,
-    output wire [N*N*ACCW-1:0]   c_flat,
-    output wire                  out_valid
-);
-    // Every hop in this array costs two cycles, so the fill, the stream and the drain all
-    // double: the rule is twice the full rate rule, plus one step for the elastic buffer.
-    // klen = 0 keeps the constant, exactly as Gen 0 does.
-    localparam integer LAT0 = 6*N - 2;
-    wire [15:0] lat_now = (klen == 16'd0) ? LAT0[15:0] : (4*N + 2*klen - 16'd2);
-
-    reg [15:0] cyc;
+    if f.port == "half_rate":
+        # The contract holds each tap for two cycles, so a fabric that consumes one tap per
+        # step needs no elastic buffer at all: one register per lane samples the bus on the
+        # step edge and the mesh reads it on the next step. That register is the same one
+        # step of latency the buffer cost, so the schedule and the latency rule do not move
+        # while the depth, the write pointer, the read pointer, the mask and the empty flag
+        # all leave the hardware.
+        input_block = f"""
+    // --------------------------------------------- one tap register per lane, no buffer
+    reg signed [W-1:0] a_q [0:N-1];
+    reg signed [W-1:0] b_q [0:N-1];
+    integer ql;
     always @(posedge clk or negedge rst_n) begin
-        if (!rst_n)     cyc <= 16'd0;
-        else if (start) cyc <= 16'd0;
-        else if (in_valid || cyc != 16'd0) cyc <= cyc + 16'd1;
+        if (!rst_n) begin
+            for (ql = 0; ql < N; ql = ql + 1) begin
+                a_q[ql] <= {{W{{1'b0}}}};
+                b_q[ql] <= {{W{{1'b0}}}};
+            end
+        end else if (en & ph) begin
+            for (ql = 0; ql < N; ql = ql + 1) begin
+                a_q[ql] <= in_valid ? a_col[ql*W +: W] : {{W{{1'b0}}}};
+                b_q[ql] <= in_valid ? b_row[ql*W +: W] : {{W{{1'b0}}}};
+            end
+        end
     end
 
-    wire        en     = in_valid | (cyc != 16'd0) | start;
-    wire        ph     = cyc[0];
-    wire [15:0] step   = cyc >> 1;
-    // A cell is active on one phase, and which phase depends on its row and column, so the
-    // seeding clear covers the whole first step rather than one cycle of it.
-    wire        clear  = (cyc <= 16'd1);
-    wire        fwd_en = en & (cyc < lat_now);
-    // each element has its own window, so the array has no single accumulation enable
-    wire [15:0] kle    = (klen == 16'd0) ? N[15:0] : klen;
-    wire        ov_cyc = (cyc == lat_now);
-    wire [N*N*ACCW-1:0] c_bus;
-
+    genvar gk;
+    genvar gr, gi, gj;
+    wire signed [W-1:0] a_tap [0:N-1];
+    wire signed [W-1:0] b_tap [0:N-1];
+    generate
+        for (gr = 0; gr < N; gr = gr + 1) begin : g_tap
+            assign a_tap[gr] = a_q[gr];
+            assign b_tap[gr] = b_q[gr];
+        end
+    endgenerate
+"""
+    else:
+        input_block = f"""
     // ------------------------------------------------------- elastic input buffers
     // Written every cycle the port presents a tap, read one tap per step. N slots per
     // lane is exactly the depth a tap stream of N taps needs, and the mask makes the
@@ -430,7 +427,52 @@ def emit_array_share2(spec: ArchSpec) -> str:
             assign b_tap[gr] = tap_valid ? bbuf[gr*N + (rd_step & (N-1))] : {{W{{1'b0}}}};
         end
     endgenerate
-"""]
+
+"""
+
+    out = [_header(spec, "compute array, one multiplier per pair of columns"),
+           PAIR_MODULE % {"w": w, "a": a},
+           f"""module g_ary #(
+    parameter integer N    = {f.rows},
+    parameter integer W    = {w},
+    parameter integer ACCW = {a}
+) (
+    input  wire                  clk,
+    input  wire                  rst_n,
+    input  wire                  start,
+    input  wire [15:0]           klen,
+    input  wire                  in_valid,
+    input  wire [N*W-1:0]        a_col,
+    input  wire [N*W-1:0]        b_row,
+    output wire [N*N*ACCW-1:0]   c_flat,
+    output wire                  out_valid
+);
+    // Every hop in this array costs two cycles, so the fill, the stream and the drain all
+    // double: the rule is twice the full rate rule, plus one step for the elastic buffer.
+    // klen = 0 keeps the constant, exactly as Gen 0 does.
+    localparam integer LAT0 = 6*N - 2;
+    wire [15:0] lat_now = (klen == 16'd0) ? LAT0[15:0] : (4*N + 2*klen - 16'd2);
+
+    reg [15:0] cyc;
+    always @(posedge clk or negedge rst_n) begin
+        if (!rst_n)     cyc <= 16'd0;
+        else if (start) cyc <= 16'd0;
+        else if (in_valid || cyc != 16'd0) cyc <= cyc + 16'd1;
+    end
+
+    wire        en     = in_valid | (cyc != 16'd0) | start;
+    wire        ph     = cyc[0];
+    wire [15:0] step   = cyc >> 1;
+    // A cell is active on one phase, and which phase depends on its row and column, so the
+    // seeding clear covers the whole first step rather than one cycle of it.
+    wire        clear  = (cyc <= 16'd1);
+    wire        fwd_en = en & (cyc < lat_now);
+    // each element has its own window, so the array has no single accumulation enable
+    wire [15:0] kle    = (klen == 16'd0) ? N[15:0] : klen;
+    wire        ov_cyc = (cyc == lat_now);
+    wire [N*N*ACCW-1:0] c_bus;
+
+{input_block}"""]
     out.append(a_sk_text)
     out.append(b_sk_text)
     out.append("""

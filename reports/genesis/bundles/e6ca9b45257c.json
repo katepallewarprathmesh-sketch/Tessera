@@ -5,6 +5,11 @@
    "sha256": "796bcc2f1a851d89f09639b7817aee477f78ed1771d468f23c958584d68aed99",
    "why": "the emitted compute array"
   },
+  "bench_gen.sv": {
+   "present": true,
+   "sha256": "9b679021dfc8a9cce14bd3fe827fcfd9d33be806b8dc268982dfc3cb5e31c2b6",
+   "why": "the generated bench for this candidate's port contract: the thing that decided it, so it is part of the claim"
+  },
   "netlist.v": {
    "present": true,
    "sha256": "c8748229860694465437918f5ff8dbcdead1660c8108f2a99e0a01ce88b8e46d",
@@ -117,7 +122,7 @@
  "parents": [
   "gen0_mesh8x8"
  ],
- "signature": "c538aa8a3b8eb4ff8d81974585e6d046406485ef07d764fe8c789e44c389898d",
+ "signature": "1c3ab02ea0de7d9dced5ad3284fa365109ad1585c85074434cf6ddfa6bd418b3",
  "spec": {
   "digest": "e6ca9b45257c",
   "fabric": {

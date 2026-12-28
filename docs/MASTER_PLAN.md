@@ -240,12 +240,21 @@ energy per inference, verified end to end.
    delivers taps twice as fast as the fabric consumes them, so it is correct to 14 taps at
    8 by 8 and wrong at 15 and 16, with the cycle count right in every configuration. Both
    are published (page, `docs/VERIFY.md`, `contracts.json`), not filed.
-1b. **Generation 4, now unblocked: a half-rate input contract.** The driver presents a tap
-   every two cycles; the elastic buffer disappears instead of deepening, so the candidate is
-   smaller *and* has no operating range to publish. It needs a new `port` value, an emitter
-   path and a generated bench — all three of which now exist as mechanisms. Behind it: a
-   partial-sum drain port, which is what lets the array tile along k without a second
-   accumulator array.
+1b. ~~**Generation 4: a half-rate input contract**~~ — **done**, `experiments/genesis_g4.py`
+   and `reports/genesis/generation4.json`. The driver holds each tap for two cycles, the
+   elastic buffer and its `klen <= 2N - 2` limit leave the hardware, and the candidate is
+   decided by the bench generated for its own contract:
+
+   `g4_halfrate_g3_share2_g2_ladder_gen0_mesh8x8 af8c2f2b6df4` — **33,965 cells (-19.5 %),
+   291,675 um2 (-10.8 %), 46 cycles**, pass on the generated bench with the latency counted.
+   At the same latency as generation 3 it is 3,047 cells and 39,743 um2 smaller, and it is
+   the first generated candidate in the catalogue that is smaller in both cells and mapped
+   area than the hand-written baseline. Gate G1 stays fired: it is not faster.
+
+   **Generation 5, next:** the same move on the output side. A partial-sum drain port lets
+   the array tile along k without a second accumulator array, and a back-to-back tile start
+   hides the drain that the 22-cycle baseline still pays in full. The mechanisms it needs —
+   a `port` value, an emitter path, a generated bench, a declared interface — all exist.
 2. ~~`mult_share2` mutation~~ — **done**, `reports/genesis/generation3.json`, five
    candidates. It passes the unmodified bench with 0 mismatches at the counted 46 cycles and
    is 12.3 % smaller, 2.09× slower and 1.4 % larger in area. This was the last generation

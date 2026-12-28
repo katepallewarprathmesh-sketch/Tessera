@@ -45,7 +45,7 @@ MULTIPLEX = ("none", "share2")
 # one bench that decides it. A structure that needs different pins needs a different
 # contract, and a contract with no bench emitter cannot decide anything, so it is refused
 # rather than emitted. Gen 0's contract is the reference bench in chip/tb/, unmodified.
-PORT_CONTRACTS = ("gen0",)
+PORT_CONTRACTS = ("gen0", "half_rate")
 ACC_STYLES = ("per_pe",)
 READOUTS = ("direct", "registered")
 DATAFLOWS = ("output_stationary",)
@@ -207,6 +207,12 @@ class Fabric:
                 raise Illegal(f"share2 needs a power of two fabric, N = {self.rows}")
             if self.pe.style != "fwd" or self.pe.pipe != "none":
                 raise Illegal("share2 is only emitted for the forwarded, unpipelined element")
+        if self.port == "half_rate" and self.multiplex != "share2":
+            # A half rate contract on a full rate fabric is a slower interface for nothing:
+            # the contract exists because the fabric consumes half as often as the port
+            # delivers, so it only means something where that is true.
+            raise Illegal("the half_rate contract is only emitted for a half rate fabric "
+                          "(multiplex share2)")
 
     def latency(self, klen: int) -> int:
         """Cycles from start pulse to out_valid, by contract."""
@@ -236,10 +242,26 @@ class Fabric:
             return 2 * n + 2 * klen - 2 + extra
         raise Illegal(f"no latency rule for schedule {self.schedule!r}")
 
+    def klen_limit(self, n: int) -> Optional[int]:
+        """The longest klen this structure can accept from its port, if it has a limit.
+
+        Gen 0's shift chains just shift, so a longer stream costs nothing. The half rate
+        fabric of generation 3 buffers the port into the fabric, and an N deep buffer fed
+        twice as fast as it is drained covers 2N - 2 taps -- beyond that the writer overtakes
+        the reader. The number is arithmetic on the buffer and the rate, it is declared here,
+        and `make genesis-contracts` measures it: a declaration that measurement contradicts
+        is a bug in the declaration.
+        """
+        if self.multiplex == "share2" and getattr(self, "port", "gen0") == "gen0":
+            return 2 * n - 2
+        return None
+
     def latency_rule(self) -> str:
         """The rule as it is written on a report, derived from the fields, not copied."""
         if self.multiplex == "share2":
-            base = "2 x (2N + klen - 2) + 2 elastic buffer"
+            base = ("2 x (2N + klen - 2) + 2 tap register"
+                    if getattr(self, "port", "gen0") == "half_rate"
+                    else "2 x (2N + klen - 2) + 2 elastic buffer")
         else:
             base = {"wavefront": "2N + klen - 2", "mult2": "2N + 2*klen - 2"}.get(
                 self.schedule)

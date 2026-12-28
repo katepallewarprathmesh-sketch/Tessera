@@ -11,8 +11,9 @@
  ],
  "rows": [
   {
-   "bench_sha256": "e8c5a402e858ca9b61f2d1437596b7849147c23b6167f0c46a138be29c39a087",
+   "bench_sha256": "49a349e8d55a67937ba9b13398f9d1828a8f63a686242ad83a5af1d7449d776d",
    "candidate": "gen0_mesh8x8",
+   "declared_klen_limit": null,
    "digest": "d85a6738d250",
    "klen_failed": [],
    "klen_max_ok": 16,
@@ -105,12 +106,14 @@
    "summary": [
     "tiles 32, accumulators checked 2048, MACs exercised 19712",
     "klen sweep 2, 4, 6, 8, 12, 14, 15, 16 declared 16, 18, 20, 22, 26, 28, 29, 30 cycles at N 8",
-    "/home/user/Tessera/build/genesis/d85a6738d250/bench_gen.sv:201: $finish called at 854000 (1ps)"
+    "latency 22 cycles per tile",
+    "/home/user/Tessera/build/genesis/d85a6738d250/bench_gen.sv:208: $finish called at 854000 (1ps)"
    ]
   },
   {
-   "bench_sha256": "d2c2082efe9d0242b2df1c116a8f9ec193621ded3189785cf97350c9be09d623",
+   "bench_sha256": "6d6342218a26256a5a08c676a12afa56bf8be54f7fc0101b341fb34f6370b324",
    "candidate": "g2_bcasta_g1_bcastb_gen0_mesh8x8",
+   "declared_klen_limit": null,
    "digest": "edeffbbc91fb",
    "klen_failed": [],
    "klen_max_ok": 16,
@@ -203,12 +206,14 @@
    "summary": [
     "tiles 32, accumulators checked 2048, MACs exercised 19712",
     "klen sweep 2, 4, 6, 8, 12, 14, 15, 16 declared 16, 18, 20, 22, 26, 28, 29, 30 cycles at N 8",
-    "/home/user/Tessera/build/genesis/edeffbbc91fb/bench_gen.sv:201: $finish called at 854000 (1ps)"
+    "latency 22 cycles per tile",
+    "/home/user/Tessera/build/genesis/edeffbbc91fb/bench_gen.sv:208: $finish called at 854000 (1ps)"
    ]
   },
   {
-   "bench_sha256": "af0010e2a3a335416eca6714992550ce66250298483c26bc8d79a8af086a4177",
+   "bench_sha256": "9b679021dfc8a9cce14bd3fe827fcfd9d33be806b8dc268982dfc3cb5e31c2b6",
    "candidate": "g2_ladder_gen0_mesh8x8",
+   "declared_klen_limit": null,
    "digest": "e6ca9b45257c",
    "klen_failed": [],
    "klen_max_ok": 16,
@@ -301,12 +306,14 @@
    "summary": [
     "tiles 32, accumulators checked 2048, MACs exercised 19712",
     "klen sweep 2, 4, 6, 8, 12, 14, 15, 16 declared 16, 18, 20, 22, 26, 28, 29, 30 cycles at N 8",
-    "/home/user/Tessera/build/genesis/e6ca9b45257c/bench_gen.sv:201: $finish called at 854000 (1ps)"
+    "latency 22 cycles per tile",
+    "/home/user/Tessera/build/genesis/e6ca9b45257c/bench_gen.sv:208: $finish called at 854000 (1ps)"
    ]
   },
   {
-   "bench_sha256": "b860017f11a29cc319945886a249cc56eeb38b322618e01ec63aed4dc270bb4d",
+   "bench_sha256": "ecdedeb82ea54e6c5c6de69fdedf30a0b60183003f1d3d96d7a68ab4c63bbb57",
    "candidate": "g2_pipe_gen0_mesh8x8",
+   "declared_klen_limit": null,
    "digest": "92ad840b602f",
    "klen_failed": [],
    "klen_max_ok": 16,
@@ -399,12 +406,14 @@
    "summary": [
     "tiles 32, accumulators checked 2048, MACs exercised 19712",
     "klen sweep 2, 4, 6, 8, 12, 14, 15, 16 declared 17, 19, 21, 23, 27, 29, 30, 31 cycles at N 8",
-    "/home/user/Tessera/build/genesis/92ad840b602f/bench_gen.sv:201: $finish called at 886000 (1ps)"
+    "latency 23 cycles per tile",
+    "/home/user/Tessera/build/genesis/92ad840b602f/bench_gen.sv:208: $finish called at 886000 (1ps)"
    ]
   },
   {
-   "bench_sha256": "66dbf5e214818b81de5e52dcdf96e3119cae8e06d252e8ed72d7cb88e2906c94",
+   "bench_sha256": "8323299033d5630ffc2ce7be25e06b2a5bda464189fbfc68e73e3bc3d5f5716b",
    "candidate": "g3_share2_gen0_mesh8x8",
+   "declared_klen_limit": 14,
    "digest": "057e22888134",
    "klen_failed": [
     15,
@@ -508,12 +517,14 @@
     "MISMATCH klen 15 tile 0 C[7][7] = 15748, expected -508",
     "tiles 32, accumulators checked 2048, MACs exercised 19712",
     "klen sweep 2, 4, 6, 8, 12, 14, 15, 16 declared 34, 38, 42, 46, 54, 58, 60, 62 cycles at N 8",
-    "/home/user/Tessera/build/genesis/057e22888134/bench_gen.sv:201: $finish called at 1674000 (1ps)"
+    "latency 46 cycles per tile",
+    "/home/user/Tessera/build/genesis/057e22888134/bench_gen.sv:208: $finish called at 1674000 (1ps)"
    ]
   },
   {
-   "bench_sha256": "fe6c2e9bce61ea63481cbc3d19cbe8036bca4b328cd1ceafdb7e6289c26dfcb1",
+   "bench_sha256": "3f4b78277723082e9bf4518849a2cf10d9efab56c5a6927bd7c228ae70796b3e",
    "candidate": "g3_share2_g1_outreg_gen0_mesh8x8",
+   "declared_klen_limit": 14,
    "digest": "85533dd8b5d1",
    "klen_failed": [
     15,
@@ -617,16 +628,136 @@
     "MISMATCH klen 15 tile 0 C[7][7] = 15748, expected -508",
     "tiles 32, accumulators checked 2048, MACs exercised 19712",
     "klen sweep 2, 4, 6, 8, 12, 14, 15, 16 declared 35, 39, 43, 47, 55, 59, 61, 63 cycles at N 8",
-    "/home/user/Tessera/build/genesis/85533dd8b5d1/bench_gen.sv:201: $finish called at 1706000 (1ps)"
+    "latency 47 cycles per tile",
+    "/home/user/Tessera/build/genesis/85533dd8b5d1/bench_gen.sv:208: $finish called at 1706000 (1ps)"
+   ]
+  },
+  {
+   "bench_sha256": "31ee6a570cb0775ea3b003a4a86742f6427bcb69123543fdc4d378fba5978f0e",
+   "candidate": "g4_halfrate_g3_share2_gen0_mesh8x8",
+   "declared_klen_limit": null,
+   "digest": "d87a97e2e9e6",
+   "klen_failed": [],
+   "klen_max_ok": 16,
+   "mismatches": 0,
+   "reference_bench": "pass",
+   "result": "RESULT: PASS",
+   "rows": [
+    {
+     "agrees": true,
+     "checked": 256,
+     "counted": 34,
+     "declared": 34,
+     "klen": 2,
+     "mismatches": 0,
+     "n": 8,
+     "tiles": 4
+    },
+    {
+     "agrees": true,
+     "checked": 256,
+     "counted": 38,
+     "declared": 38,
+     "klen": 4,
+     "mismatches": 0,
+     "n": 8,
+     "tiles": 4
+    },
+    {
+     "agrees": true,
+     "checked": 256,
+     "counted": 42,
+     "declared": 42,
+     "klen": 6,
+     "mismatches": 0,
+     "n": 8,
+     "tiles": 4
+    },
+    {
+     "agrees": true,
+     "checked": 256,
+     "counted": 46,
+     "declared": 46,
+     "klen": 8,
+     "mismatches": 0,
+     "n": 8,
+     "tiles": 4
+    },
+    {
+     "agrees": true,
+     "checked": 256,
+     "counted": 54,
+     "declared": 54,
+     "klen": 12,
+     "mismatches": 0,
+     "n": 8,
+     "tiles": 4
+    },
+    {
+     "agrees": true,
+     "checked": 256,
+     "counted": 58,
+     "declared": 58,
+     "klen": 14,
+     "mismatches": 0,
+     "n": 8,
+     "tiles": 4
+    },
+    {
+     "agrees": true,
+     "checked": 256,
+     "counted": 60,
+     "declared": 60,
+     "klen": 15,
+     "mismatches": 0,
+     "n": 8,
+     "tiles": 4
+    },
+    {
+     "agrees": true,
+     "checked": 256,
+     "counted": 62,
+     "declared": 62,
+     "klen": 16,
+     "mismatches": 0,
+     "n": 8,
+     "tiles": 4
+    }
+   ],
+   "size": 8,
+   "summary": [
+    "tiles 32, accumulators checked 2048, MACs exercised 19712",
+    "klen sweep 2, 4, 6, 8, 12, 14, 15, 16 declared 34, 38, 42, 46, 54, 58, 60, 62 cycles at N 8",
+    "latency 46 cycles per tile",
+    "/home/user/Tessera/build/genesis/d87a97e2e9e6/bench_gen.sv:208: $finish called at 1674000 (1ps)"
    ]
   }
  ],
  "seed": 305419896,
  "tiles": 4,
  "verdict": {
-  "candidates": 6,
-  "configurations": 48,
+  "candidates": 7,
+  "configurations": 56,
   "data_mismatches": 752,
+  "declared_limits": {
+   "g2_bcasta_g1_bcastb_gen0_mesh8x8": "no declared limit: answered every klen asked",
+   "g2_ladder_gen0_mesh8x8": "no declared limit: answered every klen asked",
+   "g2_pipe_gen0_mesh8x8": "no declared limit: answered every klen asked",
+   "g3_share2_g1_outreg_gen0_mesh8x8": {
+    "clean_inside": true,
+    "declared": 14,
+    "measured_max_clean": 14,
+    "wrong_outside": true
+   },
+   "g3_share2_gen0_mesh8x8": {
+    "clean_inside": true,
+    "declared": 14,
+    "measured_max_clean": 14,
+    "wrong_outside": true
+   },
+   "g4_halfrate_g3_share2_gen0_mesh8x8": "no declared limit: answered every klen asked",
+   "gen0_mesh8x8": "no declared limit: answered every klen asked"
+  },
   "disagreement_ids": [
    "g3_share2_gen0_mesh8x8",
    "g3_share2_g1_outreg_gen0_mesh8x8"
