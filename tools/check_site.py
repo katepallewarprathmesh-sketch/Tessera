@@ -205,6 +205,24 @@ def static_checks() -> None:
     check("the theme check and the restyler agree", theme.VERSION in theme.MARK,
           f"theme {theme.VERSION}")
 
+    print("\n--- nothing on the site lies about being clickable ---")
+    for p in PAGES:
+        text = read(p)
+        check(f"{p} never uses a help cursor", not re.search(r"cursor:\s*help", text),
+              "a question mark on hover reads as unknown, and this site's job is to look known")
+    hw = read("silicon.html")
+    groups = re.findall(r"<g class=\"svgBlocks\"[^>]*>", hw)
+    check("every diagram block is a keyboard reachable control",
+          len(groups) == 7 and all('tabindex="0"' in g and 'role="button"' in g for g in groups),
+          f"{sum('tabindex' in g for g in groups)} of {len(groups)} blocks focusable")
+    check("the diagram note is announced rather than only shown",
+          'id="archTip" role="status" aria-live="polite"' in hw,
+          "a reader without a mouse gets the same note")
+    from sitekit import theme as _t
+    check("the theme carries a focus ring", ":focus-visible" in _t.COMMON
+          and "prefers-reduced-motion" in _t.COMMON,
+          "a page that can only be read with a mouse is a page half the readers cannot use")
+
     print("\n--- the deploy actually ships the pages ---")
     cfg = json.load(open(os.path.join(ROOT, "vercel.json")))
     cmd = cfg.get("buildCommand", "")
@@ -295,6 +313,33 @@ def browser_checks() -> None:
         tip = page.inner_text("#archTip")
         check("hovering a block explains it", len(tip) > 40 and "Hover any block" not in tip,
               tip[:60])
+        cursor = page.eval_on_selector("#arch .svgBlocks", "e => getComputedStyle(e).cursor")
+        check("a diagram block shows a pointer, not a question mark", cursor == "pointer", cursor)
+        page.eval_on_selector("#arch .svgBlocks", "e => e.focus()")
+        page.wait_for_timeout(150)
+        focused_note = page.inner_text("#archTip")
+        check("the diagram can be read with the keyboard alone",
+              len(focused_note) > 40 and "Point at a block" not in focused_note,
+              focused_note[:50])
+        ring = page.eval_on_selector("#arch .svgBlocks",
+                                     "e => getComputedStyle(e.querySelector('.blk')).stroke")
+        # the accent, not the hairline the block carries at rest: compare the channels so the
+        # check survives a theme tweak that moves the amber a few points
+        nums = [int(n) for n in re.findall(r"\d+", ring)][:3]
+        check("a focused block shows a ring",
+              len(nums) == 3 and nums[0] > 200 and 110 < nums[1] < 180 and nums[2] < 110,
+              ring)
+        page.hover("#arch .svgBlocks")
+        page.click("#arch .svgBlocks")
+        page.mouse.move(4, 4)
+        page.wait_for_timeout(200)
+        pinned = page.inner_text("#archTip")
+        check("a clicked note stays put when the mouse leaves", "Point at a block" not in pinned,
+              pinned[:50])
+        page.keyboard.press("Escape")
+        page.wait_for_timeout(150)
+        check("Escape releases the note", "Point at a block" in page.inner_text("#archTip"),
+              page.inner_text("#archTip")[:40])
         page.set_viewport_size({"width": 390, "height": 844})
         page.wait_for_timeout(400)
         overflow = page.evaluate("document.documentElement.scrollWidth - window.innerWidth")

@@ -109,9 +109,16 @@
   .diagramWrap{background:linear-gradient(180deg,#0c141b,#0a1016);border:1px solid var(--line);
                border-radius:var(--r-lg);padding:10px 10px 4px;overflow-x:auto}
   svg#arch{display:block;min-width:880px;width:100%;height:auto}
-  .svgBlocks rect{transition:filter .15s}
-  .svgBlocks g:hover rect{filter:brightness(1.22)}
-  #archTip{font-family:var(--mono);font-size:11px;color:var(--dim);padding:8px 12px 10px;min-height:34px;line-height:1.6}
+  .svgBlocks{cursor:pointer;outline:none}
+  .svgBlocks rect{transition:filter .15s,stroke .15s}
+  .svgBlocks:hover rect{filter:brightness(1.18)}
+  .svgBlocks:focus rect,.svgBlocks:focus-visible rect{filter:brightness(1.18)}
+  /* the block fill and stroke are declared inside the svg, so the ring needs the id to win */
+  #arch .svgBlocks:focus .blk,#arch .svgBlocks:focus-visible .blk,
+  #arch .svgBlocks.pinned .blk{stroke:var(--acc);stroke-width:1.6}
+  .svgBlocks.pinned rect{filter:brightness(1.1)}
+  #archTip{font-family:var(--mono);font-size:11px;color:var(--dim);padding:8px 12px 10px;min-height:34px;line-height:1.6;
+           border-top:1px solid var(--line2)}
   #archTip b{color:var(--ink)}
 
   /* timeline */
@@ -162,7 +169,7 @@
   footer a{color:#7fd1ff;text-decoration:none}
   footer a:hover{text-decoration:underline}
 </style>
-<!-- theme:v2 -->
+<!-- theme:v3 -->
 <style id="theme">
   :root{
     --bg:#100a07; --panel:#160e09; --panel2:#1b120c;
@@ -175,7 +182,7 @@
     --sans:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
   }
 
-  /* ---------------------------------------------------------------- theme v2
+  /* ---------------------------------------------------------------- theme v3
      Ground, type and rhythm. Every page's own components keep their rules; this sits after
      them and only moves the colour, the display face and the space between things. */
   body{
@@ -242,6 +249,36 @@
   .step .t,.step .sn{color:var(--acc)}
   /* a wide table on a phone scrolls inside its own box rather than pushing the page */
   .tblwrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+
+  /* ---------------------------------------------------------------- interaction
+     Three rules, and they exist because the site broke each of them once.
+
+     * a thing that is clickable says so with a pointer, never with a question mark. A `help`
+       cursor on the architecture diagram read as "unknown" on a page whose whole job is to
+       look known, and it made seven blocks look like footnotes instead of controls.
+     * every interactive thing takes a visible focus ring, because a page that can only be
+       read with a mouse is a page half the readers cannot use.
+     * hover and focus move one step, in 140 ms, and stop moving entirely when the reader has
+       asked for less motion. */
+  a,button,summary,[tabindex]{
+    transition:color .14s ease,background-color .14s ease,border-color .14s ease,
+               opacity .14s ease,box-shadow .14s ease;
+  }
+  a:focus-visible,button:focus-visible,summary:focus-visible,[tabindex]:focus-visible{
+    outline:2px solid var(--acc);outline-offset:3px;border-radius:2px;
+  }
+  /* an svg group cannot show an outline, so it shows the ring on its own shapes instead */
+  svg [tabindex]{cursor:pointer}
+  svg [tabindex]:focus-visible{outline:none}
+  svg [tabindex]:focus-visible rect,svg [tabindex]:focus-visible .blk{
+    stroke:var(--acc);stroke-width:1.6;
+  }
+  svg [tabindex]:hover rect{filter:brightness(1.16)}
+  .entry:hover .t,.home a:hover .h{color:var(--acc)}
+  @media (prefers-reduced-motion:reduce){
+    a,button,summary,[tabindex]{transition:none}
+    *{animation-duration:.001ms!important;animation-iteration-count:1!important}
+  }
   @media (max-width:600px){
     table{font-size:11.5px}
     th,td{padding:7px 6px}
@@ -283,7 +320,7 @@
 <body>
 <div class="wrap">
 
-                        <div class="pageNav">
+                                <div class="pageNav">
     <span class="mark2">Tessera</span>
     <a href="index.html">demo</a>
     <a href="design.html">hardware</a>
@@ -463,7 +500,7 @@
         </defs>
 
         <!-- pixel source -->
-        <g class="svgBlocks" data-tip="One 8 by 8 int8 image: the same pixels the drawing pad produces after cropping, scaling and centring.">
+        <g class="svgBlocks" tabindex="0" role="button" data-tip="One 8 by 8 int8 image: the same pixels the drawing pad produces after cropping, scaling and centring.">
           <rect class="blk" x="14" y="96" width="106" height="88" rx="9"/>
           <text class="t" x="67" y="120" text-anchor="middle">pixel frame</text>
           <text class="ts" x="67" y="134" text-anchor="middle">8 × 8 · int8</text>
@@ -481,7 +518,7 @@
         </g>
 
         <!-- activation store -->
-        <g class="svgBlocks" data-tip="The activation store holds 2 KB of int8 with eight reads and eight writes every cycle, which suits the arithmetic and suits no memory macro: no SRAM has that port count. It works in simulation and could not be built as one memory today. Phase 14 replaces it with banks.">
+        <g class="svgBlocks" tabindex="0" role="button" data-tip="The activation store holds 2 KB of int8 with eight reads and eight writes every cycle, which suits the arithmetic and suits no memory macro: no SRAM has that port count. It works in simulation and could not be built as one memory today. Phase 14 replaces it with banks.">
           <rect class="blkWarn" x="152" y="72" width="182" height="136" rx="9"/>
           <text class="t" x="243" y="95" text-anchor="middle">activation store</text>
           <text class="ts" x="243" y="109" text-anchor="middle">2 KB · int8 · activations</text>
@@ -493,7 +530,7 @@
         </g>
 
         <!-- memory controller -->
-        <g class="svgBlocks" data-tip="The memory controller builds the bank and line addresses for both streams and decides when a tile may start. It moves one 64-bit line per cycle per stream, which is exactly what starves the dense layer. Estimated at 305.8 MHz, the fastest block in the design.">
+        <g class="svgBlocks" tabindex="0" role="button" data-tip="The memory controller builds the bank and line addresses for both streams and decides when a tile may start. It moves one 64-bit line per cycle per stream, which is exactly what starves the dense layer. Estimated at 305.8 MHz, the fastest block in the design.">
           <rect class="blk" x="368" y="92" width="132" height="100" rx="9"/>
           <text class="t" x="434" y="116" text-anchor="middle">memory controller</text>
           <text class="ts" x="434" y="131" text-anchor="middle">bank + line addressing</text>
@@ -503,7 +540,7 @@
         </g>
 
         <!-- buffers -->
-        <g class="svgBlocks" data-tip="Sixteen banks of 64-bit lines, one read and one write per bank per cycle, so this is a memory a compiler could actually build. Double buffered: the next layer loads while this one computes, and the weights stay resident. 1,139 fill cycles, 687 of them hidden behind compute, zero conflicts.">
+        <g class="svgBlocks" tabindex="0" role="button" data-tip="Sixteen banks of 64-bit lines, one read and one write per bank per cycle, so this is a memory a compiler could actually build. Double buffered: the next layer loads while this one computes, and the weights stay resident. 1,139 fill cycles, 687 of them hidden behind compute, zero conflicts.">
           <rect class="blkOk" x="536" y="58" width="170" height="162" rx="9"/>
           <text class="t" x="621" y="81" text-anchor="middle">banked stream buffers</text>
           <text class="ts" x="621" y="95" text-anchor="middle">16 banks × 64 bit lines</text>
@@ -525,7 +562,7 @@
         </g>
 
         <!-- mesh -->
-        <g class="svgBlocks" data-tip="Sixty-four processing elements, int8 multiply into int32 accumulators, output stationary, with operands skewed so the right pair meets at the right cell. 2,542 of the 3,406 cycles. It was the binding block at an estimated 128.1 MHz until phase 12 pipelined it to 162.0.">
+        <g class="svgBlocks" tabindex="0" role="button" data-tip="Sixty-four processing elements, int8 multiply into int32 accumulators, output stationary, with operands skewed so the right pair meets at the right cell. 2,542 of the 3,406 cycles. It was the binding block at an estimated 128.1 MHz until phase 12 pipelined it to 162.0.">
           <rect class="blk" x="742" y="46" width="174" height="190" rx="9"/>
           <text class="t" x="829" y="69" text-anchor="middle">systolic mesh</text>
           <text class="ts" x="829" y="83" text-anchor="middle">8 × 8 = 64 PEs</text>
@@ -535,7 +572,7 @@
         </g>
 
         <!-- requant -->
-        <g class="svgBlocks" data-tip="Wide accumulators back to int8 with the same symmetric scale the reference model uses. 432 cycles of the 3,406, so it is a real cost and not free rounding. Writes eight lanes per cycle into the activation store.">
+        <g class="svgBlocks" tabindex="0" role="button" data-tip="Wide accumulators back to int8 with the same symmetric scale the reference model uses. 432 cycles of the 3,406, so it is a real cost and not free rounding. Writes eight lanes per cycle into the activation store.">
           <rect class="blk" x="742" y="278" width="174" height="92" rx="9"/>
           <text class="t" x="829" y="302" text-anchor="middle">requantiser</text>
           <text class="ts" x="829" y="317" text-anchor="middle">int32 → int8 · symmetric</text>
@@ -544,7 +581,7 @@
         </g>
 
         <!-- classifier -->
-        <g class="svgBlocks" data-tip="The dense layer rides the same mesh; an argmax picks the digit from ten logits. The browser demo scores with an integer engine that matches this reference exactly, so the digit on screen is the digit the hardware produces.">
+        <g class="svgBlocks" tabindex="0" role="button" data-tip="The dense layer rides the same mesh; an argmax picks the digit from ten logits. The browser demo scores with an integer engine that matches this reference exactly, so the digit on screen is the digit the hardware produces.">
           <rect class="blk" x="536" y="380" width="170" height="72" rx="9"/>
           <text class="t" x="621" y="404" text-anchor="middle">classifier · argmax</text>
           <text class="ts" x="621" y="419" text-anchor="middle">10 logits → one digit</text>
@@ -579,7 +616,7 @@
           <text class="ts" x="32" y="454">bit exact against the integer reference</text>
         </g>
       </svg>
-      <div id="archTip">Hover any block.</div>
+      <div id="archTip" role="status" aria-live="polite">Point at a block, or tab to one. Click pins the note, Escape releases it.</div>
     </div>
   </section>
 
@@ -973,18 +1010,57 @@
   g.innerHTML = out;
 })();
 
-// hover notes for the architecture diagram
+// the notes for the architecture diagram, reachable with a mouse or a keyboard
 (function(){
-  var tip = document.getElementById('archTip'), base = 'Hover any block.';
-  var blocks = document.querySelectorAll('#arch .svgBlocks');
+  var tip = document.getElementById('archTip');
+  var base = 'Point at a block, or tab to one. Click pins the note, Escape releases it.';
+  var blocks = document.querySelectorAll('#arch .svgBlocks'), pinned = null;
+
+  function label(b){
+    var t = b.querySelector('.t');
+    return t ? t.textContent.trim() : 'this block';
+  }
+  function show(b){
+    // textContent, not innerHTML: the note is prose with digits and units in it, not markup
+    tip.textContent = '';
+    var head = document.createElement('b');
+    head.textContent = label(b) + '. ';
+    tip.appendChild(head);
+    tip.appendChild(document.createTextNode(b.getAttribute('data-tip')));
+  }
+
+  function toggle(b){
+    if (pinned === b){ b.classList.remove('pinned'); pinned = null; tip.textContent = base; }
+    else {
+      if (pinned) pinned.classList.remove('pinned');
+      pinned = b; b.classList.add('pinned'); show(b);
+    }
+  }
+
   for (var i = 0; i < blocks.length; i++){
     (function(b){
-      b.style.cursor = 'help';
-      b.addEventListener('mouseenter', function(){ tip.innerHTML = '<b>' + b.getAttribute('data-tip') + '</b>'; });
-      b.addEventListener('mouseleave', function(){ tip.textContent = base; });
-      b.addEventListener('click', function(){ tip.innerHTML = '<b>' + b.getAttribute('data-tip') + '</b>'; });
+      b.addEventListener('mouseenter', function(){ if (!pinned) show(b); });
+      b.addEventListener('mouseleave', function(){ if (!pinned) tip.textContent = base; });
+      b.addEventListener('focus', function(){ show(b); });
+      b.addEventListener('blur', function(){
+        if (pinned === b) return;                 // a pinned note outlives the focus that pinned it
+        if (pinned) show(pinned); else tip.textContent = base;
+      });
+      b.addEventListener('keydown', function(ev){
+        if (ev.key === 'Enter' || ev.key === ' '){ ev.preventDefault(); toggle(b); }
+        else if (ev.key === 'Escape'){
+          if (pinned) pinned.classList.remove('pinned');
+          pinned = null; tip.textContent = base; b.blur();
+        }
+      });
+      b.addEventListener('click', function(){ toggle(b); });
     })(blocks[i]);
   }
+  document.addEventListener('keydown', function(ev){
+    if (ev.key === 'Escape' && pinned){
+      pinned.classList.remove('pinned'); pinned = null; tip.textContent = base;
+    }
+  });
 })();
 </script>
 </body>

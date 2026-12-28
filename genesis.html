@@ -65,8 +65,25 @@
   footer{padding:34px 0 0;color:var(--dim2);font-size:12.5px;line-height:1.7}
   footer a{color:var(--conv);text-decoration:none}
   .note{font-size:12.5px;color:var(--dim2);margin-top:12px;line-height:1.65}
+  /* the index is a table of contents, so it reads as rows across the measure rather than a
+     two column grid whose right hand column has nowhere to put its metric */
+  .gidx{border-top:1px solid var(--line2);margin-top:8px}
+  .gidx a{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:14px;align-items:baseline;
+          padding:11px 2px;border-bottom:1px solid var(--line2);text-decoration:none;color:inherit}
+  .gidx a b{font-family:var(--mono);font-size:11px;font-weight:400;color:var(--acc);letter-spacing:.1em}
+  .gidx a span{font-size:15px;color:var(--ink)}
+  .gidx a i{font-family:var(--mono);font-size:10.5px;font-style:normal;color:var(--dim2);
+            letter-spacing:.06em;text-align:right;white-space:nowrap;overflow:hidden;
+            text-overflow:ellipsis;max-width:42ch}
+  .gidx a:hover span{color:var(--acc)}
+  .gidx a:hover i{color:var(--dim)}
+  .gidx a:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+  @media (max-width:760px){
+    .gidx a{grid-template-columns:34px minmax(0,1fr)}
+    .gidx a i{grid-column:2;text-align:left;max-width:100%}
+  }
 </style>
-<!-- theme:v2 -->
+<!-- theme:v3 -->
 <style id="theme">
   :root{
     --bg:#100a07; --panel:#160e09; --panel2:#1b120c;
@@ -79,7 +96,7 @@
     --sans:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
   }
 
-  /* ---------------------------------------------------------------- theme v2
+  /* ---------------------------------------------------------------- theme v3
      Ground, type and rhythm. Every page's own components keep their rules; this sits after
      them and only moves the colour, the display face and the space between things. */
   body{
@@ -146,6 +163,36 @@
   .step .t,.step .sn{color:var(--acc)}
   /* a wide table on a phone scrolls inside its own box rather than pushing the page */
   .tblwrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+
+  /* ---------------------------------------------------------------- interaction
+     Three rules, and they exist because the site broke each of them once.
+
+     * a thing that is clickable says so with a pointer, never with a question mark. A `help`
+       cursor on the architecture diagram read as "unknown" on a page whose whole job is to
+       look known, and it made seven blocks look like footnotes instead of controls.
+     * every interactive thing takes a visible focus ring, because a page that can only be
+       read with a mouse is a page half the readers cannot use.
+     * hover and focus move one step, in 140 ms, and stop moving entirely when the reader has
+       asked for less motion. */
+  a,button,summary,[tabindex]{
+    transition:color .14s ease,background-color .14s ease,border-color .14s ease,
+               opacity .14s ease,box-shadow .14s ease;
+  }
+  a:focus-visible,button:focus-visible,summary:focus-visible,[tabindex]:focus-visible{
+    outline:2px solid var(--acc);outline-offset:3px;border-radius:2px;
+  }
+  /* an svg group cannot show an outline, so it shows the ring on its own shapes instead */
+  svg [tabindex]{cursor:pointer}
+  svg [tabindex]:focus-visible{outline:none}
+  svg [tabindex]:focus-visible rect,svg [tabindex]:focus-visible .blk{
+    stroke:var(--acc);stroke-width:1.6;
+  }
+  svg [tabindex]:hover rect{filter:brightness(1.16)}
+  .entry:hover .t,.home a:hover .h{color:var(--acc)}
+  @media (prefers-reduced-motion:reduce){
+    a,button,summary,[tabindex]{transition:none}
+    *{animation-duration:.001ms!important;animation-iteration-count:1!important}
+  }
   @media (max-width:600px){
     table{font-size:11.5px}
     th,td{padding:7px 6px}
@@ -187,7 +234,7 @@
 <body>
 <div class="wrap">
 
-                        <div class="pageNav">
+                                <div class="pageNav">
     <span class="mark2">Tessera</span>
     <a href="index.html">demo</a>
     <a href="design.html">hardware</a>
@@ -227,6 +274,26 @@
       bench is recorded with its mismatch count and never receives a cell count. The expensive
       stage is gated by the cheap one, by construction rather than by policy.
     </p>
+  </section>
+
+  <section id="the-generations">
+    <h2><span>the index</span>Ten generations, one question each</h2>
+    <p class="sub">
+      Every generation below was built, benched and mapped before it was written about, and three of
+      them came back negative and are published anyway. The number is the route.
+    </p>
+    <div class="gidx">
+      <a href="#generation-1"><b>01</b><span>the baseline, measured</span><i>2.75 cycles per tap</i></a>
+      <a href="#generation-2"><b>02</b><span>twenty rewrites of one mesh</span><i>the frontier moves once</i></a>
+      <a href="#generation-3"><b>03</b><span>one multiplier per two columns</span><i>12.3 % fewer cells, 2.09x slower</i></a>
+      <a href="#generation-4"><b>04</b><span>half rate, made explicit</span><i>a contract, not a hack</i></a>
+      <a href="#generation-5"><b>05</b><span>the output contract</span><i>the drain disappears</i></a>
+      <a href="#generation-6"><b>06</b><span>one cycle per tap</span><i>0.50 cycles per tap</i></a>
+      <a href="#generation-7"><b>07</b><span>stop paying for the capture</span><i>the burst readout</i></a>
+      <a href="#generation-8"><b>08</b><span>two taps a cycle</span><i>128 MACs per cycle</i></a>
+      <a href="#generation-9"><b>09</b><span>the storage that was not there</span><i>a negative result, published</i></a>
+      <a href="#generation-10"><b>10</b><span>the size of the array</span><i>the port sets the ceiling</i></a>
+    </div>
   </section>
 
   <section id="generation-1">
@@ -964,6 +1031,73 @@
       candidate: either a buffer as deep as the longest <code>klen</code>, or, cheaper and the reason
       the bench generator had to exist first, <b>a half-rate input contract</b> that lets
       the driver present a tap every two cycles, which deletes the buffer instead of growing it.
+    </p>
+  </section>
+
+  <section id="generation-10">
+    <h2><span>generation 10</span>The size of the array, and the port that caps it</h2>
+    <p>
+      Nine generations changed the structure of an eight by eight array, and not one of them asked
+      whether eight is the right number of elements. This one holds the arithmetic still: every
+      candidate carries the same MACs per tile, so the tile stretches as the array shrinks, and the
+      question becomes how much array it takes to deliver that arithmetic. The rate of a streaming
+      fabric is exactly the element count times the taps per cycle, and the cells are counted after
+      mapping to standard cells, so cost per unit of rate compares sizes without a model in the
+      middle.
+    </p>
+    <p>
+      The sweep stops before sixteen by sixteen, and where it stops is the answer. A streaming fabric
+      hands a tile out one anti-diagonal per cycle, so its readout port is busy for 2N - 1 of every
+      klen over taps cycles, and two tiles have to fit inside the tile period. With the MACs per tile
+      fixed, that inequality is a bound on the size itself: 2 N cubed for the burst contract and
+      4 N cubed for the wide one. The description layer was asked at five sizes and gave back the
+      same constant at every one, and at the shipped network's 4,096 MACs per image the ceiling is
+      eight by eight. Sixteen by sixteen exists only if a tile grows to 16,384 MACs, four times the
+      arithmetic of one whole image.
+    </p>
+    <div class="tblwrap"><table>
+      <thead><tr><th>array</th><th>contract</th><th style="text-align:right">taps per tile</th>
+        <th style="text-align:right">MACs per cycle</th><th style="text-align:right">cells</th>
+        <th style="text-align:right">cells per element</th></tr></thead>
+      <tbody>
+        <tr><td>2 x 2</td><td>burst</td><td class="num">1,024</td><td class="num">4</td>
+          <td class="num">2,791</td><td class="num">697.8</td></tr>
+        <tr><td>4 x 4</td><td>burst</td><td class="num">256</td><td class="num">16</td>
+          <td class="num">11,179</td><td class="num">698.7</td></tr>
+        <tr><td>8 x 8</td><td>burst</td><td class="num">64</td><td class="num">64</td>
+          <td class="num">45,320</td><td class="num">708.1</td></tr>
+        <tr><td>16 x 16</td><td>burst</td><td class="num">64</td><td class="num">256</td>
+          <td class="num">181,970</td><td class="num">710.8</td></tr>
+        <tr><td>2 x 2</td><td>wide</td><td class="num">1,024</td><td class="num">8</td>
+          <td class="num">4,717</td><td class="num">1,179.3</td></tr>
+        <tr><td>4 x 4</td><td>wide</td><td class="num">256</td><td class="num">32</td>
+          <td class="num">19,307</td><td class="num">1,206.7</td></tr>
+        <tr><td>8 x 8</td><td>wide</td><td class="num">64</td><td class="num">128</td>
+          <td class="num">78,926</td><td class="num">1,233.2</td></tr>
+        <tr><td>16 x 16</td><td>wide</td><td class="num">64</td><td class="num">512</td>
+          <td class="num">no count</td><td class="num">no count</td></tr>
+      </tbody>
+    </table></div>
+    <p class="note">
+      Cost per element rises with the array, 1.9 % from two by two to sixteen by sixteen on the burst
+      contract and 4.6 % from two by two to eight by eight on the wide one, because the delay lines,
+      the control and the readout spread grow with N while the elements grow with N squared. So a
+      smaller fabric is a little cheaper per element and proportionally slower, and nothing reaches
+      the wide point's rate for fewer cells. The size axis buys rate and pays for it, and it never
+      pays back.
+    </p>
+    <p class="note">
+      The sixteen by sixteen wide fabric is legal and passes its bench, and it carries no cell count
+      here: the mapping pass for 512 multiplier paths runs out of memory on this machine. The point is
+      published as a rate with no cost beside it, and it is counted neither as a win for the smaller
+      arrays nor as a loss for the big one.
+    </p>
+    <p class="note">
+      The sweep also found a defect in its own instrument and fixed it. The burst bench capped its
+      drain at a fixed 4,000 cycles, so it decided a 256 tap candidate correctly and reported a
+      1,024 tap one as seven tiles of eight. The cap is now derived from the candidate's own tile,
+      every stored candidate with a generated bench was decided again with the new emitter and all
+      25 still pass.
     </p>
   </section>
 

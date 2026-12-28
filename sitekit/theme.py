@@ -20,7 +20,7 @@ Two rules keep this honest while the pages keep growing:
 
 from __future__ import annotations
 
-VERSION = "v2"
+VERSION = "v3"
 
 MARK = f"<!-- theme:{VERSION} -->"
 
@@ -118,6 +118,36 @@ COMMON = """
   .step .t,.step .sn{color:var(--acc)}
   /* a wide table on a phone scrolls inside its own box rather than pushing the page */
   .tblwrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+
+  /* ---------------------------------------------------------------- interaction
+     Three rules, and they exist because the site broke each of them once.
+
+     * a thing that is clickable says so with a pointer, never with a question mark. A `help`
+       cursor on the architecture diagram read as "unknown" on a page whose whole job is to
+       look known, and it made seven blocks look like footnotes instead of controls.
+     * every interactive thing takes a visible focus ring, because a page that can only be
+       read with a mouse is a page half the readers cannot use.
+     * hover and focus move one step, in 140 ms, and stop moving entirely when the reader has
+       asked for less motion. */
+  a,button,summary,[tabindex]{
+    transition:color .14s ease,background-color .14s ease,border-color .14s ease,
+               opacity .14s ease,box-shadow .14s ease;
+  }
+  a:focus-visible,button:focus-visible,summary:focus-visible,[tabindex]:focus-visible{
+    outline:2px solid var(--acc);outline-offset:3px;border-radius:2px;
+  }
+  /* an svg group cannot show an outline, so it shows the ring on its own shapes instead */
+  svg [tabindex]{cursor:pointer}
+  svg [tabindex]:focus-visible{outline:none}
+  svg [tabindex]:focus-visible rect,svg [tabindex]:focus-visible .blk{
+    stroke:var(--acc);stroke-width:1.6;
+  }
+  svg [tabindex]:hover rect{filter:brightness(1.16)}
+  .entry:hover .t,.home a:hover .h{color:var(--acc)}
+  @media (prefers-reduced-motion:reduce){
+    a,button,summary,[tabindex]{transition:none}
+    *{animation-duration:.001ms!important;animation-iteration-count:1!important}
+  }
   @media (max-width:600px){
     table{font-size:11.5px}
     th,td{padding:7px 6px}
