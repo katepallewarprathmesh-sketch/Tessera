@@ -217,7 +217,9 @@ class SelfLearner:
         return 0 if self.X is None else int(self.X.shape[0])
 
     # --------------------------------------------------------------------- fitting
-    def fit(self) -> List[Fit]:
+    def fit(self, weights: Optional[np.ndarray] = None) -> List[Fit]:
+        """Fit the ensemble. `weights` biases the bootstrap towards rows the model got wrong,
+        which is how a residual becomes training material rather than only a correction."""
         if self.n < 8:
             raise ValueError("the learner needs a handful of measurements before it fits")
         X, y = self._standardise()
@@ -237,8 +239,18 @@ class SelfLearner:
         idx = np.arange(self.n)
         tr, va = idx[:-n_val], idx[-n_val:]
         self.fits = []
+        p = None
+        if weights is not None:
+            w = np.asarray(weights, dtype=float)
+            if w.shape[0] != self.n:
+                raise ValueError("one weight per observation")
+            p = np.maximum(w, 1e-6)
         for m in range(self.members):
-            boot = rng.choice(tr, size=tr.size, replace=True)
+            if p is None:
+                boot = rng.choice(tr, size=tr.size, replace=True)
+            else:
+                pt = p[tr] / p[tr].sum()
+                boot = rng.choice(tr, size=tr.size, replace=True, p=pt)
             net = _MLP(X.shape[1], hidden=self.hidden, seed=self.seed + 101 * m,
                        weight_decay=self.weight_decay)
             self.fits.append(net.fit(X[boot], y[boot], X[va], y[va],

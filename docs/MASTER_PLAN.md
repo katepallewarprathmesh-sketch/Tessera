@@ -593,6 +593,31 @@ as one.
    prediction within 3.7 %. The failure is on the record because it is the reason the model ranks and
    does not claim.
 
+**Learning from data against learning from mistakes.** Two claims, measured apart
+(`experiments/learn_from_mistakes.py`, `reports/self_learner_mistakes.json`). The walk forward puts
+the 64 comparable designs in the order they were measured, starts with the oldest 24 and delivers the
+rest in blocks of six, refitting before each block and scoring the block it has not seen. Learning
+from data is the whole of the gain: median error over a block falls 10.9 % to 1.1 %, and a shuffled
+control falls 2.3 % to 0.3 %, so the gain is the number of measurements rather than the trajectory.
+Fitting once and never updating is separated-bad: +0.0066 decades mean absolute error over 320
+predictions, 190 of 320 designs worse.
+
+Learning from mistakes does not pay yet, and three mechanisms were built to give it a chance: signed
+per-region bias shrunk towards the corpus (minimum eight residuals before a region speaks), spread
+calibration against the errors the model actually made (minimum twelve), a refusal line taken from the
+corpus's past error quantiles and applied only to the riskiest designs of a batch, and hard example
+mining through the bootstrap (the rows it was wrong about are sampled more often). Pooled over eight
+shuffled orders: mining +0.0002 decades with the interval through zero and 137 designs better against
+135 worse, which is inert; the correction layer +0.0003 separated by its sign on an error too small to
+matter. What the ledger does earn: in measurement order it cuts designs off by more than a quarter
+from five to three of forty, and its refusal answers seven in ten at the same accuracy as ten in ten.
+
+The reason is in the corpus, not the mechanism: at 64 designs the residuals are thin and already near
+unbiased once the target is standardised, the error is decided by family membership rather than by a
+systematic offset, and a median over six residuals is noise. The gate: revisit when the catalogue
+passes a few hundred measurements, where a residual model has something to fit. Until then, one
+measurement is worth about thirty times one read of the residuals, and that is the number to act on.
+
 **The gates that remain, unchanged in kind.** Replay at the plan's budgets (16, 48, all) with the
 analytical model as a fourth searcher. A corpus with spacing: the median nearest neighbour distance
 inside the catalogue is zero, because its designs arrive in near identical families, so every new

@@ -848,6 +848,62 @@
       the same class of prediction within 3.7 per cent, and the failure is on the record because
       it is the reason the model ranks and does not claim.
     </p>
+    <h3>Learning from data, and learning from mistakes</h3>
+    <p>
+      Those are two different claims and only one of them is true here, so they are measured
+      apart. The test is a walk forward: the catalogue put in the order its designs were measured
+      in, the oldest <b>24</b> designs as the corpus at the start, and the rest arriving in blocks
+      of six exactly as a search would spend them. At every block the model is fitted on
+      everything measured so far and asked about the block it has not seen, and every answer is
+      scored against a mapped cell count.
+    </p>
+    <p>
+      Learning from <b>data</b> works and it is the whole of the gain. The median error over a
+      block falls from <b>10.9 per cent to 1.1 per cent</b> across the walk, and the same walk
+      with the order shuffled falls from 2.3 per cent to 0.3 per cent, so what is being bought is
+      the number of measurements rather than the path through them. Fitting once and never
+      updating is worse in a way that is separated from zero: <b>0.0066 decades</b> mean absolute
+      error over 320 predictions, with 190 of the 320 worse.
+    </p>
+    <div class="tblwrap"><table>
+      <thead><tr><th>policy, against refitting on every measurement</th>
+        <th style="text-align:right">mean difference</th><th style="text-align:right">interval</th>
+        <th style="text-align:right">designs worse</th><th style="text-align:right">designs better</th>
+        <th>verdict</th></tr></thead>
+      <tbody>
+        <tr><td>fitted once, never updated</td><td class="num">+0.0066</td>
+          <td class="num">+0.0050 to +0.0083</td><td class="num">190</td><td class="num">82</td>
+          <td>separated, worse</td></tr>
+        <tr><td>rows it was wrong about sampled more often</td><td class="num">+0.0002</td>
+          <td class="num">-0.0006 to +0.0010</td><td class="num">135</td><td class="num">137</td>
+          <td>no difference</td></tr>
+        <tr><td>residuals corrected, calibrated and refused</td><td class="num">+0.0003</td>
+          <td class="num">+0.0001 to +0.0006</td><td class="num">127</td><td class="num">97</td>
+          <td>separated, a hair worse</td></tr>
+      </tbody>
+    </table></div>
+    <p class="note">
+      Decades of cells, paired per design over eight shuffled walk orders, 320 predictions.
+      Learning from <b>mistakes</b> does not pay at this corpus size, and three mechanisms were
+      built to give it a fair chance: a signed bias kept per contract and tile length band and
+      shrunk towards the corpus's own, a spread calibrated against the errors the model actually
+      made, and a refusal line taken from the corpus's past errors. Hard example mining went
+      through the bootstrap so the rows it was wrong about were sampled more often. Marking the
+      rows it was wrong about is <b>exactly inert</b>, 137 designs better and 135 worse; the
+      correction layer is separated from zero by three ten-thousandths of a decade, which is a
+      real sign on an error too small to matter.
+    </p>
+    <p class="note">
+      What the ledger does do is catch the worst ones. In measurement order it cut the designs it
+      was off by more than a quarter on from <b>five to three of forty</b>, and its refusal line
+      answered seven designs in ten at the same accuracy as answering all of them, so it declines
+      without sharpening. The reason is in the numbers rather than in the mechanism: at 64 designs
+      the residuals are thin and already close to unbiased, the model's error is decided by which
+      family a design belongs to rather than by a systematic offset a median could measure, and a
+      median over six residuals is noise with a decimal point. A residual model needs a few
+      hundred measurements to have something to fit, and that is the gate written into the plan
+      rather than an argument for building more machinery now.
+    </p>
     <p class="note">
       What this is not: it is not a better searcher than a process baseline at this corpus size,
       it does not reward exploration at eight picks, and outside its neighbours it has nothing to

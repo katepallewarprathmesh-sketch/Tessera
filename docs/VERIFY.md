@@ -576,3 +576,21 @@ Run it with `make self-learner`, which writes `reports/self_learner.json` and me
 designs in about five minutes. `--no-probes` skips the measurement and keeps the replay; `--seeds`
 changes the replay width. The measured proposals are ordinary catalogue records, so they are signed
 by `python3 -m genesis bundle` like every other design, and seventy-seven bundles then verify.
+
+## The mistake ledger: what a residual is allowed to change
+
+The ledger sits on top of the learner and answers one question, whether a prediction should be
+believed. It is deliberately slow to speak, and each of the four rules below is a test rather than
+an intention.
+
+| claim | how it is checked |
+| --- | --- |
+| it says nothing early | six residuals leave `scale = 1.0`, no threshold, and `correct` returns the prediction untouched with no refusal |
+| it calibrates once it has evidence | fourteen residuals where the model claimed 0.01 decades and was wrong by 0.04 produce a scale near 4.0 and a refusal line at 0.040 |
+| a region cannot own its correction | a region under eight residuals returns the corpus's bias, so a single odd design cannot move a whole contract |
+| a batch is never refused whole | three designs with widening spreads refuse one of three: a design must beat the corpus's error line *and* the rest of its own batch |
+| weighted refitting is checked | a weight vector that does not match the corpus raises `ValueError` |
+| the walk forward is published both ways | `reports/self_learner_mistakes.json` must show fit-once separated-bad, mining not separated, and the correction layer separated by less than a thousandth of a decade, so a change that flips the conclusion fails the suite before the prose can go stale |
+
+`make learn-from-mistakes` walks the catalogue in measurement order and in eight shuffled orders in
+about nine seconds, because it reads existing measurements and adds none.

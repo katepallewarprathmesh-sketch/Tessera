@@ -1344,6 +1344,61 @@ def main() -> int:
              "no build tree on this machine; the line above checks the same defect from the "
              "emitted text alone")
 
+    print("\n--- the mistake ledger: what a residual is allowed to change ---")
+    from genesis.mistakes import Ledger as _Ledger, region as _region
+    _lg = _Ledger()
+    for _k in range(6):
+        _lg.note(_sl_spec, 4.0 + 0.001 * _k, 4.0 + 0.002 * _k, 0.01)
+    _silent = _lg.summary()
+    _p, _sd, _ref = _lg.correct([_sl_spec], np.array([4.0]), np.array([0.01]))
+    check("a ledger with six residuals says nothing at all",
+          _silent.get("silent") is True and _silent["scale"] == 1.0
+          and _silent["threshold"] is None
+          and abs(_p[0] - 4.0) < 1e-12 and not _ref[0],
+          "eight residuals before a region speaks and twelve before the corpus calibrates "
+          "anything, so an early block is never corrected on noise")
+    for _k in range(8):
+        _lg.note(_sl_spec, 4.0, 4.04, 0.01)
+    _loud = _lg.summary()
+    check("once it has the evidence, the spread is recalibrated to the errors it made",
+          abs(_loud["scale"] - 4.0) < 0.5 and _loud["threshold"] is not None,
+          f"the model claimed 0.01 decades and was wrong by 0.04, so the scale becomes "
+          f"{_loud['scale']:.2f} and the refusal line sits at {_loud['threshold']:.3f}")
+    _other = _apply("stream_output", _gen0(), klen=16)[0].replace("sl_test", "a test")
+    check("a region without its own evidence borrows the corpus's bias, not its own",
+          abs(_lg.bias_for(_other) - _lg.bias_for(_sl_spec)) < 1e-12,
+          "one design cannot move a whole region: below eight residuals the correction is the "
+          "corpus's")
+    _p2, _sd2, _ref2 = _lg.correct([_other] * 3, np.array([4.0, 4.0, 4.0]),
+                                   np.array([1.0, 2.0, 3.0]))
+    check("a refusal line never refuses a whole batch",
+          bool(_ref2.any()) and bool((~_ref2).any()),
+          f"{int(_ref2.sum())} of 3 refused: a design has to beat both the corpus's error line "
+          "and the rest of its own batch")
+    try:
+        SelfLearner(members=2, seed=0).fit(weights=np.ones(3))
+        _wref, _why = False, "no error"
+    except ValueError:
+        _wref, _why = True, "one weight per observation"
+    check("weighted refitting refuses a weight vector that does not match the corpus", _wref, _why)
+    _mw = json.load(open(os.path.join(root_dir, "reports/self_learner_mistakes.json")))
+    _pm = _mw["paired"]["shuffled_orders"]
+    check("the walk forward publishes learning from data as the effect it is",
+          _pm["static"]["separated"] is True and _pm["static"]["mean_difference_decades"] > 0
+          and _mw["summary"]["ordered"]["data"]["change"] < -0.5,
+          f"fit once and never update is {_pm['static']['mean_difference_decades']:+.4f} decades "
+          f"worse over {_pm['n']} predictions, and the ordered walk falls "
+          f"{_mw['summary']['ordered']['data']['change'] * 100:+.0f} %")
+    check("and publishes learning from mistakes as the negative result it is",
+          _pm["hard"]["separated"] is False
+          and abs(_pm["hard"]["mean_difference_decades"]) < 0.002
+          and _pm["mistakes"]["separated"] is True
+          and _pm["mistakes"]["mean_difference_decades"] < 0.001,
+          f"mining the residuals is inert ({_pm['hard']['designs_better']} designs better and "
+          f"{_pm['hard']['designs_worse']} worse) and the correction layer is separated by "
+          f"{_pm['mistakes']['mean_difference_decades']:+.4f} decades, a sign on an error too "
+          "small to act on")
+
     print("\n--- genesis ledger: a signature must survive a change of emitter ---")
     from genesis import emit as _ledger_emit, ledger as _ledger
     _bundle_path = os.path.join(root_dir, "reports/genesis/bundles", _rec["digest"] + ".json")
