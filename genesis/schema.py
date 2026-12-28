@@ -217,8 +217,14 @@ class Fabric:
         if self.klen_build < 0 or self.klen_build > 4096:
             raise Illegal(f"klen_build {self.klen_build} outside 0..4096")
         if self.port == "stream_out":
-            if self.multiplex != "share2":
-                raise Illegal("the streaming contract is emitted for the half rate fabric only")
+            if self.schedule not in ("wavefront", "mult2"):
+                raise Illegal(
+                    "the streaming contract is emitted for the wavefront and half rate "
+                    "schedules only: its readout assumes every element finishes a tile's sum "
+                    "inside one skew spread of the tile's first tap, which is what a "
+                    "wavefront does")
+            if self.multiplex not in ("none", "share2"):
+                raise Illegal(f"no streaming emitter for multiplex {self.multiplex!r}")
             if self.klen_build < 1:
                 raise Illegal("the streaming contract needs a build time klen: its tile "
                               "counter wraps, and a wrap with a runtime divisor is a divider "
@@ -265,8 +271,10 @@ class Fabric:
             # Streaming changes the question: a tile does not have to finish before the next
             # one starts, so the tile's own latency no longer sets throughput. The number the
             # contract promises -- and the number to compare between generations -- is the
-            # interval between finished tiles, which is the tap period and nothing else.
-            return 2 * klen
+            # interval between finished tiles, which is the tap period and nothing else. On a
+            # fabric that consumes a tap every cycle that period is one cycle, so the same
+            # contract is worth twice as much there; the port speed is the whole difference.
+            return (2 if self.multiplex == "share2" else 1) * klen
         if self.multiplex == "share2":
             # Every hop costs two cycles, so the fill and the drain double along with the
             # stream: the whole schedule runs at half rate, it is not just the streaming
@@ -299,7 +307,10 @@ class Fabric:
     def latency_rule(self) -> str:
         """The rule as it is written on a report, derived from the fields, not copied."""
         if getattr(self, "port", "gen0") == "stream_out":
-            base = "2 x klen (tile period: the drain is gone and the next tile starts at once)"
+            base = ("2 x klen (tile period on a half rate port: the drain is gone and the next "
+                    "tile starts at once)" if self.multiplex == "share2" else
+                    "klen (tile period at one tap per cycle: the drain is gone and the next "
+                    "tile starts at once)")
         elif self.multiplex == "share2":
             base = ("2 x (2N + klen - 2) + 2 tap register"
                     if getattr(self, "port", "gen0") == "half_rate"

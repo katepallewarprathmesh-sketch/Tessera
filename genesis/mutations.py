@@ -167,6 +167,10 @@ def stream_output(parent: ArchSpec, klen: int = 0) -> ArchSpec:
     which is one comparator, where a runtime divisor would be a divider in every element's
     control path -- so the tile length is fixed when the fabric is built.
 
+    Where it is worth the most is the fabric that consumes a tap every cycle: there the tile
+    period is one cycle per tap, so the same contract doubles the throughput it buys on a
+    half rate fabric. The port speed is the only difference between the two.
+
     What it costs, on the record: the period has to be at least 2N steps. The elements
     finish one tile's sum spread over 2N-2 steps of skew, and one output pulse per period
     needs the skew spread plus a step of slack before it can carry a consistent tile. Below
@@ -176,9 +180,6 @@ def stream_output(parent: ArchSpec, klen: int = 0) -> ArchSpec:
     f = parent.fabric
     if f.port == "stream_out":
         raise Illegal("this candidate already streams its tiles")
-    if f.multiplex != "share2":
-        raise Illegal("the streaming contract is emitted for the half rate fabric only: "
-                      "on a full rate fabric the tap stream is the bottleneck already")
     n = max(f.rows, f.cols)
     kle = int(klen) or 2 * n
     return parent.replace(

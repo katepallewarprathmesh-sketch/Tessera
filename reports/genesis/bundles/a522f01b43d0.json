@@ -1,0 +1,158 @@
+{
+ "artifacts": {
+  "array.sv": {
+   "present": true,
+   "sha256": "b6189406cd02737e1ae5b8484d7a34847bd123df794d330e53c4c1be00aec344",
+   "why": "the emitted compute array"
+  },
+  "bench_gen.sv": {
+   "present": true,
+   "sha256": "9f76cca7d67daf7dc2e0fbdc3a0e45fb61ba299c8668208be68c0862f15cd930",
+   "why": "the generated bench for this candidate's port contract: the thing that decided it, so it is part of the claim"
+  },
+  "netlist.v": {
+   "present": true,
+   "sha256": "bbb0cc15d2a129c14af5ca447efa7c93bdee705772c2b7dbdaee1757f824d5d4",
+   "why": "the mapped netlist"
+  },
+  "pe.sv": {
+   "present": true,
+   "sha256": "6b6d4c25a0f00e3e067b35426721e050eee4f126b53cea389f92910da43f58cd",
+   "why": "the emitted processing element"
+  },
+  "shim.sv": {
+   "present": true,
+   "sha256": "5aa13816897110cfecc162dd2aa8f6e57d5c30b909f60972318d43f8a8773f65",
+   "why": "the generated design under the hand written module name"
+  },
+  "sim.log": {
+   "present": true,
+   "sha256": "7e82cc4d822598a0a070787227540589e78a694b18ae493a19cc84c36df740c1",
+   "why": "the unmodified Generation 0 bench's output for this design"
+  },
+  "spec.json": {
+   "present": true,
+   "sha256": "2bbaead5ddd2fb197a30774078bdf887331c70a7b34bde9c0d80f4f386098421",
+   "why": "the architecture description the candidate was built from"
+  },
+  "synth.log": {
+   "present": true,
+   "sha256": "9c5d92b9b27a57a3e683ff7ed98be4ea1065b53a6261450f5dc6c37eaa9412fe",
+   "why": "the mapper's output for this design"
+  }
+ },
+ "candidate": "g5_stream_gen0_mesh8x8",
+ "claims": [
+  {
+   "claim": "tiles",
+   "derived_from": "sim.log",
+   "produced_by": "chip/tb/tb_systolic_array.v",
+   "tier": "rtl_sim",
+   "value": 8.0
+  },
+  {
+   "claim": "accumulators_checked",
+   "derived_from": "sim.log",
+   "produced_by": "chip/tb/tb_systolic_array.v",
+   "tier": "rtl_sim",
+   "value": 512.0
+  },
+  {
+   "claim": "macs_exercised",
+   "derived_from": "sim.log",
+   "produced_by": "chip/tb/tb_systolic_array.v",
+   "tier": "rtl_sim",
+   "value": 16384.0
+  },
+  {
+   "claim": "mismatches",
+   "derived_from": "sim.log",
+   "produced_by": "chip/tb/tb_systolic_array.v",
+   "tier": "rtl_sim",
+   "value": 0.0
+  },
+  {
+   "claim": "bench_passed",
+   "derived_from": "sim.log",
+   "produced_by": "chip/tb/tb_systolic_array.v",
+   "tier": "rtl_sim",
+   "value": 1.0
+  },
+  {
+   "claim": "area_um2",
+   "derived_from": "synth.log",
+   "produced_by": "physical/synth.tcl + standard cell liberty",
+   "tier": "synth",
+   "value": 405053.4784
+  },
+  {
+   "claim": "cells",
+   "derived_from": "synth.log",
+   "produced_by": "physical/synth.tcl + standard cell liberty",
+   "tier": "synth",
+   "value": 51745.0
+  },
+  {
+   "claim": "flops",
+   "derived_from": "synth.log",
+   "produced_by": "physical/synth.tcl + standard cell liberty",
+   "tier": "synth",
+   "value": 5474.0
+  }
+ ],
+ "declared": {
+  "latency_at_spec_n": 32,
+  "latency_rule": "klen (tile period at one tap per cycle: the drain is gone and the next tile starts at once)"
+ },
+ "digest": "a522f01b43d0",
+ "environment": {
+  "bench": "chip/tb/tb_systolic_array.v",
+  "bench_sha256": "77e330a2df3d617b74d17d90219ad6e94bd6ec74d0f7fe60b946232d3de8d3f7",
+  "dont_use_sha256": "88cd93a6c2feb1fb6f5bf0b2e38d965f1d25bcccf59bce366eecd5379183c68c",
+  "library_sha256": "41109b3f17709fe3808cde48b2588b6568b5ef8f489547a57dd998aaf1db4204",
+  "python": "Python 3.13.18",
+  "race": "sky130_fd_sc_hd__tt_025C_1v80_nolp.lib",
+  "simulator": "Icarus Verilog version 14.0 (devel) (s20260301-1737-g2ddf78877-dirty)",
+  "synth_script_sha256": "eb818fc406ab3babe0fb8fc5eaf26ee2cdf563a33674edefdb87f28574d77d0c",
+  "synthesis": "Yosys 0.72+120 (git sha1 792a22c39, Release, Clang /usr/bin/clang++ 21.1.8)"
+ },
+ "format": "tessera-genesis-bundle/1",
+ "mutation": "the output contract: finished tiles stream out on the tap period instead of the array draining a window, so the drain phase leaves the schedule and the tile interval becomes a build time constant -- paid for by a fixed tile length and by needing a generated bench that does not wait for a drain",
+ "note": "claims are re-derived from the artifacts at verification time; this file is a summary and a signature, not the source",
+ "parents": [
+  "gen0_mesh8x8"
+ ],
+ "signature": "aa23f5f09987a0790185b201762ef127f3b753e8da4c983c02e4df31cafc4b38",
+ "spec": {
+  "digest": "a522f01b43d0",
+  "fabric": {
+   "acc": {
+    "readout": "direct",
+    "style": "per_pe",
+    "width": 32
+   },
+   "cols": 8,
+   "dataflow": "output_stationary",
+   "klen_build": 32,
+   "pe": {
+    "acc_width": 32,
+    "style": "fwd",
+    "width": 8
+   },
+   "port": "stream_out",
+   "rows": 8,
+   "schedule": "wavefront",
+   "skew": {
+    "style": "shift"
+   }
+  },
+  "generation": 1,
+  "mutation": "the output contract: finished tiles stream out on the tap period instead of the array draining a window, so the drain phase leaves the schedule and the tile interval becomes a build time constant -- paid for by a fixed tile length and by needing a generated bench that does not wait for a drain",
+  "name": "g5_stream_gen0_mesh8x8",
+  "parents": [
+   "gen0_mesh8x8"
+  ],
+  "schema_version": 1
+ },
+ "structure_digest": "a522f01b43d0"
+}

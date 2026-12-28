@@ -694,6 +694,129 @@ endmodule
 
 
 # ------------------------------------------------------------------------ array
+def _streaming_full(spec: ArchSpec, text: str) -> str:
+    """The streaming contract on the full rate fabric: one tap a cycle, one tile a klen.
+
+    The half rate array needed a pair module that could hold a product and a pair of result
+    registers. This one needs less, because a full rate element already has a seed input --
+    `clear` loads the product instead of adding it -- so the streaming schedule is expressed
+    entirely in the array's control: every element accumulates every cycle, its own window
+    starts at its own skew, and the finished sum is captured in the array from the element's
+    accumulator on the very edge that seeds the next window.
+
+    This is the same contract as generation 5, on a fabric that consumes a tap every cycle
+    instead of every other cycle. Nothing about the contract changes; the tap period does, and
+    the tap period is the whole number.
+    """
+    f = spec.fabric
+    kle = int(f.klen_build)
+
+    subs = []
+    subs.append((
+        "    wire clear  = (cyc == 16'd0);",
+        "    // streaming: nothing is cleared between tiles. A window begins by loading its\n"
+        "    // first product, which is what `clear` already does inside the element.\n"
+        "    wire clear  = 1'b0;"))
+    subs.append((
+        "    wire fwd_en = en & (cyc < lat_now);",
+        "    // the tap stream never stops, so the operand path is never gated by a countdown\n"
+        "    wire fwd_en = en;"))
+    subs.append((
+        "    wire acc_en = en & (cyc < lat_now);",
+        "    wire acc_en = en;"))
+    subs.append((
+        "    wire acc_en = en & (cyc < lat_acc);",
+        "    wire acc_en = en;"))
+    subs.append((
+        "    wire ov_cyc = (cyc == lat_now);",
+        "    wire ov_cyc = pulse_q;"))
+    subs.append((
+        "    wire ov_cyc = (cyc == lat_acc);",
+        "    wire ov_cyc = pulse_q;"))
+
+    for old, new in subs:
+        if old in text:
+            text = text.replace(old, new, 1)
+
+    # the tile counter and the readout pulse, in place of the countdown's last cycle
+    counter = """    // The tile counter: cycles since the tile boundary, wrapped at the build time klen. A
+    // build time period is the point -- a runtime divisor would be a divider in every
+    // element's control path -- so a streaming fabric has exactly one tile length.
+    localparam integer KLE  = %d;
+    // The last element in the order finishes a tile's sum this many cycles after the tile's
+    // first tap, and the readout pulses once per period after it.
+    localparam integer PCAP = (2*N - 2) %% KLE;
+    reg [15:0] ts;
+    always @(posedge clk or negedge rst_n) begin
+        if (!rst_n)     ts <= 16'd0;
+        else if (start) ts <= 16'd0;
+        else if (en)    ts <= (ts == KLE[15:0] - 16'd1) ? 16'd0 : (ts + 16'd1);
+    end
+    // The first period ends before every element has finished a window -- the mesh is still
+    // filling -- so that pulse carries no whole tile and is suppressed. Every pulse after it
+    // is a finished tile.
+    reg pulse_q, tile_seen;
+    wire cap_now = en & (ts == PCAP[15:0]);
+    always @(posedge clk or negedge rst_n) begin
+        if (!rst_n)     begin pulse_q <= 1'b0; tile_seen <= 1'b0; end
+        else if (start) begin pulse_q <= 1'b0; tile_seen <= 1'b0; end
+        else begin
+            pulse_q   <= cap_now & tile_seen;
+            tile_seen <= tile_seen | cap_now;
+        end
+    end
+""" % kle
+    # the counter has to be declared before the pulse wire that reads it, so it goes in at the
+    # first line of the control block rather than next to the bus
+    anchor = "    wire en     = in_valid | (cyc != 16'd0) | start;\n"
+    if anchor not in text:
+        raise Illegal("streaming transform: no enable line in the full rate array")
+    text = text.replace(anchor, anchor + "\n" + counter, 1)
+
+    # every element gets its own window and its own capture
+    if ".acc_en(acc_en), .clear(clear)" not in text:
+        raise Illegal("streaming transform: the element instantiation has no acc_en/clear pair")
+    text = text.replace(".acc_en(acc_en), .clear(clear)",
+                        ".acc_en(w_en[IDX]), .clear(w_cap[IDX])", 1)
+
+    decl = "    wire signed [ACCW-1:0] acc [0:N*N-1];"
+    if decl not in text:
+        raise Illegal("streaming transform: no accumulator bus in the full rate array")
+    gate = """
+    // ---------------------------------------------------------- streaming windows
+    // Element (i,j) forms its first product of a tile exactly i+j steps after the tile's first
+    // tap -- that is what the wavefront means -- so its window is the klen taps that begin
+    // there. That same edge is the capture step:
+    // the sum that has just finished is read out of the accumulator, and the product arriving
+    // now seeds the window after it. Both compares are against the wrapped tile counter, so
+    // both are constants once the fabric is built.
+    wire signed [ACCW-1:0] res  [0:N*N-1];
+    wire                   w_en [0:N*N-1];
+    wire                   w_cap[0:N*N-1];
+    genvar gs;
+    generate
+        for (gs = 0; gs < N*N; gs = gs + 1) begin : g_stream
+            localparam integer RC = (gs / N) + (gs % N);
+            assign w_en[gs]  = en;
+            assign w_cap[gs] = en & (ts == (RC % KLE));
+            reg signed [ACCW-1:0] r;
+            always @(posedge clk or negedge rst_n) begin
+                if (!rst_n)        r <= {ACCW{1'b0}};
+                else if (w_cap[gs]) r <= acc[gs];
+            end
+            assign res[gs] = r;
+        end
+    endgenerate
+"""
+    text = text.replace(decl, decl + gate, 1)
+
+    if "assign c_bus[IDX*ACCW +: ACCW] = acc[IDX];" not in text:
+        raise Illegal("streaming transform: the per element bus assignment moved")
+    text = text.replace("assign c_bus[IDX*ACCW +: ACCW] = acc[IDX];",
+                        "assign c_bus[IDX*ACCW +: ACCW] = res[IDX];", 1)
+    return text
+
+
 def emit_array(spec: ArchSpec) -> str:
     f = spec.fabric
     if f.multiplex == "share2":
@@ -884,7 +1007,10 @@ endmodule
     assign out_valid = ov_cyc;
 endmodule
 """)
-    return "".join(out)
+    text = "".join(out)
+    if getattr(f, "port", "gen0") == "stream_out":
+        text = _streaming_full(spec, text)
+    return text
 
 
 # ------------------------------------------------------------------------- shim

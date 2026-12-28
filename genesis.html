@@ -187,7 +187,7 @@
 <body>
 <div class="wrap">
 
-                      <div class="pageNav">
+                        <div class="pageNav">
     <span class="mark2">Tessera</span>
     <a href="index.html">demo</a>
     <a href="design.html">hardware</a>
@@ -485,6 +485,51 @@
     </p>
   </section>
 
+  <section id="generation-6">
+    <h2><span>generation 6</span>The same contract where the port is not the bottleneck</h2>
+    <p>
+      Generation 5 ended on a number worth reading twice: a streaming tile costs <i>the port</i>
+      and nothing else. On the half-rate fabric that is two cycles per tap — a floor no queue,
+      buffer or cleverer readout can beat, because the port itself is slower than anything the
+      array does. So the plan for this generation was an output queue, and the measurement
+      retired it. The question that survives is what the same contract is worth on the fabric
+      that consumes a tap every cycle.
+    </p>
+    <table>
+      <thead><tr><th>candidate</th><th style="text-align:right">taps per tile</th>
+        <th style="text-align:right">interval</th><th style="text-align:right">cycles per tap</th>
+        <th style="text-align:right">cells</th><th style="text-align:right">mapped area</th></tr></thead>
+      <tbody>
+        <tr><td>the transcribed baseline</td><td class="num">8</td><td class="num">22</td>
+          <td class="num">2.75</td><td class="num">42,192</td><td class="num">326,910 µm²</td></tr>
+        <tr><td>streaming, half rate port (gen 5)</td><td class="num">16</td><td class="num">32</td>
+          <td class="num">2.00</td><td class="num">41,198</td><td class="num">362,002 µm²</td></tr>
+        <tr><td><b>streaming, one tap per cycle</b></td><td class="num">16</td><td class="num">16</td>
+          <td class="num"><b>1.00</b></td><td class="num">51,816</td><td class="num">403,311 µm²</td></tr>
+        <tr><td>the same at <code>klen_build</code> 24</td><td class="num">24</td><td class="num">24</td>
+          <td class="num"><b>1.00</b></td><td class="num">51,878</td><td class="num">405,175 µm²</td></tr>
+        <tr><td>the same at <code>klen_build</code> 32</td><td class="num">32</td><td class="num">32</td>
+          <td class="num"><b>1.00</b></td><td class="num">51,745</td><td class="num">405,053 µm²</td></tr>
+      </tbody>
+    </table>
+    <p class="note">
+      <b>One cycle per tap</b>, counted by the bench that decided the contract: <b>2.00× the
+      throughput of generation 5 and 2.75× the hand-written baseline</b>, for <b>9,624 more
+      cells</b> (+76,401 µm²). This is the first candidate in the catalogue that is faster than
+      the design it came from and clearly bigger than it — the opposite end of the front from
+      generation 4's smallest-in-both. Both ends are on this page, because a front with one end
+      published is a brochure.
+    </p>
+    <p class="note">
+      The contract did not change between generations 5 and 6 — only the fabric it was built on.
+      What the emitter had to learn: on a full-rate element the seed input already exists, so
+      streaming there is array control and nothing else. Every element accumulates every cycle,
+      its window starts at its own skew, and the array captures each finished sum on the very
+      edge that seeds the next window. The refusals carry over unchanged: one tile length, fixed
+      when the fabric is built, and a period of at least <code>2N</code>.
+    </p>
+  </section>
+
   <section id="the-range">
     <h2><span>the second opinion</span>A bench per interface, not one bench for everything</h2>
     <p>
@@ -605,12 +650,13 @@
           the latency, so the criterion fired, exactly as written. What is sold from here is not
           a better mesh: it is the evidence layer that decided this in three generations instead
           of three tape-outs, and the front of measured trades a customer can choose from.</p></div>
-      <div class="card"><span class="n">generation 6</span><h3>An output queue, so the period can be short</h3>
-        <p>Generation 5 deleted the drain and made the tile period the tap period. What it cannot do
-          is make the period <i>shorter</i> than the skew spread, because one pulse per period has to
-          carry one whole tile. A small output queue removes that constraint, which is what a
-          candidate below <code>klen_build = 2N</code> needs — and it is the first place where the
-          generated bench has to check a queue's back-pressure, not just a tile's arithmetic.</p></div>
+      <div class="card"><span class="n">generation 7</span><h3>The capture, cheaper</h3>
+        <p>What generation 6 costs is the capture: one result register per element, thirty-two bits
+          each, which is most of the cells it added. The period is at least <code>2N</code> cycles
+          and the array has N columns, so a rotating N-per-cycle readout into one output bus would
+          replace those registers with a mux and a handful of edge registers — same contract, same
+          interval, fewer cells. That is the next measurement, and it is the one that decides
+          whether the fast end of the front is also an affordable one.</p></div>
       <div class="card"><span class="n">gate 2</span><h3>Verification that fires outside this repository</h3>
         <p>A customer's continuous integration rejects a change because the design stopped
           being equivalent to their reference. That is the moment the ledger is real.</p></div>

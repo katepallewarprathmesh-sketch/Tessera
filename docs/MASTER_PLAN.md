@@ -271,9 +271,30 @@ energy per inference, verified end to end.
    2N - 2 step skew spread plus a step of slack before it can carry a consistent tile — at
    `klen_build = 15` on an 8 by 8 fabric every tile arrived on time and was wrong.
 
-   **Generation 6, next:** an output queue, which is what removes the `2N` floor — a
-   back-pressured queue lets the period be shorter than the skew spread, and it is the first
-   candidate where the generated bench has to check back-pressure rather than only arithmetic.
+1d. ~~**Generation 6: the contract where the port is not the bottleneck**~~ — **done**,
+   `experiments/genesis_g6.py` and `reports/genesis/generation6.json`. Generation 5 left one
+   number worth reading twice: a streaming tile costs *the port and nothing else*. On the half
+   rate fabric that is two cycles per tap, so no queue, no deeper buffer and no cleverer
+   readout can go faster — the published plan for this generation was an output queue, and the
+   measurement says it would have bought latency and no throughput. So the same contract was
+   built on the fabric that consumes a tap every cycle:
+
+   `g5_stream_gen0_mesh8x8 ac544bb1d606` at `klen_build` 16 — **51,816 cells, 16 cycles per 16
+   taps = 1.00 cycles/tap**, pass on the generated bench with the interval counted and equal to
+   the declared period. That is **2.00× generation 5's throughput and 2.75× the baseline's** for
+   **+9,624 cells** against the baseline. It is the fastest candidate in the catalogue and it is
+   not the smallest: the front now has both ends published, and this is the fast one.
+
+   What it needed in the emitter: the full rate element already has a seed input (`clear` loads
+   the product instead of adding it), so streaming on that fabric is array control only — every
+   element accumulates every cycle, its window starts at its own skew `i+j`, and the array
+   captures each element's finished sum on the edge that seeds the next window. The half rate
+   array needed a pair module for this; the full rate one needed no new element at all.
+
+   **Generation 7, next:** the capture is what this costs — N² result registers, 32 bits each,
+   which is most of the 9,624 added cells. The period is `klen >= 2N` cycles and the array has
+   N columns, so a rotating N-per-cycle readout into one bus can replace those registers with a
+   mux and N edge registers, and the contract does not move. That is the next measurement.
 2. ~~`mult_share2` mutation~~ — **done**, `reports/genesis/generation3.json`, five
    candidates. It passes the unmodified bench with 0 mismatches at the counted 46 cycles and
    is 12.3 % smaller, 2.09× slower and 1.4 % larger in area. This was the last generation

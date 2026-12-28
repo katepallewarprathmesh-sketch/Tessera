@@ -325,6 +325,45 @@ Rules this generation adds, all asserted in the suite:
   generations' numbers were not renamed to make the comparison look better — they are quoted
   at their own klen, and the throughput column is where the comparison happens.
 
+Generation 6 asks what that contract is worth where the port is not the bottleneck. Generation
+5's own numbers answer it: a streaming tile costs the tap period and nothing else, so on the half
+rate fabric two cycles per tap is a floor no queue, buffer or smarter readout can beat. The plan
+for this generation was an output queue; the measurement retired it and the report says so, rather
+than quietly re-planning. The same contract was built on the fabric that consumes a tap per cycle:
+
+`make genesis-g6` writes `reports/genesis/generation6.json` from two full rate parents, four
+candidates, every one decided by the bench generated for the streaming contract:
+
+| candidate | taps per tile | interval | cycles/tap | cells | mapped area |
+| --- | --- | --- | --- | --- | --- |
+| `gen0_mesh8x8` (baseline, reference bench) | 8 | 22 | 2.75 | 42,192 | 326,910 µm² |
+| `g5_stream_…_ladder` (generation 5, half rate) | 16 | 32 | 2.00 | 41,198 | 362,002 µm² |
+| **`g5_stream_gen0_mesh8x8` at `klen_build` 16** | 16 | 16 | **1.00** | 51,816 | 403,311 µm² |
+| the same at 24 / 32 | 24 / 32 | 24 / 32 | **1.00** | 51,878 / 51,745 | ~405,000 µm² |
+
+Measured against the same work: **2.00× generation 5's throughput and 2.75× the baseline's**,
+for **9,624 more cells** than the baseline (+76,401 µm²). This is the first candidate in the
+catalogue that is faster than the design it came from *and* clearly bigger than it — the other
+end of the front from generation 4's smallest-in-both — and both ends are published on the same
+page. The counted interval equals the declared period on every candidate, and the declared
+period is `klen`, not `2 x klen`: the contract did not change, the port did.
+
+What this generation added:
+
+- **The output contract is no longer a half rate contract.** `Fabric.port` validation now accepts
+  `stream_out` on any wavefront fabric, and `latency_rule()` returns the tile period for the
+  fabric it is on — `klen` at one tap a cycle, `2 x klen` on the half rate one. The interval is a
+  property of the port, which is why the same mutation is worth twice as much here.
+- **A second streaming emitter path, with the same bench.** The full rate element already has a
+  seed input (`clear` loads the product instead of adding it), so the transform is array control
+  only: every element accumulates every cycle, its window starts at its own skew `i+j`, the
+  array captures each finished sum on the edge that seeds the next window, and the readout
+  pulses once per period. The half rate path is untouched, and `d85a6738d250`'s three artifacts
+  still re-derive byte for byte — asserted in the suite.
+- **The `klen_build >= 2N` floor survives the port change.** The skew spread is `2N - 2` steps
+  whichever port the fabric speaks, and the readout still needs one cycle of slack after the last
+  capture before the first element of the next tile overwrites it.
+
 ### The claim ledger
 
 `make genesis-verify` signs every candidate's evidence and then verifies it. A bundle holds
@@ -344,7 +383,7 @@ description at verification time**, not hashed from whatever sits in `build/`. U
 generation 3 the check hashed the leftovers, so nine bundles verified against files the
 current emitter no longer produced — a signature that proves a file exists is not a signature
 over a design. Tool output (the logs) is still hashed where it sits, and only re-derived
-under `--rerun`. All thirty-nine bundles were re-signed from re-derived artifacts; two ids
+under `--rerun`. All forty-three bundles were re-signed from re-derived artifacts; two ids
 that predated the field-omission rule (`6c73b908da5c`, `b4fab49f7c05`) could not be
 reproduced from their own records and were retired in favour of `d85a6738d250` and
 `eaac1fa3c8a7`, which carry fuller evidence.

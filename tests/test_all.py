@@ -914,11 +914,9 @@ def main() -> int:
 
     print("\n--- genesis generation 5: the output contract, or stop paying for the drain ---")
     _g5 = _apply("stream_output", _half)[0]
-    check("the streaming contract is refused on a fabric that cannot carry it",
-          _raises(_Illegal, _apply, "stream_output", _base),
-          "a full rate fabric is refused: its tap stream is the bottleneck already")
-    check("the streaming contract is refused without a build time tile length",
-          _raises(_Illegal, _apply, "stream_output", _half, klen=8),
+    check("the streaming contract is refused without a legal tile period",
+          _raises(_Illegal, _apply, "stream_output", _half, klen=8)
+          and _raises(_Illegal, _apply, "stream_output", _base, klen=8),
           "a period shorter than the skew spread would hand out a mixture of two tiles, "
           "so it is refused rather than emitted")
     check("a streaming candidate is one machine with one id",
@@ -985,6 +983,53 @@ def main() -> int:
     else:
         skip("the streaming bench is inside the signed bundle of the streaming candidate",
              "no bundle for the streaming candidate on this machine")
+
+    print("\n--- genesis generation 6: the same contract where the port is not the bottleneck ---")
+    _g6 = _apply("stream_output", _base)[0]
+    check("the output contract is no longer a half rate contract",
+          _g6.fabric.port == "stream_out" and _g6.fabric.multiplex == "none"
+          and _raises(_Illegal, _apply, "stream_output", _g6),
+          f"{_g6.name} {_g6.digest()} streams from a full rate fabric, and the contract still "
+          "cannot be applied twice")
+    check("the contract's number is the port's period, not a constant",
+          _g6.fabric.latency_at(8, 16) == 16
+          and _g5.fabric.latency_at(8, _g5.fabric.klen_build) == 2 * _g5.fabric.klen_build,
+          f"klen cycles at one tap per cycle against 2 x klen on the half rate port, for the "
+          "same contract")
+    _f6 = _emit.emit(_g6)["array.sv"]
+    check("the full rate streaming path is array control, not a new element",
+          "g_stream" in _f6 and "pulse_q" in _f6 and "res[IDX]" in _f6
+          and "cyc < lat_now" not in _f6,
+          "per element windows on the wrapped tile counter, the countdown gone, and no change "
+          "to the element module")
+    _g6path = os.path.join(root_dir, "reports/genesis/generation6.json")
+    _g6rep = json.load(open(_g6path))
+    _g6rows_ok = all(json.load(open(os.path.join(root_dir, "reports/genesis/candidates",
+                                                 r["record"]["digest"] + ".json")))["arch"]
+                     == r["record"]["arch"] for r in _g6rep["rows"])
+    _g6v = _g6rep["verdict"]
+    check("the generation 6 report is read from the records, not typed by hand",
+          _g6rows_ok and len(_g6rep["rows"]) >= 3,
+          f"{len(_g6rep['rows'])} candidates, every row matching its record in the catalogue")
+    _g6int = all(r["record"]["verify"]["bench_declared_latency"]
+                 == r["record"]["verify"]["latency_at_spec_n"] == r["klen_build"]
+                 for r in _g6rep["rows"]
+                 if r["record"]["verify"].get("status") == "pass")
+    check("a streaming candidate on the full rate fabric counts the period it declared",
+          _g6int and all(r["cycles_per_tap"] == 1.0 for r in _g6rep["rows"]),
+          "one cycle per tap on every candidate, counted and equal to the declared klen")
+    _g6b = _g6v.get("versus_baseline") or {}
+    _g6c = _g6v.get("versus_generation5") or {}
+    check("the generation 6 result publishes the speed and the size together",
+          _g6b.get("faster") is True and _g6b.get("smaller") is False
+          and _g6b.get("throughput_gain", 0) > 2.5 and _g6b.get("cells_delta", 0) > 0,
+          f"{_g6b.get('throughput_gain', 0):.2f}x the baseline's throughput for "
+          f"{_g6b.get('cells_delta', 0):+.0f} cells: the fast end of the front, and it is the "
+          "big one")
+    check("the second generation of streaming is twice the first, and says why",
+          abs(_g6c.get("throughput_gain", 0) - 2.0) < 1e-9
+          and _g6c.get("cycles_per_tap") == 2.0,
+          "2.00x generation 5: the contract is identical and the port is twice as fast")
 
     print("\n--- genesis ledger: a signature must survive a change of emitter ---")
     from genesis import emit as _ledger_emit, ledger as _ledger
