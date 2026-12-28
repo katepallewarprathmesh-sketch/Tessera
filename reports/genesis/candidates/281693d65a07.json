@@ -1,0 +1,62 @@
+{
+ "arch": {
+  "acc": {
+   "readout": "direct",
+   "style": "per_pe",
+   "width": 32
+  },
+  "cols": 8,
+  "dataflow": "output_stationary",
+  "klen_build": 16,
+  "multiplex": "share2",
+  "pe": {
+   "acc_width": 32,
+   "style": "fwd",
+   "width": 8
+  },
+  "port": "stream_out",
+  "rows": 8,
+  "schedule": "mult2",
+  "skew": {
+   "style": "shift"
+  }
+ },
+ "candidate": "g5_stream_g4_halfrate_g3_share2_gen0_mesh8x8",
+ "digest": "281693d65a07",
+ "generation": 3,
+ "mutation": "the output contract: finished tiles stream out on the tap period instead of the array draining a window, so the drain phase leaves the schedule and the tile interval becomes a build time constant -- paid for by a fixed tile length and by needing a generated bench that does not wait for a drain",
+ "parents": [
+  "g4_halfrate_g3_share2_gen0_mesh8x8"
+ ],
+ "synth": {
+  "area_um2": 361885.8272,
+  "array_rows": 8,
+  "cells": 41087,
+  "corner": "tt_025C_1v80",
+  "flops": 6114,
+  "library": "sky130_fd_sc_hd__tt_025C_1v80_nolp.lib",
+  "period_ps": 5000,
+  "simulated_at": "N=4, by chip/tb/tb_systolic_array.v",
+  "status": "ok",
+  "tier": "synth",
+  "top": "systolic_array"
+ },
+ "verify": {
+  "accumulators_checked": 512,
+  "bench": "genesis/emit_bench.py, generated for contract stream_out",
+  "bench_declared_latency": 32,
+  "bench_kind": "generated",
+  "bench_sha256": "fe77a3bdbfa673809479e3a8bd2861a205e0a4e81073a977c9fab6932e1a028e",
+  "latency_at_bench_n": 32,
+  "latency_at_spec_n": 32,
+  "latency_check": "agrees",
+  "latency_measured_at_bench_n": 32,
+  "latency_rule": "2 x klen (tile period: the drain is gone and the next tile starts at once)",
+  "macs_exercised": 8192,
+  "mismatches": 0,
+  "port_contract": "stream_out",
+  "status": "pass",
+  "tier": "rtl_sim",
+  "tiles": 8
+ }
+}

@@ -155,6 +155,41 @@ def half_rate_port(parent: ArchSpec) -> ArchSpec:
         port="half_rate")
 
 
+def stream_output(parent: ArchSpec, klen: int = 0) -> ArchSpec:
+    """The output contract: the array streams finished tiles instead of draining a window.
+
+    Today a tile is a window: the port fills the array, the array accumulates, then the array
+    drains, and only the last step of that schedule carries a result. The output contract
+    deletes the drain instead of rearranging it. One start pulse, then taps that never stop;
+    every element accumulates on every step with its own window, and at its own boundary it
+    moves the finished sum into a result register and seeds the next window with the product
+    that just arrived. The tile period becomes a build time constant -- the counter wraps,
+    which is one comparator, where a runtime divisor would be a divider in every element's
+    control path -- so the tile length is fixed when the fabric is built.
+
+    What it costs, on the record: the period has to be at least 2N steps. The elements
+    finish one tile's sum spread over 2N-2 steps of skew, and one output pulse per period
+    needs the skew spread plus a step of slack before it can carry a consistent tile. Below
+    that, a shorter period silently mixes two tiles, so it is refused -- the fix at that
+    point is an output queue, which is a different generation's work.
+    """
+    f = parent.fabric
+    if f.port == "stream_out":
+        raise Illegal("this candidate already streams its tiles")
+    if f.multiplex != "share2":
+        raise Illegal("the streaming contract is emitted for the half rate fabric only: "
+                      "on a full rate fabric the tap stream is the bottleneck already")
+    n = max(f.rows, f.cols)
+    kle = int(klen) or 2 * n
+    return parent.replace(
+        "g5_stream_" + parent.name,
+        "the output contract: finished tiles stream out on the tap period instead of the "
+        "array draining a window, so the drain phase leaves the schedule and the tile "
+        "interval becomes a build time constant -- paid for by a fixed tile length and by "
+        "needing a generated bench that does not wait for a drain",
+        port="stream_out", klen_build=kle)
+
+
 def crossover(a: ArchSpec, b: ArchSpec, name: str) -> ArchSpec:
     """Combine two parents field by field.
 
@@ -190,6 +225,10 @@ MUTATIONS: Dict[str, Tuple[Callable[..., ArchSpec], str]] = {
                          "accumulate path for one cycle of latency"),
     "skew_ladder": (skew_ladder, "delay chains cut to the depth each lane is read at: "
                                  "less storage, identical wiring at the edge"),
+    "stream_output": (stream_output,
+                      "nothing stops between tiles: each element captures its own finished "
+                      "sum into a result register and the drain phase disappears, so a tile "
+                      "costs the tap period rather than the full latency"),
     "half_rate_port": (half_rate_port,
                        "the port contract holds each tap for two cycles, which deletes the "
                        "elastic input buffer a half rate fabric would otherwise need, and "
@@ -212,12 +251,17 @@ DEFERRED: Dict[str, str] = {
 }
 
 
-def apply(name: str, parent: ArchSpec) -> List[ArchSpec]:
-    """Apply one named mutation; raise Illegal if the parent cannot take it."""
+def apply(name: str, parent: ArchSpec, **kw) -> List[ArchSpec]:
+    """Apply one named mutation; raise Illegal if the parent cannot take it.
+
+    `kw` exists for the mutations whose parameter is the point -- the streaming contract's
+    tile length is chosen when the fabric is built, so it is an argument, not a default
+    hidden inside the operator.
+    """
     if name not in MUTATIONS:
         raise Illegal(f"no mutation named {name!r}; offered: {sorted(MUTATIONS)}")
     op, _why = MUTATIONS[name]
-    return [op(parent)]
+    return [op(parent, **kw)]
 
 
 def offered() -> List[str]:

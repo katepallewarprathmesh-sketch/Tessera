@@ -84,6 +84,10 @@ def materialise(spec: ArchSpec) -> Dict[str, str]:
 def _contract_klens(spec: ArchSpec) -> tuple:
     """The klen values a candidate is decided at: below N, at N, and above it if allowed."""
     n = max(spec.fabric.rows, spec.fabric.cols)
+    if getattr(spec.fabric, "port", "gen0") == "stream_out":
+        # A streaming candidate has one tile length, fixed when it was built: sweeping klen
+        # would be sweeping a parameter the hardware does not have.
+        return (int(spec.fabric.klen_build),)
     want = sorted({max(1, n // 2), n, 2 * n})
     limit = spec.fabric.klen_limit(n)
     if limit:
@@ -148,8 +152,15 @@ def verify(spec: ArchSpec, paths: Dict[str, str]) -> Dict[str, object]:
         # and proves the data, not the timing; the timing is checked separately, by
         # counting cycles in measure() below.
         "latency_rule": spec.fabric.latency_rule(),
-        "latency_at_bench_n": spec.fabric.latency_at(4, 4),
-        "latency_at_spec_n": spec.fabric.latency(spec.fabric.rows),
+        "latency_at_bench_n": (spec.fabric.latency_at(
+            max(spec.fabric.rows, spec.fabric.cols), spec.fabric.klen_build)
+            if getattr(spec.fabric, "port", "gen0") == "stream_out"
+            else spec.fabric.latency_at(4, 4)),
+        # A streaming fabric's contract number is its tile interval, and the klen it was
+        # built for is the only klen it has -- so that is the klen the rule is evaluated at.
+        "latency_at_spec_n": spec.fabric.latency(
+            spec.fabric.klen_build if getattr(spec.fabric, "port", "gen0") == "stream_out"
+            else spec.fabric.rows),
         "bench": bench_note,
         "tiles": int(m.group(1)) if m else None,
         "accumulators_checked": int(m.group(2)) if m else None,
@@ -362,7 +373,17 @@ def evaluate(spec: ArchSpec, synth: bool = True, record: bool = True) -> Dict[st
     rec["verify"] = verify(spec, paths)
     # a declared latency is a claim; this counts the same design's cycles so the claim is
     # checked on every candidate, not only on the baseline
-    if rec["verify"]["status"] == "pass":
+    if rec["verify"]["status"] == "pass" and \
+            getattr(spec.fabric, "port", "gen0") == "stream_out":
+        # The counting bench drives the reference contract, which a streaming fabric does not
+        # speak. Its own bench already counts the number that matters -- the interval between
+        # finished tiles -- so that count is what the claim is checked against, and the
+        # record says which bench produced it.
+        counted = rec["verify"].get("bench_declared_latency")
+        rec["verify"]["latency_measured_at_bench_n"] = counted
+        rec["verify"]["latency_check"] = (
+            "agrees" if counted == rec["verify"].get("latency_at_spec_n") else "disagrees")
+    elif rec["verify"]["status"] == "pass":
         got = measure(spec, paths)
         rec["verify"]["latency_measured_at_bench_n"] = got.get("measured")
         rec["verify"]["latency_check"] = ("agrees" if got.get("agrees") else

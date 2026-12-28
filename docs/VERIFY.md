@@ -274,6 +274,57 @@ Three rules this generation had to add, all of them asserted in the suite:
   `PORT_CONTRACTS`, and the half rate contract is refused on a full rate fabric: a slower
   interface that buys nothing is not a candidate.
 
+Generation 5 rewrites the *output* contract, and it is the first generation that deletes a
+phase rather than rearranging one. Today a tile is a window: fill, accumulate, drain, and only
+the last step of that schedule carries a result. In the streaming contract one start pulse is
+followed by taps that never stop; every element accumulates on every step with its own window,
+and at its own boundary it captures the finished sum into a result register and seeds the next
+window with the product that just arrived. Nothing is cleared between tiles, so a tile costs
+the tap period instead of the full latency.
+
+`make genesis-g5` writes `reports/genesis/generation5.json` from three parents. Every
+candidate is decided by the bench generated for the streaming contract, which drives eight
+tiles back-to-back and checks each tile against a golden model at its own output pulse:
+
+| candidate | taps per tile | interval | cycles/tap | cells | mapped area |
+| --- | --- | --- | --- | --- | --- |
+| `gen0_mesh8x8` (baseline, reference bench) | 8 | 22 | 2.75 | 42,192 | 326,910 µm² |
+| `g4_halfrate_g3_share2_g2_ladder_gen0_mesh8x8` (generation 4) | 8 | 46 | 5.75 | 33,965 | 291,675 µm² |
+| `g5_stream_…_ladder` at `klen_build` 16 | 16 | 32 | **2.00** | 41,198 | 362,002 µm² |
+| `g5_stream_…_ladder` at `klen_build` 24 | 24 | 48 | **2.00** | 41,504 | 363,292 µm² |
+| `g5_stream_…_ladder` at `klen_build` 32 | 32 | 64 | **2.00** | 40,572 | 363,032 µm² |
+
+The counted interval equals the declared period on every candidate, and the interval is
+`2 x klen_build` exactly: the array now runs at the port's full bandwidth, one tap every two
+cycles, with nothing spent on filling or draining. Measured against the same work:
+
+- **versus generation 4, 2.88x the throughput** (5.75 -> 2.00 cycles/tap) for **+7,233 cells
+  and +70,327 µm²**. The capture registers are the cost: two per pair, and they are the reason
+  this generation is a trade rather than a free win.
+- **versus the baseline, 1.38x the throughput** (2.75 -> 2.00 cycles/tap) at **994 fewer
+  cells** — and **+35,092 µm² more area**. So this is the first candidate that is both smaller
+  in cells and faster than the design it came from *on the throughput axis*, and it is not
+  smaller in area. Both halves of that sentence are in the report.
+
+Rules this generation adds, all asserted in the suite:
+
+- **The tile length is build time.** `Fabric.klen_build` is part of the description, because the
+  tile counter wraps and a wrap against a runtime divisor would be a divider in every element's
+  control path. A streaming fabric has one tile length and cannot be swept: the generated bench
+  drives that length and checks the data at every pulse.
+- **A period shorter than the skew spread is refused.** The elements finish one tile's sum
+  spread over `2N - 2` steps, and a single output pulse per period needs that spread plus one
+  step of slack. `klen_build < 2N` raises, with the reason, instead of emitting an array that
+  hands out a mixture of two tiles — which is what `klen_build = 15` on an 8 by 8 fabric did
+  while it was being built: 8 tiles arrived at the counted period and every one of them was
+  wrong.
+- **The contract's number is the interval, not the latency.** A streaming array is never asked
+  how long one tile takes, only how often tiles come out, so `latency_rule()` says so and the
+  record's latency axis is the interval. The fill is still reported underneath it (`fill only:
+  the first finished tile appeared at 64 cycles`) so nothing is hidden, and the previous
+  generations' numbers were not renamed to make the comparison look better — they are quoted
+  at their own klen, and the throughput column is where the comparison happens.
+
 ### The claim ledger
 
 `make genesis-verify` signs every candidate's evidence and then verifies it. A bundle holds
@@ -293,7 +344,7 @@ description at verification time**, not hashed from whatever sits in `build/`. U
 generation 3 the check hashed the leftovers, so nine bundles verified against files the
 current emitter no longer produced — a signature that proves a file exists is not a signature
 over a design. Tool output (the logs) is still hashed where it sits, and only re-derived
-under `--rerun`. All thirty-two bundles were re-signed from re-derived artifacts; two ids
+under `--rerun`. All thirty-nine bundles were re-signed from re-derived artifacts; two ids
 that predated the field-omission rule (`6c73b908da5c`, `b4fab49f7c05`) could not be
 reproduced from their own records and were retired in favour of `d85a6738d250` and
 `eaac1fa3c8a7`, which carry fuller evidence.

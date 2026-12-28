@@ -251,10 +251,29 @@ energy per inference, verified end to end.
    the first generated candidate in the catalogue that is smaller in both cells and mapped
    area than the hand-written baseline. Gate G1 stays fired: it is not faster.
 
-   **Generation 5, next:** the same move on the output side. A partial-sum drain port lets
-   the array tile along k without a second accumulator array, and a back-to-back tile start
-   hides the drain that the 22-cycle baseline still pays in full. The mechanisms it needs —
-   a `port` value, an emitter path, a generated bench, a declared interface — all exist.
+1c. ~~**Generation 5: a streaming output contract**~~ — **done**, `experiments/genesis_g5.py`
+   and `reports/genesis/generation5.json`. One start pulse, then taps that never stop: every
+   element accumulates on every step over its own window and captures its finished sum into a
+   result register at its own boundary, so the drain phase leaves the schedule and a tile costs
+   the tap period:
+
+   `g5_stream_g4_halfrate_g3_share2_g2_ladder_gen0_mesh8x8 316f535afc90` at `klen_build` 16 —
+   **41,198 cells, 32 cycles per 16 taps = 2.00 cycles/tap**, pass on the generated bench with
+   the interval counted and equal to the declared period. Against generation 4 (5.75
+   cycles/tap) that is **2.88× the throughput for 7,233 more cells and 70,327 um2 more area**;
+   against the baseline (2.75 cycles/tap) it is **1.38× the throughput at 994 fewer cells** and
+   35,092 um2 more area. The first candidate in the catalogue that is both smaller in cells and
+   faster than the design it came from, and not smaller in area — both halves published.
+
+   Two rules it had to add: the tile length is a build-time parameter (`Fabric.klen_build`),
+   because a wrapped counter against a runtime divisor is a divider in every element's control
+   path; and `klen_build >= 2N` is enforced, because one output pulse per period needs the
+   2N - 2 step skew spread plus a step of slack before it can carry a consistent tile — at
+   `klen_build = 15` on an 8 by 8 fabric every tile arrived on time and was wrong.
+
+   **Generation 6, next:** an output queue, which is what removes the `2N` floor — a
+   back-pressured queue lets the period be shorter than the skew spread, and it is the first
+   candidate where the generated bench has to check back-pressure rather than only arithmetic.
 2. ~~`mult_share2` mutation~~ — **done**, `reports/genesis/generation3.json`, five
    candidates. It passes the unmodified bench with 0 mismatches at the counted 46 cycles and
    is 12.3 % smaller, 2.09× slower and 1.4 % larger in area. This was the last generation

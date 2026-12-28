@@ -30,7 +30,8 @@ SCHEMA_VERSION = 1
 
 # Fields the representation gained after Generation 0 was measured, and the value each of
 # them has for Gen 0's machine. A field at this value is not part of a candidate's id.
-GEN0_FIELD_VALUES = {("pe", "pipe"): "none", ("multiplex",): "none", ("port",): "gen0"}
+GEN0_FIELD_VALUES = {("pe", "pipe"): "none", ("multiplex",): "none", ("port",): "gen0",
+                     ("klen_build",): 0}
 
 # The closed vocabularies. A value outside these is not "unusual", it is invalid:
 # the emitters have code paths for exactly these and no others.
@@ -45,7 +46,7 @@ MULTIPLEX = ("none", "share2")
 # one bench that decides it. A structure that needs different pins needs a different
 # contract, and a contract with no bench emitter cannot decide anything, so it is refused
 # rather than emitted. Gen 0's contract is the reference bench in chip/tb/, unmodified.
-PORT_CONTRACTS = ("gen0", "half_rate")
+PORT_CONTRACTS = ("gen0", "half_rate", "stream_out")
 ACC_STYLES = ("per_pe",)
 READOUTS = ("direct", "registered")
 DATAFLOWS = ("output_stationary",)
@@ -179,6 +180,12 @@ class Fabric:
     # Anything else is a different interface with its own generated bench, and is refused
     # here if no bench can be emitted for it.
     port: str = "gen0"
+    # klen_build: the tile length this fabric is built for, or 0 for a runtime klen pin.
+    # A streaming fabric wraps its tile counter, and a wrap needs a compile-time period: a
+    # runtime divisor would be a divider in the control path of every element. So the
+    # streaming contract fixes the tile length when the RTL is generated, and pays for the
+    # throughput with a build-time parameter instead of a runtime one.
+    klen_build: int = 0
 
     def validate(self) -> None:
         if self.rows < 1 or self.cols < 1:
@@ -207,6 +214,33 @@ class Fabric:
                 raise Illegal(f"share2 needs a power of two fabric, N = {self.rows}")
             if self.pe.style != "fwd" or self.pe.pipe != "none":
                 raise Illegal("share2 is only emitted for the forwarded, unpipelined element")
+        if self.klen_build < 0 or self.klen_build > 4096:
+            raise Illegal(f"klen_build {self.klen_build} outside 0..4096")
+        if self.port == "stream_out":
+            if self.multiplex != "share2":
+                raise Illegal("the streaming contract is emitted for the half rate fabric only")
+            if self.klen_build < 1:
+                raise Illegal("the streaming contract needs a build time klen: its tile "
+                              "counter wraps, and a wrap with a runtime divisor is a divider "
+                              "in every element's control path")
+            spread = 2 * max(self.rows, self.cols)
+            if self.klen_build < spread:
+                # The readout hands out one pulse per tile period, and the elements finish a
+                # tile's sum spread over the skew, first element's boundary to last. If the
+                # period is shorter than that spread, the first element has already started
+                # the tile after next when the last one finishes this one, and one pulse
+                # cannot carry a consistent tile. The fix is a deeper output queue, which is
+                # generation 6's problem -- not a quieter contract that silently returns a
+                # mixture of two tiles.
+                raise Illegal(
+                    f"the streaming contract needs klen_build >= 2N = {spread} on this "
+                    f"fabric: the elements finish one tile's sum spread over 2N-2 steps of "
+                    f"skew, so the tile period needs the skew spread plus one step of slack "
+                    f"before a single output pulse can carry a consistent tile. Below that "
+                    f"the fix is an output queue, not a shorter period (klen_build = "
+                    f"{self.klen_build})")
+        elif self.klen_build:
+            raise Illegal("klen_build is only meaningful for the streaming contract")
         if self.port == "half_rate" and self.multiplex != "share2":
             # A half rate contract on a full rate fabric is a slower interface for nothing:
             # the contract exists because the fabric consumes half as often as the port
@@ -227,6 +261,12 @@ class Fabric:
         """
         extra = (1 if self.pe.pipe == "prod" else 0) + \
                 (1 if self.acc.readout == "registered" else 0)
+        if getattr(self, "port", "gen0") == "stream_out":
+            # Streaming changes the question: a tile does not have to finish before the next
+            # one starts, so the tile's own latency no longer sets throughput. The number the
+            # contract promises -- and the number to compare between generations -- is the
+            # interval between finished tiles, which is the tap period and nothing else.
+            return 2 * klen
         if self.multiplex == "share2":
             # Every hop costs two cycles, so the fill and the drain double along with the
             # stream: the whole schedule runs at half rate, it is not just the streaming
@@ -258,7 +298,9 @@ class Fabric:
 
     def latency_rule(self) -> str:
         """The rule as it is written on a report, derived from the fields, not copied."""
-        if self.multiplex == "share2":
+        if getattr(self, "port", "gen0") == "stream_out":
+            base = "2 x klen (tile period: the drain is gone and the next tile starts at once)"
+        elif self.multiplex == "share2":
             base = ("2 x (2N + klen - 2) + 2 tap register"
                     if getattr(self, "port", "gen0") == "half_rate"
                     else "2 x (2N + klen - 2) + 2 elastic buffer")
@@ -366,6 +408,7 @@ class ArchSpec:
             schedule=f.get("schedule", "wavefront"),
             multiplex=f.get("multiplex", "none"),
             port=f.get("port", "gen0"),
+            klen_build=int(f.get("klen_build", 0)),
         )
         spec = ArchSpec(name=str(d["name"]), fabric=fabric,
                         generation=int(d.get("generation", 0)),

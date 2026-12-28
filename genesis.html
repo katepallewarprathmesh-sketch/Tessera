@@ -311,6 +311,63 @@
   </section>
 
   <section>
+    <h2><span>generation 5</span>Stop paying for the drain</h2>
+    <p>
+      Every generation so far rearranged a schedule whose shape nobody questioned: the port fills
+      the array, the array accumulates, the array drains, and only the last step of that schedule
+      carries a result. A tile therefore costs the <i>whole</i> latency — 46 cycles on the 8 × 8
+      half-rate fabric at <code>klen</code> 8 — of which 8 steps do work. Generation 5 deletes the
+      drain instead of rearranging it: one start pulse, then taps that never stop. Each element
+      accumulates on every step over its own window, and at its own boundary it captures the
+      finished sum into a result register and seeds the next window with the product that just
+      arrived. Nothing is ever cleared between tiles.
+    </p>
+    <table>
+      <thead><tr><th>candidate</th><th style="text-align:right">taps per tile</th>
+        <th style="text-align:right">interval</th><th style="text-align:right">cycles per tap</th>
+        <th style="text-align:right">cells</th><th style="text-align:right">mapped area</th></tr></thead>
+      <tbody>
+        <tr><td>the transcribed baseline</td><td class="num">8</td><td class="num">22</td>
+          <td class="num">2.75</td><td class="num">42,192</td><td class="num">326,910 µm²</td></tr>
+        <tr><td>one multiplier, two elements (gen 3)</td><td class="num">8</td><td class="num">46</td>
+          <td class="num">5.75</td><td class="num">37,012</td><td class="num">331,418 µm²</td></tr>
+        <tr><td>the half-rate contract (gen 4)</td><td class="num">8</td><td class="num">46</td>
+          <td class="num">5.75</td><td class="num">33,965</td><td class="num">291,675 µm²</td></tr>
+        <tr><td><b>streaming tiles, <code>klen_build</code> 16</b></td><td class="num">16</td>
+          <td class="num">32</td><td class="num"><b>2.00</b></td><td class="num">41,198</td>
+          <td class="num">362,002 µm²</td></tr>
+        <tr><td>the same at <code>klen_build</code> 24</td><td class="num">24</td><td class="num">48</td>
+          <td class="num"><b>2.00</b></td><td class="num">41,504</td><td class="num">363,292 µm²</td></tr>
+        <tr><td>the same at <code>klen_build</code> 32</td><td class="num">32</td><td class="num">64</td>
+          <td class="num"><b>2.00</b></td><td class="num">40,572</td><td class="num">363,032 µm²</td></tr>
+      </tbody>
+    </table>
+    <p class="note">
+      The interval is <code>2 × klen_build</code> on every one of them, counted by the bench that
+      decided the contract and equal to the declared rule: <b>the array now runs at the port's own
+      bandwidth</b>, one tap every two cycles, with nothing spent filling or draining. Against
+      generation 4 that is <b>2.88× the throughput</b> (5.75 → 2.00 cycles per tap) for <b>7,233
+      more cells and 70,327 µm² more area</b>; against the hand-written baseline it is <b>1.38×
+      the throughput at 994 fewer cells</b> — and <b>35,092 µm² more area</b>. This is the first
+      candidate in the catalogue that is both smaller in cells and faster than the design it came
+      from, and it is not smaller in area. Both halves of that sentence are on the record, because
+      a front that only carries the good half is a brochure.
+    </p>
+    <p class="note">
+      Two refusals make the contract honest. <b>The tile length is fixed when the fabric is
+      built</b>: the tile counter wraps, and a wrap against a runtime divisor would be a divider in
+      every element's control path, so a streaming fabric has exactly one tile length and cannot be
+      swept. And <b>the period cannot be shorter than 2N</b>: the elements finish one tile's sum
+      spread over <code>2N − 2</code> steps of skew, and one output pulse per period needs that
+      spread plus a step of slack before it can carry a consistent tile. At
+      <code>klen_build = 15</code> on the 8 × 8 fabric, eight tiles arrived at exactly the declared
+      period and every one of them was wrong — the schema now refuses that fabric instead of
+      emitting it. The fix below that bound is an output queue, which is the next generation's
+      work rather than a quieter contract.
+    </p>
+  </section>
+
+  <section>
     <h2><span>the second opinion</span>A bench per interface, not one bench for everything</h2>
     <p>
       The reference bench decides every candidate and it drives one size and one <code>klen</code>.
@@ -429,12 +486,12 @@
           the latency, so the criterion fired, exactly as written. What is sold from here is not
           a better mesh: it is the evidence layer that decided this in three generations instead
           of three tape-outs, and the front of measured trades a customer can choose from.</p></div>
-      <div class="card"><span class="n">generation 5</span><h3>The same trick, one port further out</h3>
-        <p>Generation 4 rewrote the input contract and deleted a buffer. The same move exists on the
-          output side: a partial-sum drain port lets the array tile along <code>k</code> without a
-          second accumulator array, and a back-to-back tile start hides the drain entirely. Both
-          need a contract, an emitter path and a generated bench — the three mechanisms that now
-          exist.</p></div>
+      <div class="card"><span class="n">generation 6</span><h3>An output queue, so the period can be short</h3>
+        <p>Generation 5 deleted the drain and made the tile period the tap period. What it cannot do
+          is make the period <i>shorter</i> than the skew spread, because one pulse per period has to
+          carry one whole tile. A small output queue removes that constraint, which is what a
+          candidate below <code>klen_build = 2N</code> needs — and it is the first place where the
+          generated bench has to check a queue's back-pressure, not just a tile's arithmetic.</p></div>
       <div class="card"><span class="n">gate 2</span><h3>Verification that fires outside this repository</h3>
         <p>A customer's continuous integration rejects a change because the design stopped
           being equivalent to their reference. That is the moment the ledger is real.</p></div>

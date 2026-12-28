@@ -581,9 +581,9 @@ def main() -> int:
     from genesis.mutations import MUTATIONS as _MUT, DEFERRED as _DEF, apply as _apply
     from genesis import lab as _lab, emit as _emit
 
-    def _raises(exc, fn, *a):
+    def _raises(exc, fn, *a, **kw):
         try:
-            fn(*a)
+            fn(*a, **kw)
         except exc:
             return True
         return False
@@ -911,6 +911,80 @@ def main() -> int:
     else:
         skip("the bench that decided a candidate is inside its signed bundle",
              "no bundle for the half rate candidate on this machine")
+
+    print("\n--- genesis generation 5: the output contract, or stop paying for the drain ---")
+    _g5 = _apply("stream_output", _half)[0]
+    check("the streaming contract is refused on a fabric that cannot carry it",
+          _raises(_Illegal, _apply, "stream_output", _base),
+          "a full rate fabric is refused: its tap stream is the bottleneck already")
+    check("the streaming contract is refused without a build time tile length",
+          _raises(_Illegal, _apply, "stream_output", _half, klen=8),
+          "a period shorter than the skew spread would hand out a mixture of two tiles, "
+          "so it is refused rather than emitted")
+    check("a streaming candidate is one machine with one id",
+          _raises(_Illegal, _apply, "stream_output", _g5)
+          and _g5.digest() != _half.digest()
+          and _g5.fabric.port == "stream_out" and _g5.fabric.klen_build >= 16,
+          f"{_g5.name} {_g5.digest()} at klen_build {_g5.fabric.klen_build}, and applying "
+          "the contract twice is refused")
+    _sf = _emit.emit(_g5)["array.sv"]
+    check("the drain phase leaves the schedule, in the emitted RTL",
+          "cyc == lat_now" not in _sf and "res[go]" in _sf and "PCAP" in _sf,
+          "the output bus carries the captured result registers, and the readout is keyed "
+          "to the wrapped tile counter instead of the latency")
+    check("the tile interval is the tap period, not the latency",
+          _g5.fabric.latency_at(8, _g5.fabric.klen_build) == 2 * _g5.fabric.klen_build
+          and _half.fabric.latency_at(8, 8) > 2 * _g5.fabric.klen_build,
+          f"{_g5.fabric.latency_at(8, _g5.fabric.klen_build)} cycles per "
+          f"{_g5.fabric.klen_build} taps against {_half.fabric.latency_at(8, 8)} cycles for "
+          "8 taps at generation 4")
+    _g5path = os.path.join(root_dir, "reports/genesis/generation5.json")
+    _g5rep = json.load(open(_g5path))
+    _g5rows_ok = all(json.load(open(os.path.join(root_dir, "reports/genesis/candidates",
+                                                 r["record"]["digest"] + ".json")))["arch"]
+                     == r["record"]["arch"] for r in _g5rep["rows"])
+    _g5v = _g5rep["verdict"]
+    check("the generation 5 report is read from the records, not typed by hand",
+          _g5rows_ok and len(_g5rep["rows"]) >= 3,
+          f"{len(_g5rep['rows'])} candidates, every row matching its record in the catalogue")
+    _g5pass = [r for r in _g5rep["rows"]
+               if r["record"]["verify"].get("status") == "pass"
+               and r["record"]["verify"].get("bench_kind") == "generated"]
+    check("every streaming candidate is decided by a bench generated for its contract",
+          len(_g5pass) == len(_g5rep["rows"])
+          and all(r["record"]["verify"].get("bench_sha256") for r in _g5pass),
+          f"{len(_g5pass)} candidate(s), each carrying the hash of the bench that decided it")
+    _g5int = all(r["record"]["verify"]["bench_declared_latency"]
+                 == r["record"]["verify"]["latency_at_spec_n"] == 2 * r["klen_build"]
+                 for r in _g5pass)
+    check("the counted interval equals the declared tile period on every candidate",
+          _g5int and all(r["record"]["verify"].get("latency_check") == "agrees"
+                         for r in _g5pass),
+          "the bench that decides the contract also counts the number the contract "
+          "promises, and the record says they agree")
+    _g5b = _g5v.get("versus_baseline") or {}
+    check("the generation 5 result is a measured throughput win, not a claim",
+          _g5b.get("faster") is True and _g5b.get("throughput_gain", 0) > 1
+          and abs(_g5b.get("compared_cycles_per_tap", 9) - 2.0) < 1e-9,
+          f"{_g5b.get('compared_cycles_per_tap', 0):.2f} cycles/tap against "
+          f"{_g5b.get('cycles_per_tap', 0):.2f} for the baseline: "
+          f"{_g5b.get('throughput_gain', 0):.2f}x at {_g5b.get('cells_delta', 0):+.0f} cells")
+    _g5c = _g5v.get("versus_generation4") or {}
+    check("the generation 5 report names what the contract costs as well as what it buys",
+          _g5c.get("cells_delta", -1) > 0 and _g5c.get("throughput_gain", 0) > 1,
+          f"{_g5c.get('throughput_gain', 0):.2f}x throughput for "
+          f"{_g5c.get('cells_delta', 0):+.0f} cells and {_g5c.get('area_delta_um2', 0):+.0f} "
+          "um2 against generation 4 at the same size")
+    _g5bund = os.path.join(root_dir, "reports/genesis/bundles", _g5.digest() + ".json")
+    if os.path.isfile(_g5bund):
+        _g5bj = json.load(open(_g5bund))
+        check("the streaming bench is inside the signed bundle of the streaming candidate",
+              "bench_gen.sv" in _g5bj["artifacts"]
+              and _g5bj["artifacts"]["bench_gen.sv"]["present"],
+              "the bench that decided the stream, signed with it")
+    else:
+        skip("the streaming bench is inside the signed bundle of the streaming candidate",
+             "no bundle for the streaming candidate on this machine")
 
     print("\n--- genesis ledger: a signature must survive a change of emitter ---")
     from genesis import emit as _ledger_emit, ledger as _ledger

@@ -122,6 +122,36 @@ def emit_pe(spec: ArchSpec) -> str:
     return "".join(out)
 
 
+def _pair_capture(f) -> Dict[str, str]:
+    """The capture path a streaming candidate needs, or empty text for everyone else.
+
+    A streaming array never empties its bus between tiles: a tile's last product lands on the
+    same step as the next tile's first, so the accumulator cannot be cleared and read at
+    leisure. Instead each element moves its finished sum into a result register and starts
+    the next window from that same product. One comparator and ACCW bits per element buys a
+    tile interval of klen steps instead of a full latency.
+    """
+    if getattr(f, "port", "gen0") != "stream_out":
+        return {"cap_in": "", "cap_ports": "", "cap_body_pre": "", "cap_reset": ""}
+    return {
+        "cap_in": """
+    input  wire                cap0,      // this product ends a window: capture the sum
+    input  wire                cap1,""",
+        "cap_ports": """,
+    output reg  signed [ACCW-1:0] res0,
+    output reg  signed [ACCW-1:0] res1""",
+        "cap_body_pre": """                // the capture step: the accumulator holds the finished tile (its window
+                // closed on the previous step) and this product is the next window's first,
+                // which is seeded into the accumulator on this same edge
+                if (cap0) res0 <= acc0;
+                if (cap1) res1 <= acc1;
+""",
+        "cap_reset": """
+            res0   <= {ACCW{1'b0}};
+            res1   <= {ACCW{1'b0}};""",
+    }
+
+
 # ------------------------------------------------------------------------- skew
 def _skew(spec: ArchSpec, name: str, src: str, per_lane: bool = False,
           enable: str = "en"):
@@ -266,7 +296,7 @@ module g_pair #(
     input  wire                acc_en0,    // this element's own step window
     input  wire                acc_en1,
     input  wire                seed0,      // first step of that window: seed, do not add
-    input  wire                seed1,
+    input  wire                seed1,%(cap_in)s
     input  wire signed [W-1:0] a0_in,
     input  wire signed [W-1:0] b0_in,
     input  wire signed [W-1:0] a1_in,
@@ -276,7 +306,7 @@ module g_pair #(
     output reg  signed [W-1:0] a1_out,
     output reg  signed [W-1:0] b1_out,
     output reg  signed [ACCW-1:0] acc0,
-    output reg  signed [ACCW-1:0] acc1
+    output reg  signed [ACCW-1:0] acc1%(cap_ports)s
 );
     wire signed [W-1:0]   mul_a = ph ? a1_in : a0_in;
     wire signed [W-1:0]   mul_b = ph ? b1_in : b0_in;
@@ -291,7 +321,7 @@ module g_pair #(
             a1_out <= {W{1'b0}};
             b1_out <= {W{1'b0}};
             acc0   <= {ACCW{1'b0}};
-            acc1   <= {ACCW{1'b0}};
+            acc1   <= {ACCW{1'b0}};%(cap_reset)s
             p0_q   <= {(2*W){1'b0}};
         end else if (en) begin
             if (!ph) begin
@@ -306,13 +336,95 @@ module g_pair #(
                 b0_out <= b0_in;
                 a1_out <= a1_in;
                 b1_out <= b1_in;
-                if (acc_en0) acc0 <= seed0 ? p0_q : (acc0 + p0_q);
+%(cap_body_pre)s                if (acc_en0) acc0 <= seed0 ? p0_q : (acc0 + p0_q);
                 if (acc_en1) acc1 <= seed1 ? prod  : (acc1 + prod);
             end
         end
     end
 endmodule
 """
+
+
+def _streaming(spec: ArchSpec, text: str) -> str:
+    """Rewrite the half rate array into a streaming one: no gaps between tiles.
+
+    Applied as a transform rather than woven through the emitter with conditionals, because
+    the interesting statement is the difference. What changes:
+
+      * the tile counter `ts` wraps at the build time klen, so an element's tile boundary is a
+        constant comparison rather than a window the array has to open and close
+      * every element accumulates on every step; its window is the whole period
+      * at its own boundary an element moves the finished sum into a result register and
+        seeds the next window with the same product, so nothing is ever cleared and no bus
+        time is spent on zeros between tiles
+      * out_valid becomes one pulse per tile period instead of one pulse per tile latency
+    """
+    f = spec.fabric
+    kle = int(f.klen_build)
+    subs = [
+        ("    wire        fwd_en = en & (cyc < lat_now);",
+         "    // streaming: the tap stream never stops, so nothing here is gated by a\n"
+         "    // countdown -- the tile boundary is the counter that wraps instead\n"
+         "    wire        fwd_en = en;"),
+        ("    wire        ov_cyc = (cyc == lat_now);",
+         f"""    // the tile counter: steps since the tile boundary, wrapped at the build time klen.
+    // A build time period is the whole point -- a runtime divisor would be a divider in
+    // every element's control path.
+    localparam integer KLE  = {kle};
+    // The last element finishes the tile's sum at step 2N-1 after the tile's first tap, and
+    // the readout pulses once per period after that. The period is at least 2N-1 steps (the
+    // schema refuses less), so this is a constant -- and at exactly 2N-1 the pulse step is
+    // the same step of the wrapped counter as the last capture.
+    localparam integer PCAP = (2*N - 1) % KLE;
+    reg [15:0] ts;
+    always @(posedge clk or negedge rst_n) begin
+        if (!rst_n)       ts <= 16'd0;
+        else if (start)   ts <= 16'd0;
+        else if (en & ph) ts <= (ts == KLE[15:0] - 16'd1) ? 16'd0 : (ts + 16'd1);
+    end
+    // one pulse per tile, at the step where the last element in the order captures
+    // The first period's boundary arrives before every element has finished a window -- the
+    // mesh is still filling -- so that first pulse carries no whole tile and is suppressed.
+    // One flag, set at the first boundary, costs a flop and keeps the contract honest: every
+    // pulse after it is a finished tile.
+    reg  ov_q, tile_seen;
+    wire cap_now = (ts == PCAP[15:0]) & en & ph;
+    always @(posedge clk or negedge rst_n) begin
+        if (!rst_n)      begin ov_q <= 1'b0; tile_seen <= 1'b0; end
+        else if (start)  begin ov_q <= 1'b0; tile_seen <= 1'b0; end
+        else begin
+            ov_q      <= cap_now & tile_seen;
+            tile_seen <= tile_seen | cap_now;
+        end
+    end
+    wire        ov_cyc = ov_q;"""),
+
+        ("    wire signed [ACCW-1:0] acc [0:N*N-1];",
+         "    wire signed [ACCW-1:0] acc [0:N*N-1];\n"
+         "    wire signed [ACCW-1:0] res [0:N*N-1];"),
+        ("""                wire w_en0   = en & (step >= (R0 + 1)) & (step <= (R0 + kle));
+                wire w_en1   = en & (step >= (R1 + 1)) & (step <= (R1 + kle));
+                wire w_seed0 = en & (step == (R0 + 1));
+                wire w_seed1 = en & (step == (R1 + 1));""",
+         """                // every element accumulates every step, and its tile boundary is the step
+                // where the wrapped counter returns to its own offset -- a constant
+                wire w_en0   = en & ph;
+                wire w_en1   = en & ph;
+                wire w_seed0 = en & ph & (ts == ((R0 + 1) % KLE));
+                wire w_seed1 = en & ph & (ts == ((R1 + 1) % KLE));"""),
+        ("""                    .acc0(acc[I0]), .acc1(acc[I0+1])""",
+         """                    .cap0(w_seed0), .cap1(w_seed1),
+                    .res0(res[I0]), .res1(res[I0+1]),
+                    .acc0(acc[I0]), .acc1(acc[I0+1])"""),
+        ("            assign c_bus[go*ACCW +: ACCW] = acc[go];",
+         "            assign c_bus[go*ACCW +: ACCW] = res[go];"),
+    ]
+    for old, new in subs:
+        if old not in text:
+            raise Illegal(f"streaming transform: pattern not found in the emitted array: "
+                          f"{old.strip()[:60]}")
+        text = text.replace(old, new)
+    return text
 
 
 def emit_array_share2(spec: ArchSpec) -> str:
@@ -344,7 +456,7 @@ def emit_array_share2(spec: ArchSpec) -> str:
     a_sk_text, a_sk_read = _skew(spec, "a_sk", "a_tap", per_lane=True, enable="en & ph")
     b_sk_text, b_sk_read = _skew(spec, "b_sk", "b_tap", per_lane=True, enable="en & ph")
 
-    if f.port == "half_rate":
+    if f.port in ("half_rate", "stream_out"):
         # The contract holds each tap for two cycles, so a fabric that consumes one tap per
         # step needs no elastic buffer at all: one register per lane samples the bus on the
         # step edge and the mesh reads it on the next step. That register is the same one
@@ -431,7 +543,7 @@ def emit_array_share2(spec: ArchSpec) -> str:
 """
 
     out = [_header(spec, "compute array, one multiplier per pair of columns"),
-           PAIR_MODULE % {"w": w, "a": a},
+           PAIR_MODULE % {"w": w, "a": a, **_pair_capture(f)},
            f"""module g_ary #(
     parameter integer N    = {f.rows},
     parameter integer W    = {w},
@@ -575,7 +687,10 @@ endmodule
     assign out_valid = ov_cyc;
 endmodule
 """)
-    return "".join(out)
+    text = "".join(out)
+    if getattr(f, "port", "gen0") == "stream_out":
+        text = _streaming(spec, text)
+    return text
 
 
 # ------------------------------------------------------------------------ array

@@ -1,0 +1,370 @@
+{
+ "generation": 5,
+ "parents": [
+  "g4_halfrate_g3_share2_g2_ladder_gen0_mesh8x8",
+  "g4_halfrate_g3_share2_gen0_mesh8x8",
+  "g3_share2_gen0_mesh8x8"
+ ],
+ "rows": [
+  {
+   "cycles_per_tap": 2.0,
+   "klen_build": 16,
+   "mutation": "stream_output",
+   "objective": {
+    "area_um2": 362002.1888,
+    "cells": 41198.0,
+    "latency_cycles": 32.0
+   },
+   "parent": "g4_halfrate_g3_share2_g2_ladder_gen0_mesh8x8",
+   "parent_digest": "af8c2f2b6df4",
+   "reached_from": [
+    "g4_halfrate_g3_share2_g2_ladder_gen0_mesh8x8"
+   ],
+   "record": {
+    "arch": {
+     "acc": {
+      "readout": "direct",
+      "style": "per_pe",
+      "width": 32
+     },
+     "cols": 8,
+     "dataflow": "output_stationary",
+     "klen_build": 16,
+     "multiplex": "share2",
+     "pe": {
+      "acc_width": 32,
+      "style": "fwd",
+      "width": 8
+     },
+     "port": "stream_out",
+     "rows": 8,
+     "schedule": "mult2",
+     "skew": {
+      "style": "ladder"
+     }
+    },
+    "candidate": "g5_stream_g4_halfrate_g3_share2_g2_ladder_gen0_mesh8x8",
+    "digest": "316f535afc90",
+    "generation": 4,
+    "mutation": "the output contract: finished tiles stream out on the tap period instead of the array draining a window, so the drain phase leaves the schedule and the tile interval becomes a build time constant -- paid for by a fixed tile length and by needing a generated bench that does not wait for a drain",
+    "parents": [
+     "g4_halfrate_g3_share2_g2_ladder_gen0_mesh8x8"
+    ],
+    "synth": {
+     "area_um2": 362002.1888,
+     "array_rows": 8,
+     "cells": 41198,
+     "corner": "tt_025C_1v80",
+     "flops": 6114,
+     "library": "sky130_fd_sc_hd__tt_025C_1v80_nolp.lib",
+     "period_ps": 5000,
+     "simulated_at": "N=4, by chip/tb/tb_systolic_array.v",
+     "status": "ok",
+     "tier": "synth",
+     "top": "systolic_array"
+    },
+    "verify": {
+     "accumulators_checked": 512,
+     "bench": "genesis/emit_bench.py, generated for contract stream_out",
+     "bench_declared_latency": 32,
+     "bench_kind": "generated",
+     "bench_sha256": "9b94b835f34e4c610a2ab9363f71597921baa69a0dd48e2d30765c181c5b7ee3",
+     "latency_at_bench_n": 32,
+     "latency_at_spec_n": 32,
+     "latency_check": "agrees",
+     "latency_measured_at_bench_n": 32,
+     "latency_rule": "2 x klen (tile period: the drain is gone and the next tile starts at once)",
+     "macs_exercised": 8192,
+     "mismatches": 0,
+     "port_contract": "stream_out",
+     "status": "pass",
+     "tier": "rtl_sim",
+     "tiles": 8
+    }
+   },
+   "taps_per_tile": 16
+  },
+  {
+   "cycles_per_tap": 2.0,
+   "klen_build": 24,
+   "mutation": "stream_output",
+   "objective": {
+    "area_um2": 363292.176,
+    "cells": 41504.0,
+    "latency_cycles": 48.0
+   },
+   "parent": "g4_halfrate_g3_share2_g2_ladder_gen0_mesh8x8",
+   "parent_digest": "af8c2f2b6df4",
+   "reached_from": [
+    "g4_halfrate_g3_share2_g2_ladder_gen0_mesh8x8"
+   ],
+   "record": {
+    "arch": {
+     "acc": {
+      "readout": "direct",
+      "style": "per_pe",
+      "width": 32
+     },
+     "cols": 8,
+     "dataflow": "output_stationary",
+     "klen_build": 24,
+     "multiplex": "share2",
+     "pe": {
+      "acc_width": 32,
+      "style": "fwd",
+      "width": 8
+     },
+     "port": "stream_out",
+     "rows": 8,
+     "schedule": "mult2",
+     "skew": {
+      "style": "ladder"
+     }
+    },
+    "candidate": "g5_stream_g4_halfrate_g3_share2_g2_ladder_gen0_mesh8x8",
+    "digest": "b95eba1724ca",
+    "generation": 4,
+    "mutation": "the output contract: finished tiles stream out on the tap period instead of the array draining a window, so the drain phase leaves the schedule and the tile interval becomes a build time constant -- paid for by a fixed tile length and by needing a generated bench that does not wait for a drain",
+    "parents": [
+     "g4_halfrate_g3_share2_g2_ladder_gen0_mesh8x8"
+    ],
+    "synth": {
+     "area_um2": 363292.176,
+     "array_rows": 8,
+     "cells": 41504,
+     "corner": "tt_025C_1v80",
+     "flops": 6114,
+     "library": "sky130_fd_sc_hd__tt_025C_1v80_nolp.lib",
+     "period_ps": 5000,
+     "simulated_at": "N=4, by chip/tb/tb_systolic_array.v",
+     "status": "ok",
+     "tier": "synth",
+     "top": "systolic_array"
+    },
+    "verify": {
+     "accumulators_checked": 512,
+     "bench": "genesis/emit_bench.py, generated for contract stream_out",
+     "bench_declared_latency": 48,
+     "bench_kind": "generated",
+     "bench_sha256": "4485c5670e39c34208129d3c36dc443079b5ab0e4f7157caaaf652a67daf524c",
+     "latency_at_bench_n": 48,
+     "latency_at_spec_n": 48,
+     "latency_check": "agrees",
+     "latency_measured_at_bench_n": 48,
+     "latency_rule": "2 x klen (tile period: the drain is gone and the next tile starts at once)",
+     "macs_exercised": 12288,
+     "mismatches": 0,
+     "port_contract": "stream_out",
+     "status": "pass",
+     "tier": "rtl_sim",
+     "tiles": 8
+    }
+   },
+   "taps_per_tile": 24
+  },
+  {
+   "cycles_per_tap": 2.0,
+   "klen_build": 32,
+   "mutation": "stream_output",
+   "objective": {
+    "area_um2": 363031.9264,
+    "cells": 40572.0,
+    "latency_cycles": 64.0
+   },
+   "parent": "g4_halfrate_g3_share2_g2_ladder_gen0_mesh8x8",
+   "parent_digest": "af8c2f2b6df4",
+   "reached_from": [
+    "g4_halfrate_g3_share2_g2_ladder_gen0_mesh8x8"
+   ],
+   "record": {
+    "arch": {
+     "acc": {
+      "readout": "direct",
+      "style": "per_pe",
+      "width": 32
+     },
+     "cols": 8,
+     "dataflow": "output_stationary",
+     "klen_build": 32,
+     "multiplex": "share2",
+     "pe": {
+      "acc_width": 32,
+      "style": "fwd",
+      "width": 8
+     },
+     "port": "stream_out",
+     "rows": 8,
+     "schedule": "mult2",
+     "skew": {
+      "style": "ladder"
+     }
+    },
+    "candidate": "g5_stream_g4_halfrate_g3_share2_g2_ladder_gen0_mesh8x8",
+    "digest": "2067ae0745da",
+    "generation": 4,
+    "mutation": "the output contract: finished tiles stream out on the tap period instead of the array draining a window, so the drain phase leaves the schedule and the tile interval becomes a build time constant -- paid for by a fixed tile length and by needing a generated bench that does not wait for a drain",
+    "parents": [
+     "g4_halfrate_g3_share2_g2_ladder_gen0_mesh8x8"
+    ],
+    "synth": {
+     "area_um2": 363031.9264,
+     "array_rows": 8,
+     "cells": 40572,
+     "corner": "tt_025C_1v80",
+     "flops": 6114,
+     "library": "sky130_fd_sc_hd__tt_025C_1v80_nolp.lib",
+     "period_ps": 5000,
+     "simulated_at": "N=4, by chip/tb/tb_systolic_array.v",
+     "status": "ok",
+     "tier": "synth",
+     "top": "systolic_array"
+    },
+    "verify": {
+     "accumulators_checked": 512,
+     "bench": "genesis/emit_bench.py, generated for contract stream_out",
+     "bench_declared_latency": 64,
+     "bench_kind": "generated",
+     "bench_sha256": "c21cb1009b98cef8988215f7e246b1d0a64dcb9b301b74e2acf54db9acefe398",
+     "latency_at_bench_n": 64,
+     "latency_at_spec_n": 64,
+     "latency_check": "agrees",
+     "latency_measured_at_bench_n": 64,
+     "latency_rule": "2 x klen (tile period: the drain is gone and the next tile starts at once)",
+     "macs_exercised": 16384,
+     "mismatches": 0,
+     "port_contract": "stream_out",
+     "status": "pass",
+     "tier": "rtl_sim",
+     "tiles": 8
+    }
+   },
+   "taps_per_tile": 32
+  },
+  {
+   "cycles_per_tap": 2.0,
+   "klen_build": 16,
+   "mutation": "stream_output",
+   "objective": {
+    "area_um2": 361885.8272,
+    "cells": 41087.0,
+    "latency_cycles": 32.0
+   },
+   "parent": "g4_halfrate_g3_share2_gen0_mesh8x8",
+   "parent_digest": "d87a97e2e9e6",
+   "reached_from": [
+    "g4_halfrate_g3_share2_gen0_mesh8x8",
+    "g3_share2_gen0_mesh8x8"
+   ],
+   "record": {
+    "arch": {
+     "acc": {
+      "readout": "direct",
+      "style": "per_pe",
+      "width": 32
+     },
+     "cols": 8,
+     "dataflow": "output_stationary",
+     "klen_build": 16,
+     "multiplex": "share2",
+     "pe": {
+      "acc_width": 32,
+      "style": "fwd",
+      "width": 8
+     },
+     "port": "stream_out",
+     "rows": 8,
+     "schedule": "mult2",
+     "skew": {
+      "style": "shift"
+     }
+    },
+    "candidate": "g5_stream_g4_halfrate_g3_share2_gen0_mesh8x8",
+    "digest": "281693d65a07",
+    "generation": 3,
+    "mutation": "the output contract: finished tiles stream out on the tap period instead of the array draining a window, so the drain phase leaves the schedule and the tile interval becomes a build time constant -- paid for by a fixed tile length and by needing a generated bench that does not wait for a drain",
+    "parents": [
+     "g4_halfrate_g3_share2_gen0_mesh8x8"
+    ],
+    "synth": {
+     "area_um2": 361885.8272,
+     "array_rows": 8,
+     "cells": 41087,
+     "corner": "tt_025C_1v80",
+     "flops": 6114,
+     "library": "sky130_fd_sc_hd__tt_025C_1v80_nolp.lib",
+     "period_ps": 5000,
+     "simulated_at": "N=4, by chip/tb/tb_systolic_array.v",
+     "status": "ok",
+     "tier": "synth",
+     "top": "systolic_array"
+    },
+    "verify": {
+     "accumulators_checked": 512,
+     "bench": "genesis/emit_bench.py, generated for contract stream_out",
+     "bench_declared_latency": 32,
+     "bench_kind": "generated",
+     "bench_sha256": "fe77a3bdbfa673809479e3a8bd2861a205e0a4e81073a977c9fab6932e1a028e",
+     "latency_at_bench_n": 32,
+     "latency_at_spec_n": 32,
+     "latency_check": "agrees",
+     "latency_measured_at_bench_n": 32,
+     "latency_rule": "2 x klen (tile period: the drain is gone and the next tile starts at once)",
+     "macs_exercised": 8192,
+     "mismatches": 0,
+     "port_contract": "stream_out",
+     "status": "pass",
+     "tier": "rtl_sim",
+     "tiles": 8
+    }
+   },
+   "taps_per_tile": 16
+  }
+ ],
+ "verdict": {
+  "baseline": {
+   "area_um2": 326909.7824,
+   "candidate": "gen0_mesh8x8",
+   "cells": 42192.0,
+   "digest": "d85a6738d250",
+   "latency_cycles": 22.0
+  },
+  "faster_than_baseline_cells": [
+   "g5_stream_g4_halfrate_g3_share2_g2_ladder_gen0_mesh8x8",
+   "g5_stream_g4_halfrate_g3_share2_g2_ladder_gen0_mesh8x8",
+   "g5_stream_g4_halfrate_g3_share2_g2_ladder_gen0_mesh8x8",
+   "g5_stream_g4_halfrate_g3_share2_gen0_mesh8x8"
+  ],
+  "throughput_of_every_candidate": {
+   "g5_stream_g4_halfrate_g3_share2_g2_ladder_gen0_mesh8x8": 2.0,
+   "g5_stream_g4_halfrate_g3_share2_gen0_mesh8x8": 2.0
+  },
+  "versus_baseline": {
+   "area_delta_um2": 35092.40639999998,
+   "candidate": "gen0_mesh8x8",
+   "cells_delta": -994.0,
+   "compared": "g5_stream_g4_halfrate_g3_share2_g2_ladder_gen0_mesh8x8",
+   "compared_cycles_per_tap": 2.0,
+   "cycles_per_tap": 2.75,
+   "digest": "d85a6738d250",
+   "faster": true,
+   "latency_cycles": 22.0,
+   "smaller": true,
+   "taps_per_tile": 8,
+   "throughput_gain": 1.375
+  },
+  "versus_generation4": {
+   "area_delta_um2": 70327.44959999999,
+   "candidate": "g4_halfrate_g3_share2_g2_ladder_gen0_mesh8x8",
+   "cells_delta": 7233.0,
+   "compared": "g5_stream_g4_halfrate_g3_share2_g2_ladder_gen0_mesh8x8",
+   "compared_cycles_per_tap": 2.0,
+   "compared_klen": 16,
+   "compared_latency_cycles": 32.0,
+   "cycles_per_tap": 5.75,
+   "digest": "af8c2f2b6df4",
+   "latency_cycles": 46.0,
+   "taps_per_tile": 8,
+   "throughput_gain": 2.875
+  }
+ }
+}
