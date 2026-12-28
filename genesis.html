@@ -66,27 +66,145 @@
   footer a{color:var(--conv);text-decoration:none}
   .note{font-size:12.5px;color:var(--dim2);margin-top:12px;line-height:1.65}
 </style>
+<!-- theme:v2 -->
+<style id="theme">
+  :root{
+    --bg:#100a07; --panel:#160e09; --panel2:#1b120c;
+    --line:rgba(246,241,232,.14); --line2:rgba(246,241,232,.08);
+    --ink:#f7f2e9; --dim:#b6a89a; --dim2:#82756a;
+    --acc:#e39443; --gold:#d97706; --conv:#93b9ea; --w:#5cc9e8; --a:#e39443;
+    --out:#bda6f2; --ok:#93d9a8; --bad:#e57366;
+    --serif:"Iowan Old Style","Palatino Linotype",Palatino,"Book Antiqua",Georgia,serif;
+    --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+    --sans:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  }
+
+  /* ---------------------------------------------------------------- theme v2
+     Ground, type and rhythm. Every page's own components keep their rules; this sits after
+     them and only moves the colour, the display face and the space between things. */
+  body{
+    background:
+      radial-gradient(1200px 660px at 10% -16%, #21140b 0%, transparent 62%),
+      radial-gradient(1000px 560px at 98% -8%, #20130a 0%, transparent 58%),
+      var(--bg);
+    color:var(--ink);
+    font-family:var(--sans);
+    padding:0 20px 0;
+  }
+  .wrap{max-width:1120px;margin:0 auto}
+
+  /* navigation: small uppercase mono, no pills, one accent for the page you are on */
+  .pageNav{
+    display:flex;gap:26px;align-items:baseline;flex-wrap:wrap;
+    font-family:var(--mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase;
+    padding:20px 0 16px;margin:0;border-bottom:1px solid var(--line);background:none;
+  }
+  .pageNav .mark2{
+    font-family:var(--mono);font-size:11px;letter-spacing:.26em;text-transform:uppercase;
+    color:var(--ink);margin:0 12px 0 0;padding:0;
+  }
+  .pageNav a, .pageNav a:hover{
+    border:0;background:none;border-radius:0;padding:0;margin:0;
+    font-size:11px;letter-spacing:.14em;color:var(--dim2);text-decoration:none;
+    transition:color .15s;
+  }
+  .pageNav a:hover{color:var(--ink)}
+  .pageNav a[aria-current]{color:var(--acc)}
+  .pageNav .tail{margin-left:auto;color:var(--dim2);letter-spacing:.14em}
+
+  /* the one accent, on the small label above a heading */
+  .kicker{
+    font-family:var(--mono);font-size:11px;letter-spacing:.2em;text-transform:uppercase;
+    color:var(--acc);margin:0 0 20px;
+  }
+
+  /* rules instead of boxes, and a lot more air between sections */
+  section{padding:64px 0;border-bottom:1px solid var(--line2)}
+  section:last-of-type{border-bottom:0}
+  .card{
+    background:transparent;border:1px solid var(--line);border-radius:2px;
+    padding:22px 22px 20px;
+  }
+  .card .n{color:var(--acc);letter-spacing:.16em}
+  table{margin-top:20px}
+  th{color:var(--dim2);letter-spacing:.14em}
+  th,td{border-bottom:1px solid var(--line2)}
+  pre{background:#0b0705;border:1px solid var(--line);border-radius:2px}
+  /* nothing on a document page is a floating panel: hairlines, one step, no gradients */
+  .step,.pipe .step,.grid .card,.panel,.box,.stat,.kpi,.metric{
+    background:transparent;border:1px solid var(--line);border-radius:2px;box-shadow:none;
+  }
+  /* a section heading is a small gold label and a line, whatever the page called it */
+  h2.sec{display:block;align-items:initial;gap:0;font-family:var(--serif);font-weight:500;
+    text-transform:uppercase;font-size:clamp(21px,2.7vw,32px);line-height:1.04;
+    letter-spacing:0;margin:0 0 24px;max-width:38ch;color:var(--ink)}
+  h2.sec span{display:block;font-family:var(--mono);font-size:11px;letter-spacing:.2em;
+    text-transform:uppercase;color:var(--acc);margin:0 0 12px;line-height:1.4;
+    background:none;border:0;border-radius:0;padding:0}
+  .lede + .lede{margin-top:16px}
+  .step .t,.step .sn,.step .sv{background:none}
+  .step .t,.step .sn{color:var(--acc)}
+  /* a wide table on a phone scrolls inside its own box rather than pushing the page */
+  .tblwrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+  @media (max-width:600px){
+    table{font-size:11.5px}
+    th,td{padding:7px 6px}
+    th{letter-spacing:.06em}
+    h1{font-size:clamp(27px,8.4vw,40px)}
+  }
+  footer{border-top:1px solid var(--line2);margin-top:8px;padding:26px 0 40px;
+    color:var(--dim2);font-size:12px;line-height:1.8;letter-spacing:.02em}
+  footer a{color:var(--dim);text-decoration:none}
+  footer a:hover{color:var(--acc)}
+
+  header.hero{padding:72px 0 56px;border-bottom:1px solid var(--line2)}
+  h1{
+    font-family:var(--serif);font-weight:500;text-transform:uppercase;
+    font-size:clamp(32px,5.1vw,64px);line-height:.98;letter-spacing:-.01em;
+    margin:0 0 24px;max-width:32ch;color:var(--ink);text-wrap:balance;
+  }
+  h1 em{font-style:normal;color:var(--ink)}
+  .lede{
+    font-family:var(--sans);font-size:19px;line-height:1.45;color:#e0d7c9;
+    max-width:68ch;margin:0;
+  }
+  .lede b{color:#fff;font-weight:600}
+  h2{
+    display:block;font-family:var(--serif);font-weight:500;text-transform:uppercase;
+    font-size:clamp(21px,2.7vw,32px);line-height:1.04;letter-spacing:0;
+    color:var(--ink);margin:0 0 24px;max-width:38ch;
+  }
+  h2 span{
+    display:block;font-family:var(--mono);font-size:11px;letter-spacing:.2em;
+    text-transform:uppercase;color:var(--acc);margin:0 0 12px;line-height:1.4;
+  }
+  .card h3{font-size:15px;font-weight:600;letter-spacing:-.005em}
+  .card p{font-size:13.5px;line-height:1.65;color:var(--dim)}
+  .note{font-size:13px;color:var(--dim);line-height:1.75;margin-top:18px;max-width:80ch}
+  ul.plain{font-size:14px;line-height:1.8;color:var(--dim)}
+</style>
 </head>
 <body>
 <div class="wrap">
 
-  <div class="pageNav">
+                      <div class="pageNav">
     <span class="mark2">Tessera</span>
-    <a href="index.html">demo &amp; inference</a>
-    <a href="design.html">chip deep dive</a>
-    <a href="silicon.html">silicon &amp; results</a>
+    <a href="index.html">demo</a>
+    <a href="design.html">hardware</a>
+    <a href="silicon.html">silicon</a>
     <a href="genesis.html" aria-current="page">genesis</a>
+    <a href="writing.html">writing</a>
+    <span class="tail">generation 5</span>
   </div>
 
   <header class="hero">
-    <div class="kicker">tessera genesis · generation 1</div>
-    <h1>Hardware you can <em>sign for</em>, not hardware someone predicted.</h1>
+    <div class="kicker">tessera genesis · generation 5</div>
+    <h1>Hardware you can <em>sign for</em></h1>
     <p class="lede">
-      Genesis takes a typed description of a compute fabric, emits it as synthesizable RTL,
-      proves it correct with a bench it did not write, maps it onto a standard-cell library,
-      and returns a ranked set of designs. Every number comes with a signed bundle that
-      re-derives itself from the artifacts behind it.
-      <b>Edit one number and verification fails.</b> That is the product.
+      A typed description of a compute fabric goes in; synthesizable hardware, proved by a bench
+      it did not write and mapped onto a standard-cell library, comes out. Every number arrives
+      with a bundle that re-derives itself from the artifacts behind it —
+      <b>edit one number and verification fails.</b>
     </p>
   </header>
 
@@ -111,9 +229,9 @@
     </p>
   </section>
 
-  <section>
+  <section id="generation-1">
     <h2><span>generation 1</span>Measured, and published including what lost</h2>
-    <table>
+    <div class="tblwrap"><table>
       <thead>
         <tr><th>candidate</th><th>structure</th><th>reference bench</th>
           <th style="text-align:right">cells</th><th style="text-align:right">latency</th></tr>
@@ -132,7 +250,7 @@
         <tr><td><i>control: the hand written design</i></td><td><i>same mapper, same library</i></td>
           <td class="num">—</td><td class="num"><i>42,320</i></td><td class="num">22</td></tr>
       </tbody>
-    </table>
+    </table></div>
     <p class="note">
       Two things this table is here to say. First, the generator reproduces the machine: the
       generated baseline and the hand written design land 0.3 % apart on cells through the same
@@ -143,9 +261,9 @@
     </p>
   </section>
 
-  <section>
+  <section id="generation-2">
     <h2><span>generation 2</span>Three moves that change the machine, not a register</h2>
-    <table>
+    <div class="tblwrap"><table>
       <thead>
         <tr><th>candidate</th><th>structure</th><th>reference bench</th>
           <th style="text-align:right">cells</th><th style="text-align:right">latency</th></tr>
@@ -172,7 +290,7 @@
         <tr><td>registered product + cut chains</td><td>composed rewrite</td>
           <td class="ok">pass</td><td class="num">44,508</td><td class="num">23</td></tr>
       </tbody>
-    </table>
+    </table></div>
     <p class="note">
       Twenty candidates, every one of them simulated, mapped and signed. <b>The best of them is
       eight cells below the baseline out of 42,192 — 0.02 %.</b> That is a tie, and it is
@@ -191,9 +309,9 @@
     </p>
   </section>
 
-  <section>
+  <section id="generation-3">
     <h2><span>generation 3</span>Half the multipliers, and the bill that comes with them</h2>
-    <table>
+    <div class="tblwrap"><table>
       <thead>
         <tr><th>candidate</th><th>structure</th><th>reference bench</th>
           <th style="text-align:right">cells</th><th style="text-align:right">latency</th>
@@ -211,7 +329,7 @@
           <td class="ok">pass · 0 mismatches</td><td class="num">39,192</td>
           <td class="num">47</td><td class="num">382,247 µm²</td></tr>
       </tbody>
-    </table>
+    </table></div>
     <p class="note">
       <b>32 multipliers become 16: 5,180 fewer standard cells, 12.3 % of the machine.</b> It is
       also 2.09× the latency and 1.4 % <i>more</i> area, and both of those numbers come from the
@@ -259,7 +377,7 @@
     </p>
   </section>
 
-  <section>
+  <section id="generation-4">
     <h2><span>generation 4</span>The contract, not the silicon</h2>
     <p>
       Generation 3 paid for its half-rate fabric with an elastic input buffer per lane, because the
@@ -268,7 +386,7 @@
       nothing to do — and neither do its write pointer, its read pointer, its mask, its empty flag,
       or the <code>klen ≤ 2N − 2</code> limit that came with it.
     </p>
-    <table>
+    <div class="tblwrap"><table>
       <thead><tr><th>candidate</th><th>interface</th><th>reference bench</th>
         <th style="text-align:right">cells</th><th style="text-align:right">latency</th>
         <th style="text-align:right">mapped area</th></tr></thead>
@@ -287,7 +405,7 @@
           <td class="ok">pass · generated bench</td><td class="num">34,086</td>
           <td class="num">46</td><td class="num">291,432 µm²</td></tr>
       </tbody>
-    </table>
+    </table></div>
     <p class="note">
       <b>At the same 46 cycles, the contract change is worth 3,047 cells and 39,743 µm² over
       generation 3.</b> Against the hand-written baseline it is <b>8,227 fewer standard cells
@@ -310,7 +428,7 @@
     </p>
   </section>
 
-  <section>
+  <section id="generation-5">
     <h2><span>generation 5</span>Stop paying for the drain</h2>
     <p>
       Every generation so far rearranged a schedule whose shape nobody questioned: the port fills
@@ -322,7 +440,7 @@
       finished sum into a result register and seeds the next window with the product that just
       arrived. Nothing is ever cleared between tiles.
     </p>
-    <table>
+    <div class="tblwrap"><table>
       <thead><tr><th>candidate</th><th style="text-align:right">taps per tile</th>
         <th style="text-align:right">interval</th><th style="text-align:right">cycles per tap</th>
         <th style="text-align:right">cells</th><th style="text-align:right">mapped area</th></tr></thead>
@@ -341,7 +459,7 @@
         <tr><td>the same at <code>klen_build</code> 32</td><td class="num">32</td><td class="num">64</td>
           <td class="num"><b>2.00</b></td><td class="num">40,572</td><td class="num">363,032 µm²</td></tr>
       </tbody>
-    </table>
+    </table></div>
     <p class="note">
       The interval is <code>2 × klen_build</code> on every one of them, counted by the bench that
       decided the contract and equal to the declared rule: <b>the array now runs at the port's own
@@ -367,7 +485,7 @@
     </p>
   </section>
 
-  <section>
+  <section id="the-range">
     <h2><span>the second opinion</span>A bench per interface, not one bench for everything</h2>
     <p>
       The reference bench decides every candidate and it drives one size and one <code>klen</code>.
@@ -378,7 +496,7 @@
       range of <code>klen</code>. The reference bench is not edited and not replaced; a candidate's
       pass or fail is still its word.
     </p>
-    <table>
+    <div class="tblwrap"><table>
       <thead><tr><th>candidate</th><th>size bench ran at</th>
         <th style="text-align:right">klen answered correctly</th>
         <th style="text-align:right">latency disagreements</th></tr></thead>
@@ -396,7 +514,7 @@
         <tr><td>one multiplier, two elements + readout register</td><td>8×8</td>
           <td class="num">2 … <b>14</b></td><td class="num">0</td></tr>
       </tbody>
-    </table>
+    </table></div>
     <p class="note">
       Six candidates, forty-eight configurations, every one of them simulated. Two results that the
       one fixed bench could not produce:
@@ -420,15 +538,16 @@
     </p>
   </section>
 
-  <section>
+  <section id="the-ledger">
     <h2><span>the ledger</span>Every number is re-derived, never trusted</h2>
     <div class="grid">
       <div class="card">
         <span class="n">what a bundle holds</span>
         <h3>A hash for every artifact, and the environment</h3>
         <p>The description, the emitted RTL, the bench output, the mapper output and the
-          netlist, each hashed. Plus the tool versions, the library hash, and <b>the hash of
-          the reference bench itself</b> — because the bench is part of the claim, not context.</p>
+          mapped gate level, each hashed. Plus the tool versions, the library hash, and
+          <b>the hash of the reference bench itself</b> — because the bench is part of the
+          claim, not context.</p>
       </div>
       <div class="card">
         <span class="n">what verification does</span>

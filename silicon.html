@@ -162,37 +162,140 @@
   footer a{color:#7fd1ff;text-decoration:none}
   footer a:hover{text-decoration:underline}
 </style>
+<!-- theme:v2 -->
+<style id="theme">
+  :root{
+    --bg:#100a07; --panel:#160e09; --panel2:#1b120c;
+    --line:rgba(246,241,232,.14); --line2:rgba(246,241,232,.08);
+    --ink:#f7f2e9; --dim:#b6a89a; --dim2:#82756a;
+    --acc:#e39443; --gold:#d97706; --conv:#93b9ea; --w:#5cc9e8; --a:#e39443;
+    --out:#bda6f2; --ok:#93d9a8; --bad:#e57366;
+    --serif:"Iowan Old Style","Palatino Linotype",Palatino,"Book Antiqua",Georgia,serif;
+    --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+    --sans:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  }
+
+  /* ---------------------------------------------------------------- theme v2
+     Ground, type and rhythm. Every page's own components keep their rules; this sits after
+     them and only moves the colour, the display face and the space between things. */
+  body{
+    background:
+      radial-gradient(1200px 660px at 10% -16%, #21140b 0%, transparent 62%),
+      radial-gradient(1000px 560px at 98% -8%, #20130a 0%, transparent 58%),
+      var(--bg);
+    color:var(--ink);
+    font-family:var(--sans);
+    padding:0 20px 0;
+  }
+  .wrap{max-width:1120px;margin:0 auto}
+
+  /* navigation: small uppercase mono, no pills, one accent for the page you are on */
+  .pageNav{
+    display:flex;gap:26px;align-items:baseline;flex-wrap:wrap;
+    font-family:var(--mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase;
+    padding:20px 0 16px;margin:0;border-bottom:1px solid var(--line);background:none;
+  }
+  .pageNav .mark2{
+    font-family:var(--mono);font-size:11px;letter-spacing:.26em;text-transform:uppercase;
+    color:var(--ink);margin:0 12px 0 0;padding:0;
+  }
+  .pageNav a, .pageNav a:hover{
+    border:0;background:none;border-radius:0;padding:0;margin:0;
+    font-size:11px;letter-spacing:.14em;color:var(--dim2);text-decoration:none;
+    transition:color .15s;
+  }
+  .pageNav a:hover{color:var(--ink)}
+  .pageNav a[aria-current]{color:var(--acc)}
+  .pageNav .tail{margin-left:auto;color:var(--dim2);letter-spacing:.14em}
+
+  /* the one accent, on the small label above a heading */
+  .kicker{
+    font-family:var(--mono);font-size:11px;letter-spacing:.2em;text-transform:uppercase;
+    color:var(--acc);margin:0 0 20px;
+  }
+
+  /* rules instead of boxes, and a lot more air between sections */
+  section{padding:64px 0;border-bottom:1px solid var(--line2)}
+  section:last-of-type{border-bottom:0}
+  .card{
+    background:transparent;border:1px solid var(--line);border-radius:2px;
+    padding:22px 22px 20px;
+  }
+  .card .n{color:var(--acc);letter-spacing:.16em}
+  table{margin-top:20px}
+  th{color:var(--dim2);letter-spacing:.14em}
+  th,td{border-bottom:1px solid var(--line2)}
+  pre{background:#0b0705;border:1px solid var(--line);border-radius:2px}
+  /* nothing on a document page is a floating panel: hairlines, one step, no gradients */
+  .step,.pipe .step,.grid .card,.panel,.box,.stat,.kpi,.metric{
+    background:transparent;border:1px solid var(--line);border-radius:2px;box-shadow:none;
+  }
+  /* a section heading is a small gold label and a line, whatever the page called it */
+  h2.sec{display:block;align-items:initial;gap:0;font-family:var(--serif);font-weight:500;
+    text-transform:uppercase;font-size:clamp(21px,2.7vw,32px);line-height:1.04;
+    letter-spacing:0;margin:0 0 24px;max-width:38ch;color:var(--ink)}
+  h2.sec span{display:block;font-family:var(--mono);font-size:11px;letter-spacing:.2em;
+    text-transform:uppercase;color:var(--acc);margin:0 0 12px;line-height:1.4;
+    background:none;border:0;border-radius:0;padding:0}
+  .lede + .lede{margin-top:16px}
+  .step .t,.step .sn,.step .sv{background:none}
+  .step .t,.step .sn{color:var(--acc)}
+  /* a wide table on a phone scrolls inside its own box rather than pushing the page */
+  .tblwrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+  @media (max-width:600px){
+    table{font-size:11.5px}
+    th,td{padding:7px 6px}
+    th{letter-spacing:.06em}
+    h1{font-size:clamp(27px,8.4vw,40px)}
+  }
+  footer{border-top:1px solid var(--line2);margin-top:8px;padding:26px 0 40px;
+    color:var(--dim2);font-size:12px;line-height:1.8;letter-spacing:.02em}
+  footer a{color:var(--dim);text-decoration:none}
+  footer a:hover{color:var(--acc)}
+
+  header.hero{padding:72px 0 56px;border-bottom:1px solid var(--line2)}
+  h1{
+    font-family:var(--serif);font-weight:500;text-transform:uppercase;
+    font-size:clamp(32px,5.1vw,64px);line-height:.98;letter-spacing:-.01em;
+    margin:0 0 24px;max-width:32ch;color:var(--ink);text-wrap:balance;
+  }
+  h1 em{font-style:normal;color:var(--ink)}
+  .lede{
+    font-family:var(--sans);font-size:19px;line-height:1.45;color:#e0d7c9;
+    max-width:68ch;margin:0;
+  }
+  .lede b{color:#fff;font-weight:600}
+  h2{
+    display:block;font-family:var(--serif);font-weight:500;text-transform:uppercase;
+    font-size:clamp(21px,2.7vw,32px);line-height:1.04;letter-spacing:0;
+    color:var(--ink);margin:0 0 24px;max-width:38ch;
+  }
+  h2 span{
+    display:block;font-family:var(--mono);font-size:11px;letter-spacing:.2em;
+    text-transform:uppercase;color:var(--acc);margin:0 0 12px;line-height:1.4;
+  }
+  .card h3{font-size:15px;font-weight:600;letter-spacing:-.005em}
+  .card p{font-size:13.5px;line-height:1.65;color:var(--dim)}
+  .note{font-size:13px;color:var(--dim);line-height:1.75;margin-top:18px;max-width:80ch}
+  ul.plain{font-size:14px;line-height:1.8;color:var(--dim)}
+</style>
 </head>
 <body>
 <div class="wrap">
 
-  <div class="topbar">
-    <a class="mark" href="index.html">
-      <svg width="26" height="26" viewBox="0 0 32 32" aria-hidden="true">
-        <rect width="32" height="32" rx="7" fill="#070a0e"/>
-        <g fill="#ffb454">
-          <rect x="7" y="7" width="7" height="7" rx="1.6"/>
-          <rect x="18" y="7" width="7" height="7" rx="1.6" opacity=".5"/>
-          <rect x="7" y="18" width="7" height="7" rx="1.6" opacity=".5"/>
-          <rect x="18" y="18" width="7" height="7" rx="1.6"/>
-        </g>
-      </svg>
-      <span>
-        <span class="markName">Tessera</span><br>
-        <span class="markSub">the silicon, phase 16</span>
-      </span>
-    </a>
-    <nav class="nav">
-      <a href="index.html">demo &amp; inference</a>
-      <a href="design.html">chip deep dive</a>
-      <a href="silicon.html" aria-current="page">silicon &amp; results</a>
+                      <div class="pageNav">
+    <span class="mark2">Tessera</span>
+    <a href="index.html">demo</a>
+    <a href="design.html">hardware</a>
+    <a href="silicon.html" aria-current="page">silicon</a>
     <a href="genesis.html">genesis</a>
-    </nav>
+    <a href="writing.html">writing</a>
+    <span class="tail">measured</span>
   </div>
 
   <header class="hero">
-    <div class="kicker">phases 7 &rarr; 16 &middot; built, placed, routed, measured</div>
-    <h1>What the chip does, how fast it is, <em>and what produced every number.</em></h1>
+    <div class="kicker">silicon &middot; built, placed, routed, measured</div>
+    <h1>The machine, <em>measured</em></h1>
     <p class="lede">
       Two convolution layers and a classifier on an 8 by 8 systolic mesh, driven end to end as a
       complete design: the activation store, the weight and activation streams, the memory
@@ -490,7 +593,7 @@
       frequency is the timing estimate, which applies to the slowest block.
     </p>
     <div class="tWrap">
-      <table>
+      <div class="tblwrap"><table>
         <thead>
           <tr>
             <th>configuration</th><th>cycles</th><th>buffer</th>
@@ -531,7 +634,7 @@
             <td><span class="badge b-sim">simulation</span></td>
           </tr>
         </tbody>
-      </table>
+      </table></div>
       <div class="tnote">
         The last row is the one to build: the same 3,406 cycles as the wider-buffered build above it,
         at a quarter of the area, because the storage became realisable memory. Weights staying
@@ -544,7 +647,7 @@
       <div class="card">
         <h2 class="sec" style="margin:0 0 12px"><span>timing</span>One clock, three blocks</h2>
         <div class="tWrap" style="border:0;background:transparent">
-          <table style="min-width:0">
+          <div class="tblwrap"><table style="min-width:0">
             <thead><tr><th>block</th><th>MHz</th><th>path ns</th><th>sets the clock</th></tr></thead>
             <tbody>
               <tr><td>memory controller</td><td class="mono pos">305.8</td><td class="mono">3.156</td><td class="mono">—</td></tr>
@@ -552,7 +655,7 @@
               <tr><td>systolic mesh, as built</td><td class="mono">128.1</td><td class="mono">7.686</td><td class="mono">—</td></tr>
               <tr class="win"><td>banked stream buffers</td><td class="mono pos">122.8</td><td class="mono">8.037</td><td class="mono">yes</td></tr>
             </tbody>
-          </table>
+          </table></div>
         </div>
         <p class="sub" style="margin:10px 0 0;font-size:12px">
           <span class="badge b-sta">timing estimate</span> for every row: mapped logic, ideal clock,
@@ -566,13 +669,13 @@
       <div class="card">
         <h2 class="sec" style="margin:0 0 12px"><span>storage</span>Logic cells vs memory macros</h2>
         <div class="tWrap" style="border:0;background:transparent">
-          <table style="min-width:0">
+          <div class="tblwrap"><table style="min-width:0">
             <thead><tr><th>build</th><th>area µm²</th><th>storage</th><th>memory macros</th></tr></thead>
             <tbody>
               <tr><td>two copies, built from logic</td><td class="mono">97,650</td><td class="mono">32,768 bits</td><td class="mono">none</td></tr>
               <tr><td>two copies, built from memory macros</td><td class="mono">60,155</td><td class="mono">32,768 bits</td><td class="mono">32</td></tr>
             </tbody>
-          </table>
+          </table></div>
         </div>
         <p class="sub" style="margin:10px 0 0;font-size:12px">
           The macro build trades logic for memory: <b>32 macro instances</b> replace the flops, and
@@ -622,7 +725,7 @@
       accounting, and the last is the one the shipped design produces.
     </p>
     <div class="tWrap">
-      <table>
+      <div class="tblwrap"><table>
         <thead><tr><th>number</th><th>basis</th><th style="text-align:left">what it counts</th></tr></thead>
         <tbody>
           <tr><td class="mono">2,482</td><td><span class="badge b-model">analytical</span></td>
@@ -634,7 +737,7 @@
           <tr class="win"><td class="mono">3,406</td><td><span class="badge b-sim">simulation</span></td>
             <td style="text-align:left">the whole network with realisable banked memory: <b>the number to quote</b></td></tr>
         </tbody>
-      </table>
+      </table></div>
       <div class="tnote">
         Each step is a counted cost rather than a correction: 60 cycles is the start pulse the
         compute model did not bill, 540 is requantisation and tile hand-off, and 324 is the memory
@@ -738,7 +841,7 @@
       still unrouted, so this is a block-by-block result rather than a full-chip one.
     </p>
     <div class="card" style="overflow-x:auto">
-      <table>
+      <div class="tblwrap"><table>
         <thead>
           <tr><th>block</th><th>logic cells</th><th>routed area</th><th>longest path</th>
             <th>closes at</th><th>power</th></tr>
@@ -753,7 +856,7 @@
           <tr><td>the memory controller</td><td>2,624</td><td>0.0317&nbsp;mm²</td><td>10.00&nbsp;ns</td><td><b>100&nbsp;MHz</b></td><td>10.4&nbsp;mW</td></tr>
           <tr><td><b>seven blocks</b></td><td><b>9,060</b></td><td><b>0.0840&nbsp;mm²</b></td><td>—</td><td>0 design-rule violations</td><td>34.0&nbsp;mW</td></tr>
         </tbody>
-      </table>
+      </table></div>
       <p class="sub" style="margin:12px 0 0;font-size:12.5px">
         One standard-cell library, typical corner, a 5&nbsp;ns target with a tenth of a cycle of
         skew allowance. Power is post-route switching power for every routed block. Wire delay is

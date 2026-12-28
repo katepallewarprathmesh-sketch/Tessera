@@ -186,7 +186,8 @@ Tessera/
 ├── benchmarks/     the digit network plus ResNet18, MobileNetV2, Transformer
 ├── reports/        the JSON every run writes: cycles, cells, timing, area, accuracy
 ├── docs/           architecture, results, verification
-└── *.html          the three public pages, single files, no external requests
+├── *.html          the five public pages, single files, no external requests
+└── sitekit/theme.py  the one design language those pages are written in
 ```
 
 📚 **Go deeper:** [Architecture](docs/ARCHITECTURE.md) · [Results](docs/RESULTS.md) · [Verify it](docs/VERIFY.md) · [Live pages](https://tessera-psk12.vercel.app)

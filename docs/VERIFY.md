@@ -66,7 +66,7 @@ evidence run when you want to see the machine's own numbers without sitting thro
 | how far does it fall outside its training distribution | `python3 chip/model/eval_mnist.py` | 2 min, needs the MNIST files |
 | does the browser agree with the reference | `python3 chip/tools/check_page.py` | 2 min, 1,797 digits |
 | rebuild the demo page from its template | `python3 chip/model/build_page.py` | instant |
-| check the three public pages before a deploy | `make site` / `make sitebrowser` | 6 s / 40 s |
+| check the five public pages before a deploy | `make site` / `make sitebrowser` | 7 s / 45 s |
 
 `chip/model/npu_model.js` carries the weights and the held out digits, so the harness runs with
 no downloads. The optional MNIST set is described in `chip/data/GET_DATA.md`.

@@ -50,7 +50,7 @@ help:
 	@echo "make repro       p71 + p10 + p11, the quick evidence run"
 	@echo "make db          rebuild the measurement database from the reports"
 	@echo "make dbcheck     validate the committed database against the reports"
-	@echo "make site        check the three public pages before a deploy"
+	@echo "make site        check the five public pages before a deploy"
 	@echo "make sitebrowser the same, driven through a headless browser"
 	@echo "make p12         pipeline the mesh, measure it, keep it off by default"
 	@echo "make space       what the workspace costs against its budget"

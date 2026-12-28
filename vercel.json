@@ -1,6 +1,6 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "buildCommand": "mkdir -p dist && cp index.html design.html silicon.html genesis.html dist/",
+  "buildCommand": "mkdir -p dist && cp index.html design.html silicon.html genesis.html writing.html dist/",
   "outputDirectory": "dist",
   "cleanUrls": true,
   "trailingSlash": false,

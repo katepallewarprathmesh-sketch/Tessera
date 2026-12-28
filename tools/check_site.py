@@ -30,7 +30,7 @@ import sys
 import tempfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-PAGES = ["index.html", "design.html", "silicon.html", "genesis.html"]
+PAGES = ["index.html", "design.html", "silicon.html", "genesis.html", "writing.html"]
 
 # numbers that were measured, and the page that must keep stating them
 VERIFIED = {
@@ -147,11 +147,11 @@ def static_checks() -> None:
     check("no internal link points at a missing file", not missing, "; ".join(missing[:3]))
     check("no link points at a missing anchor", not anchors, "; ".join(anchors[:3]))
 
-    print("\n--- the three pages reach each other ---")
+    print("\n--- every page reaches every other ---")
     for p in PAGES:
         html = read(p)
         others = [q for q in PAGES if q != p]
-        check(f"{p} links to the other two", all(q in html for q in others),
+        check(f"{p} links to every other page", all(q in html for q in others),
               ", ".join(others))
 
     print("\n--- the hardware page still states the verified numbers ---")
@@ -168,7 +168,9 @@ def static_checks() -> None:
 
     print("\n--- every public page keeps the workshop out of the shop window ---")
     for label, text in (("silicon.html", hw), ("index.html", read("index.html")),
-                        ("design.html", read("design.html"))):
+                        ("design.html", read("design.html")),
+                        ("genesis.html", read("genesis.html")),
+                        ("writing.html", read("writing.html"))):
         leaks = []
         for pattern, why in LEAKS.items():
             for m in re.finditer(pattern, text):
@@ -179,6 +181,19 @@ def static_checks() -> None:
         sorry = [f"{phrase!r} ({why})" for phrase, why in APOLOGIES.items() if phrase in plain]
         check(f"{label} sells the result without apology", not sorry,
               "; ".join(sorted(set(sorry))[:3]) if sorry else "reads as a product, not a post mortem")
+
+    print("\n--- one design language, and it is the current one ---")
+    if ROOT not in sys.path:
+        sys.path.insert(0, ROOT)
+    from sitekit import theme
+    for p in PAGES:
+        html = read(p)
+        check(f"{p} carries the current theme", theme.MARK in html,
+              "a page that kept an older stylesheet drifts without saying so")
+        check(f"{p} carries the route list", all(q in html for q, _ in theme.ROUTES),
+              ", ".join(lbl for _, lbl in theme.ROUTES))
+    check("the theme check and the restyler agree", theme.VERSION in theme.MARK,
+          f"theme {theme.VERSION}")
 
     print("\n--- the deploy actually ships the pages ---")
     cfg = json.load(open(os.path.join(ROOT, "vercel.json")))
@@ -243,6 +258,19 @@ def browser_checks() -> None:
         overflow = page.evaluate("document.documentElement.scrollWidth - window.innerWidth")
         check("the demo page fits a phone", overflow <= 1, f"{overflow} px of overflow")
         page.close()
+
+        # the document pages fit a phone too: the display type is the largest thing on them,
+        # so a headline that does not wrap is the failure this catches
+        for doc in ("genesis.html", "writing.html", "design.html"):
+            page = browser.new_page(viewport={"width": 390, "height": 844})
+            errs: list = []
+            page.on("pageerror", lambda exc, e=errs: e.append(str(exc)))
+            page.goto("file://" + os.path.join(ROOT, doc), wait_until="load")
+            page.wait_for_timeout(400)
+            over = page.evaluate("document.documentElement.scrollWidth - window.innerWidth")
+            check(f"{doc} fits a phone", over <= 1, f"{over} px of overflow")
+            check(f"{doc} throws nothing", not errs, errs[0][:70] if errs else "clean")
+            page.close()
 
         # the hardware page drew its diagram and its hover notes work
         page = browser.new_page(viewport={"width": 1280, "height": 900})
