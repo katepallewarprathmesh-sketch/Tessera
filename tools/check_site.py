@@ -182,6 +182,16 @@ def static_checks() -> None:
         check(f"{label} sells the result without apology", not sorry,
               "; ".join(sorted(set(sorry))[:3]) if sorry else "reads as a product, not a post mortem")
 
+    print("\n--- the prose is written without em dashes ---")
+    # A dash in the middle of a sentence is a tic, not punctuation: it lets the writer add a
+    # thought without deciding what it is. The pages use commas, colons, brackets and full
+    # stops instead, and this check is here because the tic comes back.
+    for p in PAGES:
+        text = read(p)
+        found = re.findall(r"[\u2014\u2013]|&mdash;|&ndash;", text)
+        check(f"{p} carries no em or en dash", not found,
+              f"{len(found)} found" if found else "commas, colons, brackets and full stops")
+
     print("\n--- one design language, and it is the current one ---")
     if ROOT not in sys.path:
         sys.path.insert(0, ROOT)

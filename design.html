@@ -454,7 +454,7 @@
     acc    &larr;  west &times; north                          <span class="c">// start clean</span></pre>
       <p style="padding:0 18px 16px;margin:0;color:var(--dim);font-size:13px">That is the whole cell.
       Three registers, one multiplier, one adder, and no state of its own beyond the running sum.
-      Everything the mesh does — the skew, the reuse, the wavefront — falls out of every cell doing
+      Everything the mesh does, the skew, the reuse and the wavefront, falls out of every cell doing
       exactly this on the same clock.</p>
     </div>
   </section>
@@ -535,7 +535,7 @@
   <footer>
     Tessera · output-stationary INT8 MAC mesh<br>
     Cycle numbers are exact: a behavioural model and the register-transfer design agree beat for beat on
-    four hundred digits. Throughput at 122.8 MHz is a timing estimate, not a signed off device — no wire
+    four hundred digits. Throughput at 122.8 MHz is a timing estimate, not a signed off device: no wire
     delay, no parasitics, one typical corner. Real parts give up a large fraction of that to DRAM traffic
     and control, and that gap is the actual frontier of AI chip design.
   </footer>

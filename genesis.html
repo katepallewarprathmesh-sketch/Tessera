@@ -203,8 +203,8 @@
     <p class="lede">
       A typed description of a compute fabric goes in; synthesizable hardware, proved by a bench
       it did not write and mapped onto a standard-cell library, comes out. Every number arrives
-      with a bundle that re-derives itself from the artifacts behind it —
-      <b>edit one number and verification fails.</b>
+      with a bundle that re-derives itself from the artifacts behind it.
+      <b>Edit one number and verification fails.</b>
     </p>
   </header>
 
@@ -246,16 +246,16 @@
         <tr><td>both together</td><td>composed rewrite</td>
           <td class="ok">pass</td><td class="num">44,461</td><td class="num">23</td></tr>
         <tr><td>buffered delay lines</td><td>circular buffers instead of register chains</td>
-          <td class="no">fail · 2,730 mismatches</td><td class="num">—</td><td class="num">—</td></tr>
+          <td class="no">fail · 2,730 mismatches</td><td class="num">n/a</td><td class="num">n/a</td></tr>
         <tr><td><i>control: the hand written design</i></td><td><i>same mapper, same library</i></td>
-          <td class="num">—</td><td class="num"><i>42,320</i></td><td class="num">22</td></tr>
+          <td class="num">n/a</td><td class="num"><i>42,320</i></td><td class="num">22</td></tr>
       </tbody>
     </table></div>
     <p class="note">
       Two things this table is here to say. First, the generator reproduces the machine: the
       generated baseline and the hand written design land 0.3 % apart on cells through the same
       mapper, so the comparison is against the real baseline rather than a mapping accident.
-      Second, <b>this generation found nothing better</b> — every rewrite that preserves
+      Second, <b>this generation found nothing better</b>. Every rewrite that preserves
       behaviour cost more cells at the same latency. A null generation, published, is worth
       more than an unreproducible win, and the next one is on this page with its own numbers.
     </p>
@@ -293,7 +293,7 @@
     </table></div>
     <p class="note">
       Twenty candidates, every one of them simulated, mapped and signed. <b>The best of them is
-      eight cells below the baseline out of 42,192 — 0.02 %.</b> That is a tie, and it is
+      eight cells below the baseline out of 42,192, or 0.02 %.</b> That is a tie, and it is
       published as a tie: a structural change that rearranges where twenty thousand gates sit
       and buys two tenths of a percent is not an improvement, it is evidence that the mesh was
       already near a local optimum for its interface. The moves that shortened a real critical
@@ -350,7 +350,7 @@
         <span class="n">what sharing forces · 2</span>
         <h3>A per-element accumulation window</h3>
         <p>After the last tap the mesh still holds values for several steps. A single global
-          window adds them a second time — <b>measured: 2,770 mismatches</b> — so every element
+          window adds them a second time (<b>measured: 2,770 mismatches</b>), so every element
           accumulates only during the steps its own tile element streams. The window is a
           structural field, not a fudge in the arithmetic.</p>
       </div>
@@ -383,7 +383,7 @@
       Generation 3 paid for its half-rate fabric with an elastic input buffer per lane, because the
       fabric consumes one tap per step while the port delivers one per cycle. Generation 4 asks the
       other question: what if the <i>driver</i> keeps up with the fabric? Then the buffer has
-      nothing to do — and neither do its write pointer, its read pointer, its mask, its empty flag,
+      nothing to do, and neither do its write pointer, its read pointer, its mask, its empty flag,
       or the <code>klen ≤ 2N − 2</code> limit that came with it.
     </p>
     <div class="tblwrap"><table>
@@ -409,7 +409,7 @@
     <p class="note">
       <b>At the same 46 cycles, the contract change is worth 3,047 cells and 39,743 µm² over
       generation 3.</b> Against the hand-written baseline it is <b>8,227 fewer standard cells
-      (19.5 %) and 35,235 µm² less mapped area (10.8 %)</b> — the first generated candidate in the
+      (19.5 %) and 35,235 µm² less mapped area (10.8 %)</b>, the first generated candidate in the
       catalogue that is smaller in <i>both</i> cells and area than the design it came from. It is
       still 2.09× the latency, so gate 1 stays fired. What changed is that the price of halving the
       multipliers is now paid in protocol instead of in storage.
@@ -420,7 +420,7 @@
       whose contract is "one tap every two cycles" would simply fail against it. These candidates
       are decided by the bench generated for their own contract, each record carrying
       <code>bench_kind: generated</code> and the hash of the bench that decided it, and each bundle
-      carrying that bench file as an artifact — a pass whose bench is not in the bundle is a pass
+      carrying that bench file as an artifact, because a pass whose bench is not in the bundle is a pass
       nobody can re-derive. Second, the generated bench sweeps <code>klen</code> from 2 to 16, which
       is how the input limit of generation 3 is now a <i>declared</i> number that measurement
       checks in both directions: clean inside <code>2N − 2</code>, wrong outside it, and no limit at
@@ -433,8 +433,8 @@
     <p>
       Every generation so far rearranged a schedule whose shape nobody questioned: the port fills
       the array, the array accumulates, the array drains, and only the last step of that schedule
-      carries a result. A tile therefore costs the <i>whole</i> latency — 46 cycles on the 8 × 8
-      half-rate fabric at <code>klen</code> 8 — of which 8 steps do work. Generation 5 deletes the
+      carries a result. A tile therefore costs the <i>whole</i> latency, 46 cycles on the 8 × 8
+      half-rate fabric at <code>klen</code> 8, of which 8 steps do work. Generation 5 deletes the
       drain instead of rearranging it: one start pulse, then taps that never stop. Each element
       accumulates on every step over its own window, and at its own boundary it captures the
       finished sum into a result register and seeds the next window with the product that just
@@ -466,7 +466,7 @@
       bandwidth</b>, one tap every two cycles, with nothing spent filling or draining. Against
       generation 4 that is <b>2.88× the throughput</b> (5.75 → 2.00 cycles per tap) for <b>7,233
       more cells and 70,327 µm² more area</b>; against the hand-written baseline it is <b>1.38×
-      the throughput at 994 fewer cells</b> — and <b>35,092 µm² more area</b>. This is the first
+      the throughput at 994 fewer cells</b>, and <b>35,092 µm² more area</b>. This is the first
       candidate in the catalogue that is both smaller in cells and faster than the design it came
       from, and it is not smaller in area. Both halves of that sentence are on the record, because
       a front that only carries the good half is a brochure.
@@ -479,7 +479,7 @@
       spread over <code>2N − 2</code> steps of skew, and one output pulse per period needs that
       spread plus a step of slack before it can carry a consistent tile. At
       <code>klen_build = 15</code> on the 8 × 8 fabric, eight tiles arrived at exactly the declared
-      period and every one of them was wrong — the schema now refuses that fabric instead of
+      period and every one of them was wrong, so the schema now refuses that fabric instead of
       emitting it. The fix below that bound is an output queue, which is the next generation's
       work rather than a quieter contract.
     </p>
@@ -489,7 +489,7 @@
     <h2><span>generation 6</span>The same contract where the port is not the bottleneck</h2>
     <p>
       Generation 5 ended on a number worth reading twice: a streaming tile costs <i>the port</i>
-      and nothing else. On the half-rate fabric that is two cycles per tap — a floor no queue,
+      and nothing else. On the half-rate fabric that is two cycles per tap, a floor no queue,
       buffer or cleverer readout can beat, because the port itself is slower than anything the
       array does. So the plan for this generation was an output queue, and the measurement
       retired it. The question that survives is what the same contract is worth on the fabric
@@ -516,12 +516,12 @@
       <b>One cycle per tap</b>, counted by the bench that decided the contract: <b>2.00× the
       throughput of generation 5 and 2.75× the hand-written baseline</b>, for <b>9,624 more
       cells</b> (+76,401 µm²). This is the first candidate in the catalogue that is faster than
-      the design it came from and clearly bigger than it — the opposite end of the front from
+      the design it came from and clearly bigger than it: the opposite end of the front from
       generation 4's smallest-in-both. Both ends are on this page, because a front with one end
       published is a brochure.
     </p>
     <p class="note">
-      The contract did not change between generations 5 and 6 — only the fabric it was built on.
+      The contract did not change between generations 5 and 6; only the fabric it was built on.
       What the emitter had to learn: on a full-rate element the seed input already exists, so
       streaming there is array control and nothing else. Every element accumulates every cycle,
       its window starts at its own skew, and the array captures each finished sum on the very
@@ -536,7 +536,7 @@
       The reference bench decides every candidate and it drives one size and one <code>klen</code>.
       That is what makes it a reference, and it is also the ceiling the search hit: a structure that
       changes the interface cannot be decided by a bench that hard-codes the interface. So the next
-      piece is a <b>bench generator</b> — given a description and a port contract it emits a
+      piece is a <b>bench generator</b>: given a description and a port contract it emits a
       self-checking bench with the golden model inside, at the size the candidate claims, over a
       range of <code>klen</code>. The reference bench is not edited and not replaced; a candidate's
       pass or fail is still its word.
@@ -574,11 +574,11 @@
       buffer is N deep, while the port delivers one tap per cycle and the fabric consumes one every
       two: above <code>klen = 2N − 2</code> the writer overtakes the reader. At 8×8 that is 14 taps;
       the two half-rate candidates are correct at 14 and below and <b>wrong at 15 and 16</b>, with
-      the cycle count still right in every case — the schedule is sound, the buffer is too small.
+      the cycle count still right in every case: the schedule is sound, the buffer is too small.
       Every workload in this repository uses 8-tap tiles, so nothing shipped is affected, but the
       range is now measured and printed instead of implied by a pin list. Lifting it is the next
-      candidate: either a buffer as deep as the longest <code>klen</code>, or — cheaper, and the
-      reason the bench generator had to exist first — <b>a half-rate input contract</b> that lets
+      candidate: either a buffer as deep as the longest <code>klen</code>, or, cheaper and the reason
+      the bench generator had to exist first, <b>a half-rate input contract</b> that lets
       the driver present a tap every two cycles, which deletes the buffer instead of growing it.
     </p>
   </section>
@@ -591,7 +591,7 @@
         <h3>A hash for every artifact, and the environment</h3>
         <p>The description, the emitted RTL, the bench output, the mapper output and the
           mapped gate level, each hashed. Plus the tool versions, the library hash, and
-          <b>the hash of the reference bench itself</b> — because the bench is part of the
+          <b>the hash of the reference bench itself</b>, because the bench is part of the
           claim, not context.</p>
       </div>
       <div class="card">
@@ -612,7 +612,7 @@
     <pre><span class="d">$ verify the signed evidence</span>
 <span class="g">ok  </span> the transcribed baseline   bench PASS  tiles 200  mismatches 0  cells 42,192  [68eb5ac46527]
 
-<span class="d">$ edit one claim — cells 42,192 becomes 30,000 — and verify again</span>
+<span class="d">$ edit one claim: cells 42,192 becomes 30,000, then verify again</span>
 <span class="r">FAIL</span> the transcribed baseline   bench PASS  tiles 200  mismatches 0  cells 30,000  […]
      <span class="r">-</span> signature does not match the body: the bundle was edited
      <span class="r">-</span> claim cells: bundle says 30000.0, artifacts say 42192.0</pre>
@@ -654,7 +654,7 @@
         <p>What generation 6 costs is the capture: one result register per element, thirty-two bits
           each, which is most of the cells it added. The period is at least <code>2N</code> cycles
           and the array has N columns, so a rotating N-per-cycle readout into one output bus would
-          replace those registers with a mux and a handful of edge registers — same contract, same
+          replace those registers with a mux and a handful of edge registers: same contract, same
           interval, fewer cells. That is the next measurement, and it is the one that decides
           whether the fast end of the front is also an affordable one.</p></div>
       <div class="card"><span class="n">gate 2</span><h3>Verification that fires outside this repository</h3>

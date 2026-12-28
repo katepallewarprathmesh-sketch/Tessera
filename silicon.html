@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Tessera · the silicon after phase 16</title>
-<meta name="description" content="Tessera's hardware after phase 12: a whole network running end to end in 3,406 cycles, streaming buffers a memory compiler could build, double buffering, and a joint area and timing table — with the basis of every number stated.">
+<meta name="description" content="Tessera's hardware after phase 12: a whole network running end to end in 3,406 cycles, streaming buffers a memory compiler could build, double buffering, and a joint area and timing table, with the basis of every number stated.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23070a0e'/%3E%3Cg fill='%23ffb454'%3E%3Crect x='7' y='7' width='7' height='7' rx='1.6'/%3E%3Crect x='18' y='7' width='7' height='7' rx='1.6' opacity='.5'/%3E%3Crect x='7' y='18' width='7' height='7' rx='1.6' opacity='.5'/%3E%3Crect x='18' y='18' width='7' height='7' rx='1.6'/%3E%3C/g%3E%3C/svg%3E">
 <style>
   :root{
@@ -300,8 +300,8 @@
       Two convolution layers and a classifier on an 8 by 8 systolic mesh, driven end to end as a
       complete design: the activation store, the weight and activation streams, the memory
       controller, the requantiser and the write-back all present and to scale.
-      <b>3,406 cycles for a batch of eight digits</b> — about 426 each, 3.47 µs at the estimated
-      clock — measured over 400 held-out images and bit exact against an independent integer
+      <b>3,406 cycles for a batch of eight digits</b>, about 426 each and 3.47 µs at the estimated
+      clock, measured over 400 held-out images and bit exact against an independent integer
       reference at <b>98.75&nbsp;%</b>.
     </p>
     <p class="lede">
@@ -650,9 +650,9 @@
           <div class="tblwrap"><table style="min-width:0">
             <thead><tr><th>block</th><th>MHz</th><th>path ns</th><th>sets the clock</th></tr></thead>
             <tbody>
-              <tr><td>memory controller</td><td class="mono pos">305.8</td><td class="mono">3.156</td><td class="mono">—</td></tr>
-              <tr><td>systolic mesh, pipelined</td><td class="mono pos">162.0</td><td class="mono">6.174</td><td class="mono">—</td></tr>
-              <tr><td>systolic mesh, as built</td><td class="mono">128.1</td><td class="mono">7.686</td><td class="mono">—</td></tr>
+              <tr><td>memory controller</td><td class="mono pos">305.8</td><td class="mono">3.156</td><td class="mono">n/a</td></tr>
+              <tr><td>systolic mesh, pipelined</td><td class="mono pos">162.0</td><td class="mono">6.174</td><td class="mono">n/a</td></tr>
+              <tr><td>systolic mesh, as built</td><td class="mono">128.1</td><td class="mono">7.686</td><td class="mono">n/a</td></tr>
               <tr class="win"><td>banked stream buffers</td><td class="mono pos">122.8</td><td class="mono">8.037</td><td class="mono">yes</td></tr>
             </tbody>
           </table></div>
@@ -662,7 +662,7 @@
           no wire delay, one typical corner.
           The slowest block sets the clock, and that is the streaming buffers at 122.8 MHz. Phase 12
           took the mesh's own limit from 128.1 to an estimated 162.0 MHz, so the next frequency win
-          is waiting in the buffers — which is exactly where phases 13 and 14 work.
+          is waiting in the buffers, which is exactly where phases 13 and 14 work.
         </p>
       </div>
 
@@ -679,8 +679,8 @@
         </div>
         <p class="sub" style="margin:10px 0 0;font-size:12px">
           The macro build trades logic for memory: <b>32 macro instances</b> replace the flops, and
-          the logic around the storage shrinks by 1.6×. Characterising the macros themselves — their
-          area, read and write access times and power — is what the memory compiler in phase 15
+          the logic around the storage shrinks by 1.6×. Characterising the macros themselves, their area,
+          read and write access times and power, is what the memory compiler in phase 15
           adds to this table.
         </p>
       </div>
@@ -714,7 +714,7 @@
       The stalls are concentrated, not spread thin: two tiles out of 54, and one of them is the
       classifier, where the activation line is as wide as the weight line and a single line per cycle
       is not enough to keep the mesh fed. That makes it a <b>structural</b> shortage, so the fix is a
-      wider fill rather than a cleverer schedule — and a wider fill is what turns 206 cycles into 106.
+      wider fill rather than a cleverer schedule. A wider fill is what turns 206 cycles into 106.
     </div>
   </section>
 
@@ -742,7 +742,7 @@
         Each step is a counted cost rather than a correction: 60 cycles is the start pulse the
         compute model did not bill, 540 is requantisation and tile hand-off, and 324 is the memory
         system's own stalls, fill and launch gaps. Where the demo and this page
-        differ, the simulated number is the one the design produces — the demo runs a model of the
+        differ, the simulated number is the one the design produces: the demo runs a model of the
         compute, this page counts the cycles of the machine.
       </div>
     </div>
@@ -776,8 +776,8 @@
             so it left that port floating. Underneath it there was a real defect: the byte mux at the
             read port was a combinational block over an array of nets driven by the memory macros,
             and it never re-evaluated when a macro returned data, so every read came back unknown
-            while the banks underneath were correct. Both are now fixed &mdash; the bench drives every
-            port, and the mux is one continuous assignment per lane &mdash; and the counters agree as
+            while the banks underneath were correct. Both are now fixed: the bench drives every
+            port, and the mux is one continuous assignment per lane. The counters agree as
             well as the data. The macro-backed network re-run afterwards is unchanged: 3,406 cycles a
             batch and 98.75&nbsp;%.</p>
           <p><span class="badge b-sim">simulation</span> <span class="badge b-none">macro area · phase 15</span></p>
@@ -789,7 +789,7 @@
           <p>Static timing here is an analytical model built for this project, and it is checked three
             ways: it reproduces the library's own published delay entry, it matches a hand-computed
             test chain exactly, and its slack scales exactly when the clock period changes. The finding
-            that mattered was that the mesh was never the clock — the streaming buffers were.</p>
+            that mattered was that the mesh was never the clock. The streaming buffers were.</p>
           <p class="m">122.8 MHz (buffers) · 128.1 (mesh) · 305.8 (controller) · <span class="x">ideal clock, zero wire delay</span></p>
           <p><span class="badge b-sta">timing estimate</span></p>
         </div>
@@ -823,7 +823,7 @@
           <p>Every processing element multiplied and accumulated inside one clock. Phase 12 puts a
             register between the multiplier and the accumulator, so the accumulate path is one
             addition. Taps still stream one per cycle, so the cost is one cycle of latency per tile
-            rather than per tap — and the arithmetic is unchanged to the last bit.</p>
+            rather than per tap, and the arithmetic is unchanged to the last bit.</p>
           <p class="m">mesh 128.1 &rarr; <b>162.0 MHz</b> (1.26&times;, predicted 1.8&times;) · 3,406 &rarr; 3,460 cycles · bit exact · +7.8 % area</p>
           <p class="m"><span class="x">the system stays at 122.8 MHz: the buffers set the clock, so the pipelined mesh ships switched off and its 162.0 MHz is banked for the memory work</span></p>
           <p><span class="badge b-sim">simulation</span> <span class="badge b-sta">timing estimate</span> <span class="badge b-syn">synthesis estimate</span></p>
@@ -854,7 +854,7 @@
           <tr><td>the window buffer</td><td>932</td><td>0.0131&nbsp;mm²</td><td>5.12&nbsp;ns</td><td>195&nbsp;MHz</td><td>4.7&nbsp;mW</td></tr>
           <tr><td>the requantiser</td><td>4,379</td><td>0.0280&nbsp;mm²</td><td>18.46&nbsp;ns</td><td>54&nbsp;MHz</td><td>14.6&nbsp;mW</td></tr>
           <tr><td>the memory controller</td><td>2,624</td><td>0.0317&nbsp;mm²</td><td>10.00&nbsp;ns</td><td><b>100&nbsp;MHz</b></td><td>10.4&nbsp;mW</td></tr>
-          <tr><td><b>seven blocks</b></td><td><b>9,060</b></td><td><b>0.0840&nbsp;mm²</b></td><td>—</td><td>0 design-rule violations</td><td>34.0&nbsp;mW</td></tr>
+          <tr><td><b>seven blocks</b></td><td><b>9,060</b></td><td><b>0.0840&nbsp;mm²</b></td><td>n/a</td><td>0 design-rule violations</td><td>34.0&nbsp;mW</td></tr>
         </tbody>
       </table></div>
       <p class="sub" style="margin:12px 0 0;font-size:12.5px">
@@ -868,9 +868,9 @@
     <div class="card" style="margin-top:14px">
       <h3><span class="ph">the lesson</span>The wires take back what the arithmetic gave</h3>
       <p>The memory controller closed at <b>305.8&nbsp;MHz</b> before layout and closes at
-        <b>100.0&nbsp;MHz</b> routed — a factor of 3.1 that no amount of pipeline work inside the
+        <b>100.0&nbsp;MHz</b> routed, a factor of 3.1 that no amount of pipeline work inside the
         datapath would have revealed, because the paths that broke it are the ones through the
-        routed wires rather than through the logic — and the pre-layout estimate could not have flagged
+        routed wires rather than through the logic. The pre-layout estimate could not have flagged
         it, because before layout those wires had no delay at all.</p>
       <p class="m">every routed block re-simulated against the register-transfer source it was built
         from: seven mapped designs, 1,000 cycles each, <b>7,000 cycles, 0 mismatches</b> · routed
