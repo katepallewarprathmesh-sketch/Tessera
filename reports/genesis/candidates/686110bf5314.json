@@ -1,0 +1,61 @@
+{
+ "arch": {
+  "acc": {
+   "readout": "registered",
+   "style": "per_pe",
+   "width": 32
+  },
+  "cols": 8,
+  "dataflow": "output_stationary",
+  "klen_build": 24,
+  "pe": {
+   "acc_width": 32,
+   "style": "fwd",
+   "width": 8
+  },
+  "port": "stream_burst",
+  "rows": 8,
+  "schedule": "wavefront",
+  "skew": {
+   "style": "shift"
+  }
+ },
+ "candidate": "sl_burst_k24",
+ "digest": "686110bf5314",
+ "generation": 4,
+ "mutation": "self learner probe: stream_burst at klen 24 on sl_stream_k16",
+ "parents": [
+  "sl_stream_k16"
+ ],
+ "synth": {
+  "area_um2": 390070.3584,
+  "array_rows": 8,
+  "cells": 47015,
+  "corner": "tt_025C_1v80",
+  "flops": 5474,
+  "library": "sky130_fd_sc_hd__tt_025C_1v80_nolp.lib",
+  "period_ps": 5000,
+  "simulated_at": "N=4, by chip/tb/tb_systolic_array.v",
+  "status": "ok",
+  "tier": "synth",
+  "top": "systolic_array"
+ },
+ "verify": {
+  "accumulators_checked": 512,
+  "bench": "genesis/emit_bench.py, generated for contract stream_burst",
+  "bench_declared_latency": 24,
+  "bench_kind": "generated",
+  "bench_sha256": "844dac1d85f7aa4cfac87fd54aba227d06e4aed8049b0f1f1b0fbdb7ff42963b",
+  "latency_at_bench_n": 24,
+  "latency_at_spec_n": 24,
+  "latency_check": "agrees",
+  "latency_measured_at_bench_n": 24,
+  "latency_rule": "klen (tile period at one tap per cycle: the drain is gone and the next tile starts at once) + 1 readout",
+  "macs_exercised": 12288,
+  "mismatches": 0,
+  "port_contract": "stream_burst",
+  "status": "pass",
+  "tier": "rtl_sim",
+  "tiles": 8
+ }
+}

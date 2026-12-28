@@ -1,0 +1,158 @@
+{
+ "artifacts": {
+  "array.sv": {
+   "present": true,
+   "sha256": "b6b504e78f15286bf741c23cc99d5c1ee3aa666d0f1a9d44a8178a8b33dd98e8",
+   "why": "the emitted compute array"
+  },
+  "bench_gen.sv": {
+   "present": true,
+   "sha256": "d0bacc03b9d7e9c37dc85e664e3b0db4bf0ae0d7ffa3aaf537844fdaad59f4e0",
+   "why": "the generated bench for this candidate's port contract: the thing that decided it, so it is part of the claim"
+  },
+  "netlist.v": {
+   "present": true,
+   "sha256": "c641e14be91fc011df693aeb94cd9618f79db8ae4d37e5bea821d18d831f785f",
+   "why": "the mapped netlist"
+  },
+  "pe.sv": {
+   "present": true,
+   "sha256": "835524265b4b5fb75c69cadb496e5d477bb5279a3264cb716c1843ea01b5c31d",
+   "why": "the emitted processing element"
+  },
+  "shim.sv": {
+   "present": true,
+   "sha256": "d10092503f69b7d43c9f63393e45a70b8caeb074aba19e1227bf833c9aef59bd",
+   "why": "the generated design under the hand written module name"
+  },
+  "sim.log": {
+   "present": true,
+   "sha256": "0051d5923df33df114bff7abde68d60728eb0cabfc6ab43345f510cdfa15d015",
+   "why": "the unmodified Generation 0 bench's output for this design"
+  },
+  "spec.json": {
+   "present": true,
+   "sha256": "314a475fa9f5ee706b58e98b8a18244e1997eb32d01a91fc3491dbd89ba65d81",
+   "why": "the architecture description the candidate was built from"
+  },
+  "synth.log": {
+   "present": true,
+   "sha256": "5e08d644552cecdef8003b6e0ed225304f05f8d914d4a39d6b1bad26ce49a79d",
+   "why": "the mapper's output for this design"
+  }
+ },
+ "candidate": "sl_stream_k32",
+ "claims": [
+  {
+   "claim": "tiles",
+   "derived_from": "sim.log",
+   "produced_by": "chip/tb/tb_systolic_array.v",
+   "tier": "rtl_sim",
+   "value": 8.0
+  },
+  {
+   "claim": "accumulators_checked",
+   "derived_from": "sim.log",
+   "produced_by": "chip/tb/tb_systolic_array.v",
+   "tier": "rtl_sim",
+   "value": 512.0
+  },
+  {
+   "claim": "macs_exercised",
+   "derived_from": "sim.log",
+   "produced_by": "chip/tb/tb_systolic_array.v",
+   "tier": "rtl_sim",
+   "value": 16384.0
+  },
+  {
+   "claim": "mismatches",
+   "derived_from": "sim.log",
+   "produced_by": "chip/tb/tb_systolic_array.v",
+   "tier": "rtl_sim",
+   "value": 0.0
+  },
+  {
+   "claim": "bench_passed",
+   "derived_from": "sim.log",
+   "produced_by": "chip/tb/tb_systolic_array.v",
+   "tier": "rtl_sim",
+   "value": 1.0
+  },
+  {
+   "claim": "area_um2",
+   "derived_from": "synth.log",
+   "produced_by": "physical/synth.tcl + standard cell liberty",
+   "tier": "synth",
+   "value": 457047.0944
+  },
+  {
+   "claim": "cells",
+   "derived_from": "synth.log",
+   "produced_by": "physical/synth.tcl + standard cell liberty",
+   "tier": "synth",
+   "value": 54218.0
+  },
+  {
+   "claim": "flops",
+   "derived_from": "synth.log",
+   "produced_by": "physical/synth.tcl + standard cell liberty",
+   "tier": "synth",
+   "value": 7523.0
+  }
+ ],
+ "declared": {
+  "latency_at_spec_n": 32,
+  "latency_rule": "klen (tile period at one tap per cycle: the drain is gone and the next tile starts at once) + 1 readout"
+ },
+ "digest": "ac69df3243ec",
+ "environment": {
+  "bench": "chip/tb/tb_systolic_array.v",
+  "bench_sha256": "77e330a2df3d617b74d17d90219ad6e94bd6ec74d0f7fe60b946232d3de8d3f7",
+  "dont_use_sha256": "88cd93a6c2feb1fb6f5bf0b2e38d965f1d25bcccf59bce366eecd5379183c68c",
+  "library_sha256": "41109b3f17709fe3808cde48b2588b6568b5ef8f489547a57dd998aaf1db4204",
+  "python": "Python 3.13.18",
+  "race": "sky130_fd_sc_hd__tt_025C_1v80_nolp.lib",
+  "simulator": "Icarus Verilog version 14.0 (devel) (s20260301-1737-g2ddf78877-dirty)",
+  "synth_script_sha256": "eb818fc406ab3babe0fb8fc5eaf26ee2cdf563a33674edefdb87f28574d77d0c",
+  "synthesis": "Yosys 0.72+120 (git sha1 792a22c39, Release, Clang /usr/bin/clang++ 21.1.8)"
+ },
+ "format": "tessera-genesis-bundle/1",
+ "mutation": "self learner probe: stream_output on g1_outreg_gen0_mesh8x8",
+ "note": "claims are re-derived from the artifacts at verification time; this file is a summary and a signature, not the source",
+ "parents": [
+  "g5_stream_g1_outreg_gen0_mesh8x8"
+ ],
+ "signature": "ed639b61a01c3f0e1b71a234704177e6123c54fe32492740f1eb2084c4a281b6",
+ "spec": {
+  "digest": "ac69df3243ec",
+  "fabric": {
+   "acc": {
+    "readout": "registered",
+    "style": "per_pe",
+    "width": 32
+   },
+   "cols": 8,
+   "dataflow": "output_stationary",
+   "klen_build": 32,
+   "pe": {
+    "acc_width": 32,
+    "style": "fwd",
+    "width": 8
+   },
+   "port": "stream_out",
+   "rows": 8,
+   "schedule": "wavefront",
+   "skew": {
+    "style": "shift"
+   }
+  },
+  "generation": 3,
+  "mutation": "self learner probe: stream_output on g1_outreg_gen0_mesh8x8",
+  "name": "sl_stream_k32",
+  "parents": [
+   "g5_stream_g1_outreg_gen0_mesh8x8"
+  ],
+  "schema_version": 1
+ },
+ "structure_digest": "ac69df3243ec"
+}

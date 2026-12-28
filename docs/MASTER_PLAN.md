@@ -493,6 +493,11 @@ Gate: the policy beats GP-EI's median at budget 48 and never emits an infeasible
 does not, the report says so and the product is the search, not the policy. Price: one week, no new
 RTL, and it is the cheapest thread here and the easiest for a buyer to check.
 
+First pass delivered, and it is a partial one: see 11.9. The learner exists, is bounded as asked,
+and loses to GP-EI on the cheapest question and to nothing in particular on the cost per tap one.
+The budgets here are 16, 48 and all; the replay that ran used twelve known designs and eight picks.
+Re-running at 16 and 48, with the analytical model as a fourth searcher, is what closes the gate.
+
 ### 11.5 AI workloads: the arena, not another benchmark suite
 
 The mapping results on ResNet18, MobileNetV2, a transformer block and attention are published, but
@@ -539,3 +544,58 @@ routed with zero DRC. Missing: a routed die, macro characterisation, RCX, LVS. T
 - If the buyer's workload is dense and small, the fast end is irrelevant and the small end is the
   product: generation 4's 41,198 cell candidate at 2.00 cycles/tap, and the plan should say so before
   a customer discovers it.
+
+### 11.9 The self learner: what was asked, what came back
+
+The ask was a learner that trains to some point and no further, because excessive training makes a
+model worse. That is now built (`genesis/learner.py`, `experiments/self_learner.py`,
+`reports/self_learner.json`, the self learner section of `genesis.html`) and it is built so that the
+worry cannot bite: every fit keeps the parameters of its best validation epoch and discards the rest,
+and the validation fold is cut by row so it is the newest lineages, which is the question the loop
+actually asks.
+
+**Training length, three seeds per capacity, fold error in decades of cells.** At one epoch the model
+knows nothing (4.46 and 4.71 against a floor of 0.004 and 0.156). At twenty epochs the larger model is
+4x its floor and the smaller one 325x. From a hundred epochs to four hundred the
+larger model's fit tightens nearly four times while its fold error does not move, ending 1.06x its
+best (smaller model 1.03x). The guard stopped early in six of six
+runs, at a median of 82 and 186 epochs across the two capacities. Both failure directions are therefore
+priced, and both are bounded, and the guard is what bounds them.
+
+**The model's quality.** 24 structural features, no measurement among them; cycles per tap computed
+exactly from the fields and never learned. Twelve of fifty eight comparable designs held out: median
+error 0.9 %, worst 17.2 %.
+
+**The race, sixteen seeds, twelve known designs and eight picks, every arm on the same pool and warm
+start.** Share of seeds that found the best design: on cells, random 43.8 %, GP-EI 93.8 %, the model
+exploiting only 93.8 %, the model exploring 62.5 %, unguarded 93.8 %, a fixed 200 epoch budget 87.5 %.
+On cells times cycles per tap: 43.8 %, 43.8 %, 31.2 %, 50.0 %, 68.8 %, 75.0 %. Paired by warm start,
+no difference between the model and GP-EI is separated from zero at 95 % on either question, and the
+exploration bonus costs four seeds out of sixteen on the first one. That is published rather than
+tuned away.
+
+**What the loop paid for.** 150 legal unseen designs at a cycle per tap or better; the six proposed
+were generated, simulated against their own contract's bench and mapped. Median error 1.6 %, worst
+3.7 %, rank correlation 0.77 with the mapper, and it did not pick the best of its own six. Its best
+find is `5580be47d4d0`: burst readout, 64 tap tile, 45,167 cells at 1.00 cycles/tap, the second
+cheapest fast design on record, 82 cells behind generation 7. The six proposals sit on five
+different parents, so they are not a controlled tile length sweep and the report does not read them
+as one.
+
+**Two defects it found, both fixed and both tested.**
+1. The streaming bench had inherited its interval line from the burst bench in generation 7 and read
+   a variable only the burst bench declares, so every freshly generated streaming bench failed to
+   build. Nothing noticed because nothing had generated one since generation 6. Reverting the one word
+   restores all eight stored streaming benches byte for byte; `tests/test_all.py` now asserts that and
+   that the emitter still writes the line the stored bundles were signed with.
+2. The predicted target was unstandardised, so an unseen design saturated the output layer and came
+   back at five cells where the mapper said 45,000. Standardising the target puts the same class of
+   prediction within 3.7 %. The failure is on the record because it is the reason the model ranks and
+   does not claim.
+
+**The gates that remain, unchanged in kind.** Replay at the plan's budgets (16, 48, all) with the
+analytical model as a fourth searcher. A corpus with spacing: the median nearest neighbour distance
+inside the catalogue is zero, because its designs arrive in near identical families, so every new
+design is an extrapolation and the loop can only propose one field away from something measured. Until
+the corpus has real spacing, the refusal in the learner's own distance report is the honest output,
+and a learner that proposed into that gap would be guessing with a table of numbers behind it.

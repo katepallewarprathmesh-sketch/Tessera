@@ -696,6 +696,168 @@
     </p>
   </section>
 
+  <section id="self-learner">
+    <h2><span>the self learner</span>A model that chooses the next measurement</h2>
+    <p>
+      Every generation so far was chosen by hand: a hypothesis about where the cells are, four
+      candidates that test it, a mapper that answers. That works while the space is small enough
+      to hold in a head. It does not scale to the questions left, which are combinations: a tile
+      length with a readout with a skew with a contract. So the question this section answers is
+      whether a model trained only on published measurements can choose the next one.
+    </p>
+    <p>
+      What such a model may do is narrow on purpose. It <b>ranks</b> designs. It never produces a
+      number that goes anywhere, because every number in this project comes from a bench and a
+      mapper, and a prediction that skipped them would be the first unmeasured figure on the
+      record. The model sees <b>24 fields of the description and nothing else</b>: sizes, widths,
+      styles, the contract, the tile length. The schedule is computed exactly from those fields
+      and is never a learned quantity.
+    </p>
+    <p>
+      Training is where the worry was, and it was the right worry. More training does not keep
+      helping: the fit keeps improving while the error on designs it has not seen stops falling
+      and then rises. So the training budget is not a setting. Every fit keeps the parameters of
+      its <b>best epoch</b> and throws the rest away, and it stops when the fold has not improved
+      for twenty epochs. The curve below is the same corpus and the same fold at two capacities,
+      with the error on unseen designs beside the error on the designs being fitted.
+    </p>
+    <div class="tblwrap"><table>
+      <thead><tr><th>epochs</th><th style="text-align:right">unseen, small model</th>
+        <th style="text-align:right">fitted, small model</th>
+        <th style="text-align:right">unseen, larger model</th>
+        <th style="text-align:right">fitted, larger model</th></tr></thead>
+      <tbody>
+        <tr><td>1</td><td class="num">4.46</td><td class="num">4.48</td>
+          <td class="num">4.71</td><td class="num">4.31</td></tr>
+        <tr><td>5</td><td class="num">4.18</td><td class="num">3.64</td>
+          <td class="num">4.48</td><td class="num">2.47</td></tr>
+        <tr><td>10</td><td class="num">3.43</td><td class="num">2.28</td>
+          <td class="num">2.55</td><td class="num">1.22</td></tr>
+        <tr><td>20</td><td class="num">1.43</td><td class="num">0.73</td>
+          <td class="num">0.58</td><td class="num">0.43</td></tr>
+        <tr><td>50</td><td class="num">0.117</td><td class="num">0.079</td>
+          <td class="num">0.215</td><td class="num">0.061</td></tr>
+        <tr><td>100</td><td class="num">0.024</td><td class="num">0.012</td>
+          <td class="num">0.163</td><td class="num">0.011</td></tr>
+        <tr><td>200</td><td class="num">0.004</td><td class="num">0.004</td>
+          <td class="num">0.156</td><td class="num">0.005</td></tr>
+        <tr><td>400</td><td class="num">0.004</td><td class="num">0.005</td>
+          <td class="num">0.156</td><td class="num">0.003</td></tr>
+      </tbody>
+    </table></div>
+    <p class="note">
+      Three seeds per row, error in decades of cells. Both directions are now priced. Stopping
+      too early is the expensive mistake: at twenty epochs the larger model is <b>four times</b>
+      its own floor and the small one is <b>326 times</b> it, because it has not learned the
+      description yet. Training past the floor is the cheaper mistake and still a mistake: from
+      a hundred epochs to four hundred the larger model's fit tightens nearly four times while
+      the error on designs it has not seen does not move, and it ends <b>1.06 times</b> its best
+      fold error, with the small model at <b>1.03 times</b>. The guard stopped early in
+      <b>six of six runs</b>, at a median of 82 and 186 epochs across the two capacities, and
+      rolled back, so neither mistake is paid.
+    </p>
+    <p>
+      On designs it has never been shown the ensemble is off by <b>0.9 per cent</b> in the median
+      and 17 per cent at worst, over twelve held out designs of fifty eight. That is the useful
+      part and it is not where the argument ends, because a model that is accurate offline can
+      still be a worse chooser than the alternatives. So it was raced against them. Three
+      questions, six searchers, sixteen seeds each, and every searcher handed the same twelve
+      measured designs and the same budget of eight further measurements. The score is the
+      cheapest design found, priced by the mapper.
+    </p>
+    <div class="tblwrap"><table>
+      <thead><tr><th>searcher</th><th style="text-align:right">cheapest found, share of seeds</th>
+        <th style="text-align:right">cheapest per tap, share of seeds</th></tr></thead>
+      <tbody>
+        <tr><td>random</td><td class="num">43.8 %</td><td class="num">43.8 %</td></tr>
+        <tr><td>the process baseline</td><td class="num">93.8 %</td><td class="num">43.8 %</td></tr>
+        <tr><td>the model, exploiting only</td><td class="num">93.8 %</td><td class="num">31.2 %</td></tr>
+        <tr><td>the model, exploring</td><td class="num">62.5 %</td><td class="num">50.0 %</td></tr>
+        <tr><td>the model, training unguarded</td><td class="num">93.8 %</td><td class="num">68.8 %</td></tr>
+        <tr><td>the model, a fixed 200 epoch budget</td><td class="num">87.5 %</td><td class="num">75.0 %</td></tr>
+      </tbody>
+    </table></div>
+    <p class="note">
+      Share of sixteen seeds in which the searcher found the best design in the pool: 33,965
+      cells on the first question, 39,186 cells per tap on the second. The honest reading is
+      threefold. The model <b>does not beat the process baseline</b> on either question, and no
+      difference between them is separated from zero at 95 per cent once the seeds are paired.
+      Adding the disagreement bonus, which is what makes a learner explore rather than recite,
+      <b>cost it five seeds out of sixteen</b>: at eight picks from a pool of fifty eight the
+      corpus does not reward exploration, and the bonus was left where it was set rather than
+      tuned until the table looked good. And the guard, the thing this section is about, changes
+      nothing here, which is the correct result: it holds a bound for the case where training
+      runs long on a larger corpus, and it does not invent an advantage on this one.
+    </p>
+    <p>
+      A ranking is not a claim until somebody pays for it, so the model's next six proposals were
+      paid for. It was allowed to propose only designs a single field away from a measured one,
+      at a cycle per tap or better, which left <b>150 candidates</b>; seventeen of them sit no
+      further from a measured design than the corpus's own most isolated design does. The six it
+      put first were generated, simulated against the bench for their own contract, mapped, and
+      signed.
+    </p>
+    <div class="tblwrap"><table>
+      <thead><tr><th>proposed</th><th style="text-align:right">predicted cells</th>
+        <th style="text-align:right">mapped cells</th><th style="text-align:right">error</th>
+        <th style="text-align:right">cycles per tap</th>
+        <th style="text-align:right">mapped area</th></tr></thead>
+      <tbody>
+        <tr><td>burst readout, 64 tap tile</td><td class="num">46,824</td>
+          <td class="num">45,167</td><td class="num">3.7 %</td><td class="num">1.00</td>
+          <td class="num">338,134 µm²</td></tr>
+        <tr><td>burst readout, 64 tap tile, other parent</td><td class="num">46,525</td>
+          <td class="num">45,320</td><td class="num">2.7 %</td><td class="num">1.00</td>
+          <td class="num">337,835 µm²</td></tr>
+        <tr><td>burst readout, 48 tap tile</td><td class="num">46,374</td>
+          <td class="num">45,270</td><td class="num">2.4 %</td><td class="num">1.00</td>
+          <td class="num">337,428 µm²</td></tr>
+        <tr><td>burst readout, 24 tap tile</td><td class="num">47,392</td>
+          <td class="num">47,015</td><td class="num">0.8 %</td><td class="num">1.00</td>
+          <td class="num">390,070 µm²</td></tr>
+        <tr><td>burst readout, 16 tap tile</td><td class="num">47,262</td>
+          <td class="num">47,273</td><td class="num">0.02 %</td><td class="num">1.00</td>
+          <td class="num">388,722 µm²</td></tr>
+        <tr><td>streaming readout, 64 tap tile</td><td class="num">54,232</td>
+          <td class="num">53,928</td><td class="num">0.6 %</td><td class="num">1.00</td>
+          <td class="num">456,217 µm²</td></tr>
+      </tbody>
+    </table></div>
+    <p class="note">
+      Median error <b>1.6 per cent</b>, worst 3.7 per cent, and its ordering of the six agreed
+      with the mapper's at <b>0.77</b>. It did not pick the best of its own six: it put the 48 tap
+      tile first and the 64 tap tile second, and the mapper reversed them. What it did find is
+      worth one line, because it is a measurement and not a prediction: at <b>45,167 cells and
+      one cycle per tap</b>, the burst readout on a 64 tap tile is the <b>second cheapest fast
+      design ever measured here</b>, 82 cells behind generation 7's 45,085. The six proposals
+      come from five different parents, so their tile lengths are not a controlled sweep and the
+      page does not read them as one; what they are is six measurements the model asked for.
+      Being 82 cells behind the record is the right scale for what a model can contribute: it
+      points at a family and the mapper settles the ordering inside it.
+    </p>
+    <p>
+      It also earned its keep by breaking things. The proposals are streaming designs, and
+      streaming designs had not been generated since generation 6. The bench for that contract
+      had picked up a line from the burst bench two generations earlier, so it measured the
+      interval from a signal only the burst bench declares: every freshly generated streaming
+      bench failed to build, and nothing had noticed because nothing had generated one. The line
+      is one word long and the fix restores the eight stored streaming benches bit for bit, which
+      is now a test rather than a memory. The second was in the model. An unseen design
+      standardised nothing, saturated the network's last layer, and came back predicted at
+      <b>five cells</b> where the mapper said 45,000. Standardising what the model predicts puts
+      the same class of prediction within 3.7 per cent, and the failure is on the record because
+      it is the reason the model ranks and does not claim.
+    </p>
+    <p class="note">
+      What this is not: it is not a better searcher than a process baseline at this corpus size,
+      it does not reward exploration at eight picks, and outside its neighbours it has nothing to
+      say. What it is: a second opinion per generation that trains in under a second on the
+      machine that runs the generation, that cannot be made worse by training it longer because
+      it keeps the best epoch, and whose every output is a proposal some bench then has to pay
+      for. A refusal it cannot give would be worth less than the refusal it does.
+    </p>
+  </section>
+
   <section id="the-range">
     <h2><span>the second opinion</span>A bench per interface, not one bench for everything</h2>
     <p>

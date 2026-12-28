@@ -510,7 +510,7 @@ description at verification time**, not hashed from whatever sits in `build/`. U
 generation 3 the check hashed the leftovers, so nine bundles verified against files the
 current emitter no longer produced — a signature that proves a file exists is not a signature
 over a design. Tool output (the logs) is still hashed where it sits, and only re-derived
-under `--rerun`. All fifty-three bundles were re-signed from re-derived artifacts; two ids
+under `--rerun`. All seventy-seven bundles were re-signed from re-derived artifacts; two ids
 that predated the field-omission rule (`6c73b908da5c`, `b4fab49f7c05`) could not be
 reproduced from their own records and were retired in favour of `d85a6738d250` and
 `eaac1fa3c8a7`, which carry fuller evidence.
@@ -554,3 +554,25 @@ page rather than papered over.
   on every page that shows the routed table.
 - **Memory macros are still black boxes.** No memory compiler here, so macro area, access times and
   macro power are absent, and the routed figures cover standard-cell logic only.
+
+## The self learner: what is asserted, and where the numbers come from
+
+The learner is a model that ranks designs and never produces one, so the checks are about the two
+things that could make it a liar: a training run that keeps the wrong epoch, and a proposal that was
+never measured.
+
+| claim | how it is checked |
+| --- | --- |
+| the features are structural | `len(feature_names()) == 24` and `encode` returns that length for a real fabric; no record file is read |
+| the schedule is exact, not learned | `cycles_per_tap` is recomputed from `klen_build` and the contract on every call and is compared to itself |
+| the guard keeps the best epoch | a 256 unit network on a curve it can memorise: `best_epoch < len(curve)`, the rolled back parameters score the curve's minimum, and the same network without a guard ends on a worse fold error |
+| the learner refuses an empty corpus | six observations raise `ValueError` instead of fitting |
+| the comparison is fair | `reports/self_learner.json` carries the searcher list, `seeds >= 8`, and every arm shares the same `pool`, `warm_start` and `budget`; the paired block carries a bootstrap interval per searcher |
+| the training length is a curve | both capacities carry at least six checkpoints, the one epoch error is more than ten times the four hundred epoch one, and the guard stops early in at least one seed |
+| every proposal was paid for | each design in the real loop has `verify == "pass"`, `measured_cells > 0`, and a bundle file named by its digest |
+| the streaming bench still reproduces | `emit_stream_bench` contains `last_pulse - first_pulse` and no `first_end`, and every stored streaming bench equals a fresh emission byte for byte (24 of 24) |
+
+Run it with `make self-learner`, which writes `reports/self_learner.json` and measures six new
+designs in about five minutes. `--no-probes` skips the measurement and keeps the replay; `--seeds`
+changes the replay width. The measured proposals are ordinary catalogue records, so they are signed
+by `python3 -m genesis bundle` like every other design, and seventy-seven bundles then verify.

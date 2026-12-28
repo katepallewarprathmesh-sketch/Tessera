@@ -1234,6 +1234,111 @@ def main() -> int:
         skip("the negative result is signed like everything else",
              "no bundle for the cut ladder candidate on this machine")
 
+    print("\n--- the self learner: a training budget, a guard, and what it is allowed to say ---")
+    from genesis.learner import (SelfLearner, GaussianProcess, _MLP, encode, feature_names,
+                                 cycles_per_tap)
+    from genesis.schema import ArchSpec as _ArchSpec
+    from genesis.emit_bench import emit_stream_bench
+    _sl_spec = _apply("burst_readout", _apply("stream_output", _gen0(), klen=16)[0])[0]
+    _sl_spec = _sl_spec.replace("sl_test", "a test")
+    check("the features are the fabric's structure and nothing else",
+          len(feature_names()) == 24 and encode(_sl_spec).shape == (24,)
+          and len(_sl_spec.digest()) == 12,
+          f"{len(feature_names())} typed features, no measurement among them")
+    check("the schedule is exact from the fields, so it is never a learned quantity",
+          cycles_per_tap(_sl_spec) == 1.0 and cycles_per_tap(_sl_spec) == 1.0,
+          "cycles per tap comes from the description, not from the model")
+    _rng = np.random.default_rng(3)
+    _X = _rng.normal(size=(40, 4))
+    _y = np.sin(_X[:, 0]) + 0.3 * _X[:, 1]
+    _Xv = _rng.normal(size=(10, 4))
+    _yv = np.sin(_Xv[:, 0]) + 0.3 * _Xv[:, 1]
+    _wide = _MLP(4, hidden=256, seed=1, weight_decay=0.0)
+    _fit = _wide.fit(_X, _y, _Xv, _yv, max_epochs=400, patience=20, guard=True)
+    _last = _fit.curve[-1][1]
+    _best = min(e for _ep, e in _fit.curve)
+    _unguarded = _MLP(4, hidden=256, seed=1, weight_decay=0.0)
+    _ufit = _unguarded.fit(_X, _y, _Xv, _yv, max_epochs=400, patience=20, guard=False)
+    check("the guard keeps the best epoch and throws the rest away",
+          _fit.best_epoch < len(_fit.curve) and _fit.stopped
+          and float(np.mean(np.abs(_fit.predict(_Xv) - _yv))) <= _best + 1e-6,
+          f"stopped at epoch {_fit.best_epoch} of {len(_fit.curve)}, holding the fold's "
+          f"minimum {_best:.4f} rather than the last epoch's {_last:.4f}")
+    check("training on past the fold's minimum is worse, and the guard is why that is not paid",
+          _ufit.curve[-1][1] >= _best,
+          f"the same network without the guard ends on {_ufit.curve[-1][1]:.4f} against the "
+          f"guarded {_best:.4f}")
+    _sl = SelfLearner(members=3, seed=0, guard=True, max_epochs=200, patience=20)
+    for _i in range(6):
+        _sl.observe(_sl_spec, 4.5 + 0.01 * _i)
+    try:
+        _sl.fit()
+        _refused = False
+    except ValueError:
+        _refused = True
+    check("the learner refuses to fit before it has measurements", _refused,
+          "six measurements is not a corpus, and it says so instead of fitting anyway")
+    _gprep = json.load(open(os.path.join(root_dir, "reports/self_learner.json")))
+    _arms = _gprep["replay"]["tasks"]["cheapest"]
+    check("the learner is compared against the Gaussian process on the same budget",
+          "gp_ei" in _arms and "self_learner" in _arms and "random" in _arms
+          and _arms["gp_ei"]["seeds"] >= 8
+          and _arms["gp_ei"]["budget"] == _arms["self_learner"]["budget"],
+          f"{_arms['gp_ei']['seeds']} seeds, {_arms['gp_ei']['warm_start']} designs known and "
+          f"{_arms['gp_ei']['budget']} picks spent, every arm on the same pool of "
+          f"{_arms['gp_ei']['pool']}")
+    _paired_ok = all("ci_low" in c and "seeds_worse" in c
+                     for c in _gprep["replay"]["paired"]["cheapest"]["comparisons"].values())
+    check("the comparison carries an interval, so a two seed difference is not read as a finding",
+          _paired_ok, "paired by warm start, with a bootstrap interval on the difference")
+    _curve = _gprep["training_length"]["by_capacity"]
+    check("the training length is published as a curve rather than a setting",
+          all(len(v["curve"]) >= 6 and v["stopped_early_seeds"] >= 1
+              for v in _curve.values())
+          and _curve["hidden96_wd0.0"]["curve"][0]["val_mae"]
+          > 10 * _curve["hidden96_wd0.0"]["curve"][-1]["val_mae"],
+          "the fold error at one epoch is more than ten times its floor at four hundred, which "
+          "is what a training budget is for")
+    _loop = _gprep["real_loop"]
+    check("every design the loop proposed was measured, verified and signed",
+          _loop["n"] >= 4
+          and all(d["verify"] == "pass" and d["measured_cells"] > 0 for d in _loop["designs"])
+          and all(os.path.isfile(os.path.join(root_dir, "reports/genesis/bundles",
+                                              d["digest"] + ".json"))
+                  for d in _loop["designs"]),
+          f"{_loop['n']} proposals, median error {_loop['median_relative_error'] * 100:.1f} %, "
+          "each one generated, simulated, mapped and signed before it was believed")
+    check("the predictions rank, and the report says how well rather than claiming the numbers",
+          _loop["spearman"] is not None
+          and _gprep["model_quality"]["median_relative_error"] < 0.10,
+          f"rank correlation {_loop['spearman']:.2f} on the proposals and "
+          f"{_gprep['model_quality']['median_relative_error'] * 100:.1f} % median error on "
+          f"designs it was never shown")
+    _stream_spec = _apply("stream_output", _gen0(), klen=16)[0].replace("sl_test", "a test")
+    _stream = emit_stream_bench(_stream_spec)
+    check("the stream bench measures the interval from the first pulse it counted",
+          "last_pulse - first_pulse" in _stream and "first_end" not in _stream,
+          "the burst bench measures between pulse ends and the streaming bench does not: the "
+          "copy of that line into the streaming bench was a defect and it is now a test")
+    _stored = [n[:-5] for n in os.listdir(os.path.join(root_dir, "reports/genesis/candidates"))
+               if n.endswith(".json")]
+    _regen = []
+    for _d in _stored:
+        _rec = json.load(open(os.path.join(root_dir, "reports/genesis/candidates", _d + ".json")))
+        if _rec["arch"].get("port") != "stream_out":
+            continue
+        _spec = _ArchSpec.from_dict(dict(name=_rec["candidate"],
+                                       generation=_rec["generation"],
+                                        parents=tuple(_rec.get("parents", [])),
+                                        mutation=_rec["mutation"], fabric=_rec["arch"]))
+        _path = os.path.join(root_dir, "build/genesis", _d, "bench_gen.sv")
+        if os.path.isfile(_path):
+            _regen.append(emit_stream_bench(_spec) == open(_path).read())
+    check("every stored streaming bench is still what the emitter writes today",
+          _regen and all(_regen),
+          f"{sum(_regen)} of {len(_regen)} bit identical, so the re-derivation rule holds for "
+          "the contract that was broken")
+
     print("\n--- genesis ledger: a signature must survive a change of emitter ---")
     from genesis import emit as _ledger_emit, ledger as _ledger
     _bundle_path = os.path.join(root_dir, "reports/genesis/bundles", _rec["digest"] + ".json")

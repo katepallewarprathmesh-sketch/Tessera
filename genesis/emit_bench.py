@@ -482,7 +482,7 @@ module tb_genesis_stream;
             end
         end
         counting = 1'b0;
-        if (pulses > 1) interval = (last_pulse - first_end) / (pulses - 1);
+        if (pulses > 1) interval = (last_pulse - first_pulse) / (pulses - 1);
 
         $display("stream tiles %0d, accumulators checked %0d, MACs exercised %0d",
                  pulses, checked, macs);
