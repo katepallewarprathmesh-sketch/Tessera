@@ -817,6 +817,63 @@ def _streaming_full(spec: ArchSpec, text: str) -> str:
     return text
 
 
+def _burst_readout(spec: ArchSpec, text: str) -> str:
+    """Hand a tile out one anti-diagonal per cycle, straight from the accumulators.
+
+    Generation 6 made a tile cost the tap period and then paid for it in result registers: one
+    accumulator-wide register per element, because the whole tile had to be standing on the
+    output bus at the same cycle. It does not have to be. Every element on an anti-diagonal
+    finishes its tile's sum on the same cycle -- that is what a wavefront is -- and its
+    accumulator still holds that sum on that cycle, because the seeding load happens at the end
+    of it. So the accumulator can drive the port directly: the bus carries diagonal d on cycle
+    d, and the consumer assembles the tile from 2N-1 cycles.
+
+    What leaves the hardware is the capture array: N*N accumulator-wide registers, the single
+    largest thing generation 6 added. What arrives is a comparator per element and a wide AND,
+    which is a fraction of the same flip-flops.
+    """
+    f = spec.fabric
+    if f.multiplex == "share2":
+        raise Illegal("the burst readout is emitted for the full rate fabric only")
+
+    # the per element capture registers go: the diagonal is read from the accumulator itself
+    old_gate = """            reg signed [ACCW-1:0] r;
+            always @(posedge clk or negedge rst_n) begin
+                if (!rst_n)        r <= {ACCW{1'b0}};
+                else if (w_cap[gs]) r <= acc[gs];
+            end
+            assign res[gs] = r;"""
+    if old_gate not in text:
+        raise Illegal("burst readout: the streaming capture block is not where it was")
+    text = text.replace(old_gate, """            // burst: this element's finished sum is on the bus on its own capture cycle,
+            // straight out of the accumulator, so nothing is captured
+            assign d_sel[gs] = (ts == (RC % KLE));""", 1)
+
+    text = text.replace('''    wire signed [ACCW-1:0] res  [0:N*N-1];
+    wire                   w_en [0:N*N-1];
+    wire                   w_cap[0:N*N-1];''',
+'''    wire                   w_en [0:N*N-1];
+    wire                   w_cap[0:N*N-1];
+    wire                   d_sel[0:N*N-1];''', 1)
+
+    # the output bus: one anti-diagonal at a time, zero everywhere else
+    if "assign c_bus[IDX*ACCW +: ACCW] = res[IDX];" not in text:
+        raise Illegal("burst readout: the per element bus assignment is not where it was")
+    text = text.replace("assign c_bus[IDX*ACCW +: ACCW] = res[IDX];",
+                        "assign c_bus[IDX*ACCW +: ACCW] = d_sel[IDX] ? acc[IDX] "
+                        ": {ACCW{1'b0}};", 1)
+
+    # out_valid marks the burst rather than a single cycle: 2N-1 cycles, one diagonal each
+    if "    wire ov_cyc = pulse_q;" not in text:
+        raise Illegal("burst readout: no readout pulse to widen")
+    text = text.replace("    wire ov_cyc = pulse_q;", """    // The burst is 2N-1 cycles long and starts at the tile boundary, so the consumer sees
+    // diagonal 0, 1, ... 2N-2 in order and assembles the tile itself. The first period is still
+    // suppressed: it is the fill, and it carries no whole tile.
+    wire in_burst = (ts <= (2*N - 2));
+    wire ov_cyc   = in_burst & tile_seen;""", 1)
+    return text
+
+
 def emit_array(spec: ArchSpec) -> str:
     f = spec.fabric
     if f.multiplex == "share2":
@@ -1008,8 +1065,10 @@ endmodule
 endmodule
 """)
     text = "".join(out)
-    if getattr(f, "port", "gen0") == "stream_out":
+    if getattr(f, "port", "gen0") in ("stream_out", "stream_burst"):
         text = _streaming_full(spec, text)
+    if getattr(f, "port", "gen0") == "stream_burst":
+        text = _burst_readout(spec, text)
     return text
 
 

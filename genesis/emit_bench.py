@@ -45,6 +45,9 @@ CONTRACTS: Dict[str, str] = {
     "half_rate": "the same pins as gen0, and the driver holds each tap for two cycles: "
                  "the contract a fabric that consumes one tap per step can actually keep up "
                  "with, so it needs no elastic buffer at all",
+    "stream_burst": "one start pulse and a tap stream that never stops, with the tile handed "
+                    "back one anti-diagonal per cycle straight from the accumulators: no result "
+                    "registers, and the consumer assembles the tile from 2N-1 cycles",
     "stream_out": "one start pulse and then a tap stream that never stops: tile t's k-th "
                   "tap at step t*KLE + k, one tap every two cycles, out_valid pulsing once "
                   "per tile. The tile length is a build time parameter, so the tile counter "
@@ -322,9 +325,15 @@ def write_bench(spec: ArchSpec, outdir: str, **kw) -> str:
     """Emit the bench next to the candidate's RTL and return the path."""
     os.makedirs(outdir, exist_ok=True)
     path = os.path.join(outdir, "bench_gen.sv")
-    text = (emit_stream_bench(spec, tiles=kw.get("tiles", 8), seed=kw.get("seed", 0x1234_5678))
-            if getattr(spec.fabric, "port", "gen0") == "stream_out"
-            else emit_bench(spec, **kw))
+    port = getattr(spec.fabric, "port", "gen0")
+    if port == "stream_out":
+        text = emit_stream_bench(spec, tiles=kw.get("tiles", 8),
+                                 seed=kw.get("seed", 0x1234_5678))
+    elif port == "stream_burst":
+        text = emit_burst_bench(spec, tiles=kw.get("tiles", 8),
+                                seed=kw.get("seed", 0x1234_5678))
+    else:
+        text = emit_bench(spec, **kw)
     with open(path, "w") as fh:
         fh.write(text)
     return path
@@ -470,7 +479,7 @@ module tb_genesis_stream;
             end
         end
         counting = 1'b0;
-        if (pulses > 1) interval = (last_pulse - first_pulse) / (pulses - 1);
+        if (pulses > 1) interval = (last_pulse - first_end) / (pulses - 1);
 
         $display("stream tiles %0d, accumulators checked %0d, MACs exercised %0d",
                  pulses, checked, macs);
@@ -510,3 +519,194 @@ def emit_stream_bench(spec: ArchSpec, tiles: int = 8, seed: int = 0x1234_5678) -
         name=spec.name, digest=spec.digest(), n=max(f.rows, f.cols), w=f.pe.width,
         a=f.pe.acc_width, kle=int(f.klen_build), tiles=int(tiles),
         rate=2 if f.multiplex == "share2" else 1, seed=int(seed) & 0xFFFFFFFF)
+
+# ------------------------------------------------------- burst contract
+BURST_BENCH = """`timescale 1ns/1ps
+// ---------------------------------------------------------------------------------------
+// Generated burst bench for {name} [{digest}] -- contract stream_burst
+//
+// The contract: one start pulse, then a tap stream that never stops, and a tile handed back
+// one anti-diagonal per cycle. Cycle d of each burst carries the elements whose row plus
+// column equals d, straight from their accumulators, with zeros everywhere else. The tile is
+// complete on the last cycle of the burst, so this bench assembles it and checks every
+// accumulator of it, then measures the interval between the ends of consecutive bursts.
+// ---------------------------------------------------------------------------------------
+module tb_genesis_burst;
+
+    localparam int N      = {n};
+    localparam int W      = {w};
+    localparam int ACCW   = {a};
+    localparam int KLE    = {kle};
+    localparam int TILES  = {tiles};
+    localparam int SEED0  = 32'h{seed:08x};
+    localparam int BURST  = 2*N - 1;
+
+    logic                 clk = 0;
+    logic                 rst_n = 0;
+    logic                 start = 0;
+    logic                 in_valid = 0;
+    logic [15:0]          klen_q = KLE;
+    logic [N*W-1:0]       a_col = '0;
+    logic [N*W-1:0]       b_row = '0;
+    logic [N*N*ACCW-1:0]  c_flat;
+    logic                 out_valid;
+
+    logic signed [W-1:0]  A [0:TILES*N*KLE-1];
+    logic signed [W-1:0]  B [0:TILES*KLE*N-1];
+    longint signed        G [0:TILES*N*N-1];
+
+    int seed, t, k, i, j, idx, e, d;
+    int errors, checked, macs;
+    int cyc, pulses, lat_first, last_pulse, first_end, interval;
+    logic counting;
+
+    always #0.5 clk = ~clk;
+    always @(posedge clk) if (counting) cyc <= cyc + 1;
+
+    systolic_array #(.N(N), .W(W), .ACCW(ACCW)) dut (
+        .clk(clk), .rst_n(rst_n), .start(start), .in_valid(in_valid),
+        .klen(klen_q[15:0]), .a_col(a_col), .b_row(b_row),
+        .c_flat(c_flat), .out_valid(out_valid)
+    );
+
+    function automatic longint signed elem_c(input int tt, input int ii, input int jj);
+        longint signed acc;
+        int kk;
+        begin
+            acc = 0;
+            for (kk = 0; kk < KLE; kk = kk + 1)
+                acc = acc + longint'(A[(tt*N + ii)*KLE + kk]) * longint'(B[(tt*KLE + kk)*N + jj]);
+            elem_c = acc;
+        end
+    endfunction
+
+    // the tile buffer: assembled one anti-diagonal at a time, checked when the burst ends
+    longint signed C [0:TILES*N*N-1];
+
+    // one diagonal of the burst lands in the tile buffer
+    task automatic take_diagonal(input int dd, input int tt);
+        int ii, jj;
+        begin
+            for (ii = 0; ii < N; ii = ii + 1) begin
+                jj = dd - ii;
+                if (jj >= 0 && jj < N)
+                    C[tt*N*N + ii*N + jj] = $signed(c_flat[(ii*N + jj)*ACCW +: ACCW]);
+            end
+        end
+    endtask
+
+    task automatic check_tile(input int tt);
+        int ii, jj;
+        begin
+            for (ii = 0; ii < N; ii = ii + 1)
+                for (jj = 0; jj < N; jj = jj + 1) begin
+                    idx = ii*N + jj;
+                    checked = checked + 1;
+                    if (C[tt*N*N + idx] !== G[tt*N*N + idx]) begin
+                        if (errors < 8)
+                            $display("  MISMATCH tile %0d C[%0d][%0d] = %0d, expected %0d",
+                                     tt, ii, jj, C[tt*N*N + idx], G[tt*N*N + idx]);
+                        errors = errors + 1;
+                    end
+                end
+            macs = macs + N*N*KLE;
+        end
+    endtask
+
+    initial begin
+        seed = SEED0;
+        errors = 0; checked = 0; macs = 0; pulses = 0; counting = 1'b0;
+        last_pulse = -1; first_end = -1; lat_first = -1; interval = -1; d = 0;
+
+        for (e = 0; e < TILES*N*KLE; e = e + 1) A[e] = $random(seed) % 9;
+        for (e = 0; e < TILES*KLE*N; e = e + 1) B[e] = $random(seed) % 9;
+        // tile 0 is the corner case: every entry at an INT8 extreme
+        for (e = 0; e < N*KLE; e = e + 1) A[e] = (e[0]) ? 8'sd127 : -8'sd128;
+        for (e = 0; e < KLE*N; e = e + 1) B[e] = (e[1]) ? 8'sd127 : -8'sd128;
+        for (t = 0; t < TILES; t = t + 1)
+            for (i = 0; i < N; i = i + 1)
+                for (j = 0; j < N; j = j + 1)
+                    G[t*N*N + i*N + j] = elem_c(t, i, j);
+
+        repeat (3) @(posedge clk);
+        rst_n = 1;
+
+        @(negedge clk);
+        start = 1;
+        cyc = 0; counting = 1'b1;
+        @(negedge clk);
+        start = 0;
+
+        for (e = 0; e < TILES*KLE; e = e + 1) begin
+            in_valid = 1;
+            t = e / KLE; k = e % KLE;
+            for (i = 0; i < N; i = i + 1) a_col[i*W +: W] = A[(t*N + i)*KLE + k];
+            for (j = 0; j < N; j = j + 1) b_row[j*W +: W] = B[(t*KLE + k)*N + j];
+            @(negedge clk);
+            if (out_valid === 1'b1) begin
+                if (lat_first < 0) lat_first = cyc - d - 1;
+                take_diagonal(d, pulses);
+                if (d == BURST - 1) begin
+                    last_pulse = cyc;
+                    if (first_end < 0) first_end = cyc;
+                    if (pulses < TILES) check_tile(pulses);
+                    pulses = pulses + 1;
+                    d = 0;
+                end else
+                    d = d + 1;
+            end
+        end
+        in_valid = 0; a_col = '0; b_row = '0;
+        while (pulses < TILES && cyc < 6000) begin
+            @(negedge clk);
+            if (out_valid === 1'b1) begin
+                if (lat_first < 0) lat_first = cyc - d - 1;
+                take_diagonal(d, pulses);
+                if (d == BURST - 1) begin
+                    last_pulse = cyc;
+                    if (first_end < 0) first_end = cyc;
+                    if (pulses < TILES) check_tile(pulses);
+                    pulses = pulses + 1;
+                    d = 0;
+                end else
+                    d = d + 1;
+            end
+        end
+        counting = 1'b0;
+        if (pulses > 1) interval = (last_pulse - first_end) / (pulses - 1);
+
+        $display("stream tiles %0d, accumulators checked %0d, MACs exercised %0d",
+                 pulses, checked, macs);
+        $display("latency %0d cycles per tile", (interval < 0) ? 0 : interval);
+        $display("burst %0d cycles of %0d taps per tile, one diagonal per cycle",
+                 BURST, KLE);
+        $display("fill only: the first finished tile appeared at %0d cycles",
+                 (lat_first < 0) ? 0 : lat_first);
+        if (pulses != TILES)
+            $display("RESULT: FAIL (%0d tiles arrived, %0d expected)", pulses, TILES);
+        else if (errors == 0)
+            $display("RESULT: PASS");
+        else
+            $display("RESULT: FAIL (%0d mismatches)", errors);
+        $finish;
+    end
+
+    initial begin
+        #400000;
+        $display("RESULT: TIMEOUT -- %0d of %0d tiles arrived", pulses, TILES);
+        $finish;
+    end
+endmodule
+"""
+
+
+def emit_burst_bench(spec: ArchSpec, tiles: int = 8, seed: int = 0x1234_5678) -> str:
+    """The bench for the burst contract: a tile assembled from 2N-1 cycles of the bus."""
+    refuse_unknown(spec)
+    f = spec.fabric
+    if getattr(f, "port", "gen0") != "stream_burst":
+        raise Illegal("emit_burst_bench is for the burst contract only")
+    return BURST_BENCH.format(
+        name=spec.name, digest=spec.digest(), n=max(f.rows, f.cols), w=f.pe.width,
+        a=f.pe.acc_width, kle=int(f.klen_build), tiles=int(tiles),
+        seed=int(seed) & 0xFFFFFFFF)

@@ -1031,6 +1031,70 @@ def main() -> int:
           and _g6c.get("cycles_per_tap") == 2.0,
           "2.00x generation 5: the contract is identical and the port is twice as fast")
 
+    print("\n--- genesis generation 7: the readout that stops paying for the capture array ---")
+    _g7 = _apply("burst_readout", _g6)[0]
+    check("the burst readout refines the streaming contract instead of replacing it",
+          _g7.fabric.port == "stream_burst"
+          and _g7.fabric.klen_build == _g6.fabric.klen_build
+          and _g7.digest() == "f965ce4f8320"
+          and _raises(_Illegal, _apply, "burst_readout", _g7),
+          f"{_g7.name} {_g7.digest()} keeps the parent's tile length and cannot be applied "
+          "twice")
+    check("the burst readout refuses a parent that never streamed",
+          _raises(_Illegal, _apply, "burst_readout", _base),
+          "a windowed fabric has no per element window to read out, so the mutation says so")
+    check("the burst readout is refused on the half rate port",
+          _g5.fabric.multiplex == "share2"
+          and _raises(_Illegal, _apply, "burst_readout", _g5),
+          "the readout is emitted for the full rate fabric only, and the refusal is in the "
+          "schema as well as the emitter")
+    _f7 = _emit.emit(_g7)["array.sv"]
+    check("the capture register is gone and the accumulator drives the port",
+          "r <= acc[gs]" not in _f7 and "assign d_sel[gs] = (ts == (RC % KLE))" in _f7
+          and "d_sel[IDX] ? acc[IDX]" in _f7,
+          "one comparator per element instead of an accumulator wide result register, and the "
+          "bus reads the accumulator itself")
+    check("the readout is a burst of 2N-1 cycles, not a single pulse",
+          "wire in_burst = (ts <= (2*N - 2))" in _f7 and "wire ov_cyc   = in_burst & tile_seen" in _f7,
+          "one anti-diagonal per cycle, and the fill period is still suppressed")
+    check("the schema refuses a burst readout whose period cannot hold the burst",
+          _raises(_Illegal, lambda: _gen0().replace("x", "y", port="stream_burst", klen_build=8))
+          and _raises(_Illegal, lambda: _gen0().replace("x", "y", port="stream_burst")),
+          "klen_build >= 2N is enforced, and a burst fabric cannot be built without a period")
+    _g7rep = json.load(open(os.path.join(root_dir, "reports/genesis/generation7.json")))
+    _g7rows = _g7rep["rows"]
+    _g7ok = all(r["record"]["verify"]["status"] == "pass"
+                and r["record"]["verify"].get("latency_check") == "agrees"
+                and r["record"]["verify"].get("mismatches") == 0
+                and r["record"]["verify"]["bench_declared_latency"] == r["klen_build"]
+                for r in _g7rows)
+    check("every tile length on the ladder holds the readout and keeps its promise",
+          _g7ok and len(_g7rows) >= 3,
+          f"{len(_g7rows)} candidates, each counted at its own period with 8 tiles and 0 "
+          "mismatches")
+    _g7v = _g7rep["verdict"]["versus_generation6"]
+    check("the same interval for fewer cells, which is the whole claim",
+          _g7v["same_interval"] is True and _g7v["cheaper"] is True
+          and _g7v["cells_delta"] < 0
+          and _g7v["registers_deleted"] == 64 * _g7.fabric.pe.acc_width,
+          f"{_g7v['compared_cells']:.0f} cells against {_g7v['cells']:.0f} at the same 16 "
+          f"cycle interval: {_g7v['cells_delta']:+.0f} cells for "
+          f"{_g7v['registers_deleted']} deleted capture registers")
+    check("the generation 7 ladder is a report, not a best case",
+          len(_g7rep["verdict"].get("ladder", {})) == len(_g7rows)
+          and all(v["held"] for v in _g7rep["verdict"]["ladder"].values()),
+          "every tile length that was built is on the report, passing or not")
+    _g7bund = os.path.join(root_dir, "reports/genesis/bundles", _g7.digest() + ".json")
+    if os.path.isfile(_g7bund):
+        _g7bj = json.load(open(_g7bund))
+        check("the burst bench is signed with the candidate it decides",
+              "bench_gen.sv" in _g7bj["artifacts"]
+              and _g7bj["artifacts"]["bench_gen.sv"]["present"],
+              "the bench that assembled the tile from the burst, signed beside the RTL")
+    else:
+        skip("the burst bench is signed with the candidate it decides",
+             "no bundle for the burst candidate on this machine")
+
     print("\n--- genesis ledger: a signature must survive a change of emitter ---")
     from genesis import emit as _ledger_emit, ledger as _ledger
     _bundle_path = os.path.join(root_dir, "reports/genesis/bundles", _rec["digest"] + ".json")

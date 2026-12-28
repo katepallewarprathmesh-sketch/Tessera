@@ -37,7 +37,7 @@
   },
   "synth.log": {
    "present": true,
-   "sha256": "3cab5ee68f62e9a0d9d08d8683eefe7ab5653b3b26ccbf2de4c5d309d3e4cd76",
+   "sha256": "bb37d13bfda5b1ea47bce26c7091809aac2ef6c9f719277aa46ea25d0ca04660",
    "why": "the mapper's output for this design"
   }
  },
@@ -120,7 +120,7 @@
  "mutation": "the hand written 8x8 output stationary mesh, transcribed",
  "note": "claims are re-derived from the artifacts at verification time; this file is a summary and a signature, not the source",
  "parents": [],
- "signature": "57b7cf30ca2d6ba5de0ba5618053da561a5d02ac52fcc3bf9d40aaff1f2686d4",
+ "signature": "3e472faee58eb43770f76c91284a738ec63f2eeaa71d253e1a4be2fd7557e756",
  "spec": {
   "digest": "d85a6738d250",
   "fabric": {

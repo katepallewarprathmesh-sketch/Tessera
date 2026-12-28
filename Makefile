@@ -7,7 +7,7 @@ CHIP ?= chip
 PY   ?= python3
 
 .PHONY: help sim net netbanked netsram membuf memequiv mem synth p7 p7-cal p7-synth \
-        p7-policy p71 p8 p9 p10 p11 p12 p13 p14 p14net p15 hil actstore actbench repro genesis genesis-g2 genesis-g3 genesis-g4 genesis-g5 genesis-g6 genesis-contracts genesis-verify \
+        p7-policy p71 p8 p9 p10 p11 p12 p13 p14 p14net p15 hil actstore actbench repro genesis genesis-g2 genesis-g3 genesis-g4 genesis-g5 genesis-g6 genesis-g7 genesis-contracts genesis-verify \
         space \
         site \
         sitebrowser \
@@ -42,6 +42,7 @@ help:
 	@echo "make genesis-g4  generation 4: the port contract instead of the silicon, decided by a generated bench"
 	@echo "make genesis-g5  generation 5: the output contract, the drain phase deleted, throughput measured"
 	@echo "make genesis-g6  generation 6: the same contract on the full rate fabric, one cycle per tap"
+	@echo "make genesis-g7  generation 7: the burst readout, the capture registers deleted, same interval"
 	@echo "make genesis-contracts  a generated bench per contract: every candidate at its own size, over a klen sweep"
 	@echo "make genesis-verify  sign the evidence for every candidate, then verify every claim"
 	@echo "make p14         activation store as memory, priced and proven equivalent (phase 14)"
@@ -129,6 +130,9 @@ genesis-g5:
 
 genesis-g6:
 	$(PY) experiments/genesis_g6.py
+
+genesis-g7:
+	$(PY) experiments/genesis_g7.py
 
 genesis-contracts:
 	$(PY) experiments/genesis_contracts.py

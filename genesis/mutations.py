@@ -191,6 +191,40 @@ def stream_output(parent: ArchSpec, klen: int = 0) -> ArchSpec:
         port="stream_out", klen_build=kle)
 
 
+def burst_readout(parent: ArchSpec) -> ArchSpec:
+    """The burst readout: the streaming contract stops paying for a capture array.
+
+    A generation 6 element captures its finished sum into a result register and then seeds the
+    next window, so every element holds two wide registers: the accumulator and the capture.
+    Only one of them is on the bus at a time, and which one is decided by the element's own
+    position, not by the data: element (i, j) is finished on step i + j of the period, so the
+    bus can read the accumulator through a comparator instead of a bank of registers.
+
+    That deletes N x N x acc_width flip flops from a klen 16 fabric, which is 2,048 of them on
+    the 8x8 mesh. What it costs: the tap that closes a window no longer writes to a capture
+    register, so the readout and the seed share the same edge, and the period still has to be
+    at least 2N steps -- the readout burst walks one anti-diagonal per step, and below 2N the
+    burst does not fit inside the tile it belongs to.
+    """
+    f = parent.fabric
+    if f.port == "stream_burst":
+        raise Illegal("this candidate already reads its tiles out in a burst")
+    if f.port != "stream_out":
+        raise Illegal("the burst readout refines the streaming contract, so it needs a "
+                      "streaming parent")
+    if f.multiplex == "share2":
+        raise Illegal("the burst readout is emitted for the full rate fabric only")
+    n = max(f.rows, f.cols)
+    kle = int(getattr(f, "klen_build", 0) or 0) or 2 * n
+    return parent.replace(
+        "g7_burst_" + parent.name,
+        "the burst readout: a finished sum is read straight from the accumulator on the step "
+        "that element's skew image falls on, so the per element capture register and the "
+        "second read port both go, and a tile costs the same interval with fewer registers "
+        "-- paid for by needing the period to hold the whole 2N-1 step readout",
+        port="stream_burst", klen_build=kle)
+
+
 def crossover(a: ArchSpec, b: ArchSpec, name: str) -> ArchSpec:
     """Combine two parents field by field.
 
@@ -234,6 +268,10 @@ MUTATIONS: Dict[str, Tuple[Callable[..., ArchSpec], str]] = {
                        "the port contract holds each tap for two cycles, which deletes the "
                        "elastic input buffer a half rate fabric would otherwise need, and "
                        "the klen limit that came with it"),
+    "burst_readout": (burst_readout,
+                      "the capture register goes: an element is read straight out of its "
+                      "accumulator on the step its diagonal falls on, so a tile costs the "
+                      "same interval with N squared fewer result registers"),
     "mult_share2": (mult_share2, "one multiplier per pair of columns on alternate phases: "
                                  "half the multipliers, twice the cycles per step, and the "
                                  "buffer, mux and hop registers that it costs"),

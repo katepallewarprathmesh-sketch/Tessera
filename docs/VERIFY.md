@@ -364,6 +364,48 @@ What this generation added:
   whichever port the fabric speaks, and the readout still needs one cycle of slack after the last
   capture before the first element of the next tile overwrites it.
 
+Generation 7 stops paying for the capture that generation 6 needed. Which element closes its
+window on which step is a property of the schedule, not of the data: element `(i, j)` closes on
+step `i + j`, because that is where its skew puts the last product of its window. So the bus does
+not need one result register per element; it needs a comparator per element against the wrapped
+tile counter, and a walk along the array one anti-diagonal per cycle. The walk is `2N - 1` cycles
+and the contract already requires `klen >= 2N`, so it fits inside the tile it belongs to:
+
+`make genesis-g7` writes `reports/genesis/generation7.json` from three parents, three candidates,
+every one decided by the bench generated for the burst contract:
+
+| candidate | taps per tile | interval | cycles/tap | cells | mapped area |
+| --- | --- | --- | --- | --- | --- |
+| `gen0_mesh8x8` (baseline, reference bench) | 8 | 22 | 2.75 | 42,192 | 326,910 µm² |
+| `g5_stream_gen0_mesh8x8` (generation 6, capture array) | 16 | 16 | 1.00 | 51,816 | 403,311 µm² |
+| **`g7_burst_…` at `klen_build` 16** | 16 | 16 | **1.00** | **45,293** | **339,103 µm²** |
+| the same at 24 / 32 | 24 / 32 | 24 / 32 | **1.00** | 45,185 / 45,085 | ~339,600 µm² |
+
+Measured against the same work: **the same 16 cycle interval for 6,523 fewer cells and 64,208 µm²
+less area**, for **2,048 deleted capture registers**, one accumulator-wide result register per
+element. Against the baseline it is **2.75x the throughput for 3,101 more cells** (+12,193 µm²),
+which is the tightest that gap has been in the catalogue and still not the smaller design. The
+ladder is the point of the ladder: 16, 24 and 32 tap periods all pass at their own period, counted
+equal to the declared one, 8 tiles, 0 mismatches, because a burst that does not fit inside its own
+tile is a defect a single tile length would hide.
+
+What this generation added:
+
+- **A third port contract, with its own refusals.** `stream_burst` shares the streaming branches
+  with `stream_out` (same wavefront, same `mult2` relaxation, same interval rule) and refuses three
+  things in the schema before the emitter is reached: a shared-multiplier fabric (`the burst readout
+  is emitted for the full rate fabric only`), a fabric with no build time tile length (`needs a
+  build time klen`), and a period shorter than `2N` (`needs klen_build >= 2N = 16 on this fabric`).
+- **The capture array leaves, the contract stays.** The emitter replaces the per element
+  `r <= acc[gs]` capture with `assign d_sel[gs] = (ts == (RC % KLE))`, drives the output bus from
+  `acc[IDX]` through that select, and widens `out_valid` from one pulse to a `2N - 1` cycle burst.
+  The fill period is still suppressed by the same `tile_seen` flag, so the first tile handed out is
+  a whole one.
+- **A bench that assembles a tile instead of sampling it.** The generated bench takes one
+  anti-diagonal per cycle into a tile buffer and checks all `N x N` elements when the burst closes,
+  so the diagonal order is part of what is proved, not an assumption the bench shares with the
+  emitter. It counts the interval between burst ends, which is the number the record claims.
+
 ### The claim ledger
 
 `make genesis-verify` signs every candidate's evidence and then verifies it. A bundle holds
@@ -383,7 +425,7 @@ description at verification time**, not hashed from whatever sits in `build/`. U
 generation 3 the check hashed the leftovers, so nine bundles verified against files the
 current emitter no longer produced — a signature that proves a file exists is not a signature
 over a design. Tool output (the logs) is still hashed where it sits, and only re-derived
-under `--rerun`. All forty-three bundles were re-signed from re-derived artifacts; two ids
+under `--rerun`. All forty-six bundles were re-signed from re-derived artifacts; two ids
 that predated the field-omission rule (`6c73b908da5c`, `b4fab49f7c05`) could not be
 reproduced from their own records and were retired in favour of `d85a6738d250` and
 `eaac1fa3c8a7`, which carry fuller evidence.

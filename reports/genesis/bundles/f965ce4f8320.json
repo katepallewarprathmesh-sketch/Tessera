@@ -1,0 +1,158 @@
+{
+ "artifacts": {
+  "array.sv": {
+   "present": true,
+   "sha256": "2a7978c93711e2b8a9b74bae6d2ce0f96dd9de60bc098ffc1f95f3979ffa3e81",
+   "why": "the emitted compute array"
+  },
+  "bench_gen.sv": {
+   "present": true,
+   "sha256": "032f9d56f8205e421350f0a832cbb0c5aca5681626002b00d85cc2ca70849eef",
+   "why": "the generated bench for this candidate's port contract: the thing that decided it, so it is part of the claim"
+  },
+  "netlist.v": {
+   "present": true,
+   "sha256": "0da90998d38f55a2bc5dc0c3127b67c094f0dc781caf1e242b549254c3f26120",
+   "why": "the mapped netlist"
+  },
+  "pe.sv": {
+   "present": true,
+   "sha256": "06c838c58463820ed520886c056db9d61bbfc2db1bf5f43c7c07d569f8ce44e1",
+   "why": "the emitted processing element"
+  },
+  "shim.sv": {
+   "present": true,
+   "sha256": "9b66c34ee2e880ab25df8406c14fc8f647a463ff6d1ecee45d033073904c6ffc",
+   "why": "the generated design under the hand written module name"
+  },
+  "sim.log": {
+   "present": true,
+   "sha256": "e14a2f13e86fa7b8c20e07326dbb42416ce7312eb501827f045dbf9fe7a4fffc",
+   "why": "the unmodified Generation 0 bench's output for this design"
+  },
+  "spec.json": {
+   "present": true,
+   "sha256": "797a908dfe0cc53fc661b7ab3281b9d10f714ead45f6e09da581ec7b8e7317c5",
+   "why": "the architecture description the candidate was built from"
+  },
+  "synth.log": {
+   "present": true,
+   "sha256": "5468a56e40effc7d6585cdb090671970282a27c52bde4bc36ee1cc2eb5a11bd6",
+   "why": "the mapper's output for this design"
+  }
+ },
+ "candidate": "g7_burst_g5_stream_gen0_mesh8x8",
+ "claims": [
+  {
+   "claim": "tiles",
+   "derived_from": "sim.log",
+   "produced_by": "chip/tb/tb_systolic_array.v",
+   "tier": "rtl_sim",
+   "value": 8.0
+  },
+  {
+   "claim": "accumulators_checked",
+   "derived_from": "sim.log",
+   "produced_by": "chip/tb/tb_systolic_array.v",
+   "tier": "rtl_sim",
+   "value": 512.0
+  },
+  {
+   "claim": "macs_exercised",
+   "derived_from": "sim.log",
+   "produced_by": "chip/tb/tb_systolic_array.v",
+   "tier": "rtl_sim",
+   "value": 8192.0
+  },
+  {
+   "claim": "mismatches",
+   "derived_from": "sim.log",
+   "produced_by": "chip/tb/tb_systolic_array.v",
+   "tier": "rtl_sim",
+   "value": 0.0
+  },
+  {
+   "claim": "bench_passed",
+   "derived_from": "sim.log",
+   "produced_by": "chip/tb/tb_systolic_array.v",
+   "tier": "rtl_sim",
+   "value": 1.0
+  },
+  {
+   "claim": "area_um2",
+   "derived_from": "synth.log",
+   "produced_by": "physical/synth.tcl + standard cell liberty",
+   "tier": "synth",
+   "value": 339102.7264
+  },
+  {
+   "claim": "cells",
+   "derived_from": "synth.log",
+   "produced_by": "physical/synth.tcl + standard cell liberty",
+   "tier": "synth",
+   "value": 45293.0
+  },
+  {
+   "claim": "flops",
+   "derived_from": "synth.log",
+   "produced_by": "physical/synth.tcl + standard cell liberty",
+   "tier": "synth",
+   "value": 3425.0
+  }
+ ],
+ "declared": {
+  "latency_at_spec_n": 16,
+  "latency_rule": "klen (tile period at one tap per cycle: the drain is gone and the next tile starts at once)"
+ },
+ "digest": "f965ce4f8320",
+ "environment": {
+  "bench": "chip/tb/tb_systolic_array.v",
+  "bench_sha256": "77e330a2df3d617b74d17d90219ad6e94bd6ec74d0f7fe60b946232d3de8d3f7",
+  "dont_use_sha256": "88cd93a6c2feb1fb6f5bf0b2e38d965f1d25bcccf59bce366eecd5379183c68c",
+  "library_sha256": "41109b3f17709fe3808cde48b2588b6568b5ef8f489547a57dd998aaf1db4204",
+  "python": "Python 3.13.18",
+  "race": "sky130_fd_sc_hd__tt_025C_1v80_nolp.lib",
+  "simulator": "Icarus Verilog version 14.0 (devel) (s20260301-1737-g2ddf78877-dirty)",
+  "synth_script_sha256": "eb818fc406ab3babe0fb8fc5eaf26ee2cdf563a33674edefdb87f28574d77d0c",
+  "synthesis": "Yosys 0.72+120 (git sha1 792a22c39, Release, Clang /usr/bin/clang++ 21.1.8)"
+ },
+ "format": "tessera-genesis-bundle/1",
+ "mutation": "the burst readout: a finished sum is read straight from the accumulator on the step that element's skew image falls on, so the per element capture register and the second read port both go, and a tile costs the same interval with fewer registers -- paid for by needing the period to hold the whole 2N-1 step readout",
+ "note": "claims are re-derived from the artifacts at verification time; this file is a summary and a signature, not the source",
+ "parents": [
+  "g5_stream_gen0_mesh8x8"
+ ],
+ "signature": "4acdb5259b7c0cddd28b9e368db024d179903b7ae82327f73851fb2366360548",
+ "spec": {
+  "digest": "f965ce4f8320",
+  "fabric": {
+   "acc": {
+    "readout": "direct",
+    "style": "per_pe",
+    "width": 32
+   },
+   "cols": 8,
+   "dataflow": "output_stationary",
+   "klen_build": 16,
+   "pe": {
+    "acc_width": 32,
+    "style": "fwd",
+    "width": 8
+   },
+   "port": "stream_burst",
+   "rows": 8,
+   "schedule": "wavefront",
+   "skew": {
+    "style": "shift"
+   }
+  },
+  "generation": 2,
+  "mutation": "the burst readout: a finished sum is read straight from the accumulator on the step that element's skew image falls on, so the per element capture register and the second read port both go, and a tile costs the same interval with fewer registers -- paid for by needing the period to hold the whole 2N-1 step readout",
+  "name": "g7_burst_g5_stream_gen0_mesh8x8",
+  "parents": [
+   "g5_stream_gen0_mesh8x8"
+  ],
+  "schema_version": 1
+ },
+ "structure_digest": "f965ce4f8320"
+}

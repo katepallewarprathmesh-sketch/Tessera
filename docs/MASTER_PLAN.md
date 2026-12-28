@@ -291,10 +291,36 @@ energy per inference, verified end to end.
    captures each element's finished sum on the edge that seeds the next window. The half rate
    array needed a pair module for this; the full rate one needed no new element at all.
 
-   **Generation 7, next:** the capture is what this costs — N² result registers, 32 bits each,
-   which is most of the 9,624 added cells. The period is `klen >= 2N` cycles and the array has
-   N columns, so a rotating N-per-cycle readout into one bus can replace those registers with a
-   mux and N edge registers, and the contract does not move. That is the next measurement.
+1e. ~~**Generation 7: the readout that stops paying for the capture array**~~ — **done**,
+   `experiments/genesis_g7.py` and `reports/genesis/generation7.json`. Generation 6 bought its
+   throughput with registers: every element held an accumulator and a capture register, because
+   the whole tile had to be standing on the output bus at one cycle. It does not have to be.
+   Which element is finished on a given step is a property of the schedule, not of the data:
+   element (i, j) closes its window on step i+j, so the bus can read the accumulator on that
+   step and walk the array one anti-diagonal per cycle. 2N-1 steps fit inside the period the
+   contract already requires, so the contract does not move.
+
+   `g7_burst_g5_stream_gen0_mesh8x8 f965ce4f8320` at `klen_build` 16 — **45,293 cells, 16
+   cycles per 16 taps = 1.00 cycles/tap**, pass on the generated bench with the interval counted
+   and equal to the declared period, 8 tiles, 0 mismatches. Against generation 6 at the same
+   tile length that is **the same interval, 6,523 fewer cells and 64,208 um2 less area**, for
+   **2,048 deleted capture registers**. Against the baseline it is **2.75x the throughput and
+   3,101 cells more**, which is the tightest that gap has been. The ladder was measured at
+   `klen_build` 16, 24 and 32: 45,293, 45,185 and 45,085 cells, all passing at their own
+   periods, because a burst that does not fit inside its own tile is a bug that a single tile
+   length would hide.
+
+   What it needed in the emitter: a comparator per element against the wrapped tile counter,
+   a 32 bit AND into the bus instead of a register read, and a widened `out_valid` that marks a
+   2N-1 cycle burst instead of a single pulse. The first period is still suppressed: it is the
+   fill, and it carries no whole tile.
+
+   **Generation 8, next:** the port. Generation 7 is at one tap per cycle, which is the port's
+   rate, so no readout or schedule change can go faster; the only remaining lever on the fast
+   end is to deliver more than one tap per cycle. That is a wider input contract, two taps per
+   cycle on a fabric that already has the wiring for independent columns, and the measurement
+   will say whether the wiring or the multipliers are what stops it. It will be published
+   whichever way it goes.
 2. ~~`mult_share2` mutation~~ — **done**, `reports/genesis/generation3.json`, five
    candidates. It passes the unmodified bench with 0 mismatches at the counted 46 cycles and
    is 12.3 % smaller, 2.09× slower and 1.4 % larger in area. This was the last generation

@@ -1,0 +1,330 @@
+{
+ "generation": 7,
+ "parents": [
+  "g5_stream_gen0_mesh8x8"
+ ],
+ "rows": [
+  {
+   "cycles_per_tap": 1.0,
+   "klen_build": 16,
+   "mutation": "burst_readout",
+   "objective": {
+    "area_um2": 339102.7264,
+    "cells": 45293.0,
+    "latency_cycles": 16.0
+   },
+   "parent": "g5_stream_gen0_mesh8x8",
+   "parent_digest": "ac544bb1d606",
+   "reached_from": [
+    "g5_stream_gen0_mesh8x8 at klen 16"
+   ],
+   "record": {
+    "arch": {
+     "acc": {
+      "readout": "direct",
+      "style": "per_pe",
+      "width": 32
+     },
+     "cols": 8,
+     "dataflow": "output_stationary",
+     "klen_build": 16,
+     "pe": {
+      "acc_width": 32,
+      "style": "fwd",
+      "width": 8
+     },
+     "port": "stream_burst",
+     "rows": 8,
+     "schedule": "wavefront",
+     "skew": {
+      "style": "shift"
+     }
+    },
+    "candidate": "g7_burst_g5_stream_gen0_mesh8x8",
+    "digest": "f965ce4f8320",
+    "generation": 2,
+    "mutation": "the burst readout: a finished sum is read straight from the accumulator on the step that element's skew image falls on, so the per element capture register and the second read port both go, and a tile costs the same interval with fewer registers -- paid for by needing the period to hold the whole 2N-1 step readout",
+    "parents": [
+     "g5_stream_gen0_mesh8x8"
+    ],
+    "synth": {
+     "area_um2": 339102.7264,
+     "array_rows": 8,
+     "cells": 45293,
+     "corner": "tt_025C_1v80",
+     "flops": 3425,
+     "library": "sky130_fd_sc_hd__tt_025C_1v80_nolp.lib",
+     "period_ps": 5000,
+     "simulated_at": "N=4, by chip/tb/tb_systolic_array.v",
+     "status": "ok",
+     "tier": "synth",
+     "top": "systolic_array"
+    },
+    "verify": {
+     "accumulators_checked": 512,
+     "bench": "genesis/emit_bench.py, generated for contract stream_burst",
+     "bench_declared_latency": 16,
+     "bench_kind": "generated",
+     "bench_sha256": "032f9d56f8205e421350f0a832cbb0c5aca5681626002b00d85cc2ca70849eef",
+     "latency_at_bench_n": 16,
+     "latency_at_spec_n": 16,
+     "latency_check": "agrees",
+     "latency_measured_at_bench_n": 16,
+     "latency_rule": "klen (tile period at one tap per cycle: the drain is gone and the next tile starts at once)",
+     "macs_exercised": 8192,
+     "mismatches": 0,
+     "port_contract": "stream_burst",
+     "status": "pass",
+     "tier": "rtl_sim",
+     "tiles": 8
+    }
+   },
+   "registers_saved": 2048,
+   "taps_per_tile": 16
+  },
+  {
+   "cycles_per_tap": 1.0,
+   "klen_build": 24,
+   "mutation": "burst_readout",
+   "objective": {
+    "area_um2": 340439.008,
+    "cells": 45185.0,
+    "latency_cycles": 24.0
+   },
+   "parent": "g5_stream_gen0_mesh8x8",
+   "parent_digest": "7c5c77b014a9",
+   "reached_from": [
+    "g5_stream_gen0_mesh8x8 at klen 24"
+   ],
+   "record": {
+    "arch": {
+     "acc": {
+      "readout": "direct",
+      "style": "per_pe",
+      "width": 32
+     },
+     "cols": 8,
+     "dataflow": "output_stationary",
+     "klen_build": 24,
+     "pe": {
+      "acc_width": 32,
+      "style": "fwd",
+      "width": 8
+     },
+     "port": "stream_burst",
+     "rows": 8,
+     "schedule": "wavefront",
+     "skew": {
+      "style": "shift"
+     }
+    },
+    "candidate": "g7_burst_g5_stream_gen0_mesh8x8",
+    "digest": "f34a3ef1b83d",
+    "generation": 2,
+    "mutation": "the burst readout: a finished sum is read straight from the accumulator on the step that element's skew image falls on, so the per element capture register and the second read port both go, and a tile costs the same interval with fewer registers -- paid for by needing the period to hold the whole 2N-1 step readout",
+    "parents": [
+     "g5_stream_gen0_mesh8x8"
+    ],
+    "synth": {
+     "area_um2": 340439.008,
+     "array_rows": 8,
+     "cells": 45185,
+     "corner": "tt_025C_1v80",
+     "flops": 3425,
+     "library": "sky130_fd_sc_hd__tt_025C_1v80_nolp.lib",
+     "period_ps": 5000,
+     "simulated_at": "N=4, by chip/tb/tb_systolic_array.v",
+     "status": "ok",
+     "tier": "synth",
+     "top": "systolic_array"
+    },
+    "verify": {
+     "accumulators_checked": 512,
+     "bench": "genesis/emit_bench.py, generated for contract stream_burst",
+     "bench_declared_latency": 24,
+     "bench_kind": "generated",
+     "bench_sha256": "8e006744c988e66c6af6761de281f8263a516ae6b63ca311c3fd2ddb41ec5f45",
+     "latency_at_bench_n": 24,
+     "latency_at_spec_n": 24,
+     "latency_check": "agrees",
+     "latency_measured_at_bench_n": 24,
+     "latency_rule": "klen (tile period at one tap per cycle: the drain is gone and the next tile starts at once)",
+     "macs_exercised": 12288,
+     "mismatches": 0,
+     "port_contract": "stream_burst",
+     "status": "pass",
+     "tier": "rtl_sim",
+     "tiles": 8
+    }
+   },
+   "registers_saved": 2048,
+   "taps_per_tile": 24
+  },
+  {
+   "cycles_per_tap": 1.0,
+   "klen_build": 32,
+   "mutation": "burst_readout",
+   "objective": {
+    "area_um2": 338757.3952,
+    "cells": 45085.0,
+    "latency_cycles": 32.0
+   },
+   "parent": "g5_stream_gen0_mesh8x8",
+   "parent_digest": "a522f01b43d0",
+   "reached_from": [
+    "g5_stream_gen0_mesh8x8 at klen 32"
+   ],
+   "record": {
+    "arch": {
+     "acc": {
+      "readout": "direct",
+      "style": "per_pe",
+      "width": 32
+     },
+     "cols": 8,
+     "dataflow": "output_stationary",
+     "klen_build": 32,
+     "pe": {
+      "acc_width": 32,
+      "style": "fwd",
+      "width": 8
+     },
+     "port": "stream_burst",
+     "rows": 8,
+     "schedule": "wavefront",
+     "skew": {
+      "style": "shift"
+     }
+    },
+    "candidate": "g7_burst_g5_stream_gen0_mesh8x8",
+    "digest": "e550b3ab99f5",
+    "generation": 2,
+    "mutation": "the burst readout: a finished sum is read straight from the accumulator on the step that element's skew image falls on, so the per element capture register and the second read port both go, and a tile costs the same interval with fewer registers -- paid for by needing the period to hold the whole 2N-1 step readout",
+    "parents": [
+     "g5_stream_gen0_mesh8x8"
+    ],
+    "synth": {
+     "area_um2": 338757.3952,
+     "array_rows": 8,
+     "cells": 45085,
+     "corner": "tt_025C_1v80",
+     "flops": 3425,
+     "library": "sky130_fd_sc_hd__tt_025C_1v80_nolp.lib",
+     "period_ps": 5000,
+     "simulated_at": "N=4, by chip/tb/tb_systolic_array.v",
+     "status": "ok",
+     "tier": "synth",
+     "top": "systolic_array"
+    },
+    "verify": {
+     "accumulators_checked": 512,
+     "bench": "genesis/emit_bench.py, generated for contract stream_burst",
+     "bench_declared_latency": 32,
+     "bench_kind": "generated",
+     "bench_sha256": "e3e29c43bdca867be3da2ce7ac0019d32db8d542ec0f5795ebdf12cde92bb85d",
+     "latency_at_bench_n": 32,
+     "latency_at_spec_n": 32,
+     "latency_check": "agrees",
+     "latency_measured_at_bench_n": 32,
+     "latency_rule": "klen (tile period at one tap per cycle: the drain is gone and the next tile starts at once)",
+     "macs_exercised": 16384,
+     "mismatches": 0,
+     "port_contract": "stream_burst",
+     "status": "pass",
+     "tier": "rtl_sim",
+     "tiles": 8
+    }
+   },
+   "registers_saved": 2048,
+   "taps_per_tile": 32
+  }
+ ],
+ "verdict": {
+  "baseline": {
+   "area_um2": 326909.7824,
+   "candidate": "gen0_mesh8x8",
+   "cells": 42192.0,
+   "digest": "d85a6738d250",
+   "latency_cycles": 22.0
+  },
+  "ladder": {
+   "16": {
+    "cells": 45293.0,
+    "digest": "f965ce4f8320",
+    "held": true,
+    "interval": 16,
+    "latency_check": "agrees",
+    "measured_interval": 16,
+    "verify": "pass"
+   },
+   "24": {
+    "cells": 45185.0,
+    "digest": "f34a3ef1b83d",
+    "held": true,
+    "interval": 24,
+    "latency_check": "agrees",
+    "measured_interval": 24,
+    "verify": "pass"
+   },
+   "32": {
+    "cells": 45085.0,
+    "digest": "e550b3ab99f5",
+    "held": true,
+    "interval": 32,
+    "latency_check": "agrees",
+    "measured_interval": 32,
+    "verify": "pass"
+   }
+  },
+  "versus_baseline": {
+   "area_delta_um2": 12192.94399999996,
+   "candidate": "gen0_mesh8x8",
+   "cells_delta": 3101.0,
+   "compared": "g7_burst_g5_stream_gen0_mesh8x8",
+   "compared_cycles_per_tap": 1.0,
+   "cycles_per_tap": 2.75,
+   "digest": "d85a6738d250",
+   "faster": true,
+   "latency_cycles": 22.0,
+   "smaller": false,
+   "taps_per_tile": 8,
+   "throughput_gain": 2.75
+  },
+  "versus_generation5": {
+   "area_delta_um2": -22783.100800000015,
+   "candidate": "g5_stream_g4_halfrate_g3_share2_gen0_mesh8x8",
+   "cells_delta": 4206.0,
+   "compared": "g7_burst_g5_stream_gen0_mesh8x8",
+   "compared_cycles_per_tap": 1.0,
+   "compared_klen": 16,
+   "cycles_per_tap": 2.0,
+   "digest": "281693d65a07",
+   "latency_cycles": 32.0,
+   "smaller": false,
+   "taps_per_tile": 16,
+   "throughput_gain": 2.0
+  },
+  "versus_generation6": {
+   "area_delta_um2": -64207.830400000035,
+   "area_um2": 403310.5568,
+   "candidate": "g5_stream_gen0_mesh8x8",
+   "cells": 51816.0,
+   "cells_delta": -6523.0,
+   "cheaper": true,
+   "compared": "g7_burst_g5_stream_gen0_mesh8x8",
+   "compared_area_um2": 339102.7264,
+   "compared_cells": 45293.0,
+   "compared_cycles_per_tap": 1.0,
+   "compared_digest": "f965ce4f8320",
+   "compared_klen": 16,
+   "compared_latency_cycles": 16.0,
+   "cycles_per_tap": 1.0,
+   "digest": "ac544bb1d606",
+   "latency_cycles": 16.0,
+   "registers_deleted": 2048,
+   "same_interval": true,
+   "taps_per_tile": 16,
+   "throughput_gain": 1.0
+  }
+ }
+}

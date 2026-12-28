@@ -46,7 +46,7 @@ MULTIPLEX = ("none", "share2")
 # one bench that decides it. A structure that needs different pins needs a different
 # contract, and a contract with no bench emitter cannot decide anything, so it is refused
 # rather than emitted. Gen 0's contract is the reference bench in chip/tb/, unmodified.
-PORT_CONTRACTS = ("gen0", "half_rate", "stream_out")
+PORT_CONTRACTS = ("gen0", "half_rate", "stream_out", "stream_burst")
 ACC_STYLES = ("per_pe",)
 READOUTS = ("direct", "registered")
 DATAFLOWS = ("output_stationary",)
@@ -216,6 +216,24 @@ class Fabric:
                 raise Illegal("share2 is only emitted for the forwarded, unpipelined element")
         if self.klen_build < 0 or self.klen_build > 4096:
             raise Illegal(f"klen_build {self.klen_build} outside 0..4096")
+        if self.port == "stream_burst":
+            # The burst readout hands out one anti-diagonal of accumulators per cycle, straight
+            # out of the accumulator registers, so it needs no result registers at all -- but it
+            # needs the element to be free of the pair structure, which only the full rate
+            # fabric is. Stated as a refusal rather than an emitter that quietly rewrites the
+            # half rate array into something its bench does not describe.
+            if self.multiplex == "share2":
+                raise Illegal("the burst readout is emitted for the full rate fabric only: it "
+                              "reads the accumulator of one element per lane per cycle, and "
+                              "the pair structure has two elements on one multiplier")
+            if self.klen_build < 1:
+                raise Illegal("the burst readout needs a build time klen, like every "
+                              "streaming contract: its tile counter wraps")
+            spread = 2 * max(self.rows, self.cols)
+            if self.klen_build < spread:
+                raise Illegal(f"the burst readout needs klen_build >= 2N = {spread} on this "
+                              f"fabric: its burst is 2N-1 cycles long and has to fit inside "
+                              f"one tile period (klen_build = {self.klen_build})")
         if self.port == "stream_out":
             if self.schedule not in ("wavefront", "mult2"):
                 raise Illegal(
@@ -245,8 +263,8 @@ class Fabric:
                     f"before a single output pulse can carry a consistent tile. Below that "
                     f"the fix is an output queue, not a shorter period (klen_build = "
                     f"{self.klen_build})")
-        elif self.klen_build:
-            raise Illegal("klen_build is only meaningful for the streaming contract")
+        elif self.port not in ("stream_out", "stream_burst") and self.klen_build:
+            raise Illegal("klen_build is only meaningful for the streaming contracts")
         if self.port == "half_rate" and self.multiplex != "share2":
             # A half rate contract on a full rate fabric is a slower interface for nothing:
             # the contract exists because the fabric consumes half as often as the port
@@ -267,7 +285,7 @@ class Fabric:
         """
         extra = (1 if self.pe.pipe == "prod" else 0) + \
                 (1 if self.acc.readout == "registered" else 0)
-        if getattr(self, "port", "gen0") == "stream_out":
+        if getattr(self, "port", "gen0") in ("stream_out", "stream_burst"):
             # Streaming changes the question: a tile does not have to finish before the next
             # one starts, so the tile's own latency no longer sets throughput. The number the
             # contract promises -- and the number to compare between generations -- is the
@@ -306,7 +324,7 @@ class Fabric:
 
     def latency_rule(self) -> str:
         """The rule as it is written on a report, derived from the fields, not copied."""
-        if getattr(self, "port", "gen0") == "stream_out":
+        if getattr(self, "port", "gen0") in ("stream_out", "stream_burst"):
             base = ("2 x klen (tile period on a half rate port: the drain is gone and the next "
                     "tile starts at once)" if self.multiplex == "share2" else
                     "klen (tile period at one tap per cycle: the drain is gone and the next "

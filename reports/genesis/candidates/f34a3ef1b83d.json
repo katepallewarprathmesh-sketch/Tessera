@@ -1,0 +1,61 @@
+{
+ "arch": {
+  "acc": {
+   "readout": "direct",
+   "style": "per_pe",
+   "width": 32
+  },
+  "cols": 8,
+  "dataflow": "output_stationary",
+  "klen_build": 24,
+  "pe": {
+   "acc_width": 32,
+   "style": "fwd",
+   "width": 8
+  },
+  "port": "stream_burst",
+  "rows": 8,
+  "schedule": "wavefront",
+  "skew": {
+   "style": "shift"
+  }
+ },
+ "candidate": "g7_burst_g5_stream_gen0_mesh8x8",
+ "digest": "f34a3ef1b83d",
+ "generation": 2,
+ "mutation": "the burst readout: a finished sum is read straight from the accumulator on the step that element's skew image falls on, so the per element capture register and the second read port both go, and a tile costs the same interval with fewer registers -- paid for by needing the period to hold the whole 2N-1 step readout",
+ "parents": [
+  "g5_stream_gen0_mesh8x8"
+ ],
+ "synth": {
+  "area_um2": 340439.008,
+  "array_rows": 8,
+  "cells": 45185,
+  "corner": "tt_025C_1v80",
+  "flops": 3425,
+  "library": "sky130_fd_sc_hd__tt_025C_1v80_nolp.lib",
+  "period_ps": 5000,
+  "simulated_at": "N=4, by chip/tb/tb_systolic_array.v",
+  "status": "ok",
+  "tier": "synth",
+  "top": "systolic_array"
+ },
+ "verify": {
+  "accumulators_checked": 512,
+  "bench": "genesis/emit_bench.py, generated for contract stream_burst",
+  "bench_declared_latency": 24,
+  "bench_kind": "generated",
+  "bench_sha256": "8e006744c988e66c6af6761de281f8263a516ae6b63ca311c3fd2ddb41ec5f45",
+  "latency_at_bench_n": 24,
+  "latency_at_spec_n": 24,
+  "latency_check": "agrees",
+  "latency_measured_at_bench_n": 24,
+  "latency_rule": "klen (tile period at one tap per cycle: the drain is gone and the next tile starts at once)",
+  "macs_exercised": 12288,
+  "mismatches": 0,
+  "port_contract": "stream_burst",
+  "status": "pass",
+  "tier": "rtl_sim",
+  "tiles": 8
+ }
+}

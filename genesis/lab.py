@@ -84,7 +84,7 @@ def materialise(spec: ArchSpec) -> Dict[str, str]:
 def _contract_klens(spec: ArchSpec) -> tuple:
     """The klen values a candidate is decided at: below N, at N, and above it if allowed."""
     n = max(spec.fabric.rows, spec.fabric.cols)
-    if getattr(spec.fabric, "port", "gen0") == "stream_out":
+    if getattr(spec.fabric, "port", "gen0") in ("stream_out", "stream_burst"):
         # A streaming candidate has one tile length, fixed when it was built: sweeping klen
         # would be sweeping a parameter the hardware does not have.
         return (int(spec.fabric.klen_build),)
@@ -154,12 +154,13 @@ def verify(spec: ArchSpec, paths: Dict[str, str]) -> Dict[str, object]:
         "latency_rule": spec.fabric.latency_rule(),
         "latency_at_bench_n": (spec.fabric.latency_at(
             max(spec.fabric.rows, spec.fabric.cols), spec.fabric.klen_build)
-            if getattr(spec.fabric, "port", "gen0") == "stream_out"
+            if getattr(spec.fabric, "port", "gen0") in ("stream_out", "stream_burst")
             else spec.fabric.latency_at(4, 4)),
         # A streaming fabric's contract number is its tile interval, and the klen it was
         # built for is the only klen it has -- so that is the klen the rule is evaluated at.
         "latency_at_spec_n": spec.fabric.latency(
-            spec.fabric.klen_build if getattr(spec.fabric, "port", "gen0") == "stream_out"
+            spec.fabric.klen_build
+            if getattr(spec.fabric, "port", "gen0") in ("stream_out", "stream_burst")
             else spec.fabric.rows),
         "bench": bench_note,
         "tiles": int(m.group(1)) if m else None,
@@ -374,7 +375,7 @@ def evaluate(spec: ArchSpec, synth: bool = True, record: bool = True) -> Dict[st
     # a declared latency is a claim; this counts the same design's cycles so the claim is
     # checked on every candidate, not only on the baseline
     if rec["verify"]["status"] == "pass" and \
-            getattr(spec.fabric, "port", "gen0") == "stream_out":
+            getattr(spec.fabric, "port", "gen0") in ("stream_out", "stream_burst"):
         # The counting bench drives the reference contract, which a streaming fabric does not
         # speak. Its own bench already counts the number that matters -- the interval between
         # finished tiles -- so that count is what the claim is checked against, and the

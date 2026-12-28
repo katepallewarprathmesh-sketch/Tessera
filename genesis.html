@@ -384,7 +384,7 @@
       fabric consumes one tap per step while the port delivers one per cycle. Generation 4 asks the
       other question: what if the <i>driver</i> keeps up with the fabric? Then the buffer has
       nothing to do, and neither do its write pointer, its read pointer, its mask, its empty flag,
-      or the <code>klen ≤ 2N − 2</code> limit that came with it.
+      or the <code>klen ≤ 2N&nbsp;−&nbsp;2</code> limit that came with it.
     </p>
     <div class="tblwrap"><table>
       <thead><tr><th>candidate</th><th>interface</th><th>reference bench</th>
@@ -423,7 +423,7 @@
       carrying that bench file as an artifact, because a pass whose bench is not in the bundle is a pass
       nobody can re-derive. Second, the generated bench sweeps <code>klen</code> from 2 to 16, which
       is how the input limit of generation 3 is now a <i>declared</i> number that measurement
-      checks in both directions: clean inside <code>2N − 2</code>, wrong outside it, and no limit at
+      checks in both directions: clean inside <code>2N&nbsp;−&nbsp;2</code>, wrong outside it, and no limit at
       all once the buffer is gone.
     </p>
   </section>
@@ -476,7 +476,7 @@
       built</b>: the tile counter wraps, and a wrap against a runtime divisor would be a divider in
       every element's control path, so a streaming fabric has exactly one tile length and cannot be
       swept. And <b>the period cannot be shorter than 2N</b>: the elements finish one tile's sum
-      spread over <code>2N − 2</code> steps of skew, and one output pulse per period needs that
+      spread over <code>2N&nbsp;−&nbsp;2</code> steps of skew, and one output pulse per period needs that
       spread plus a step of slack before it can carry a consistent tile. At
       <code>klen_build = 15</code> on the 8 × 8 fabric, eight tiles arrived at exactly the declared
       period and every one of them was wrong, so the schema now refuses that fabric instead of
@@ -530,6 +530,60 @@
     </p>
   </section>
 
+  <section id="generation-7">
+    <h2><span>generation 7</span>The readout stops paying for the capture</h2>
+    <p>
+      Generation 6 bought its throughput with registers. Every element held two wide ones: the
+      accumulator, and a capture register that received the finished sum on the step the window
+      closed. That is what let the array stop draining, because the sum could be read while the
+      next window was already accumulating.
+    </p>
+    <p>
+      The capture is not necessary. Which element is finished on a given step is a property of the
+      schedule, not of the data: element <code>(i, j)</code> closes its window on step
+      <code>i + j</code>, because that is where its skew puts the last product. So the bus does not
+      need a bank of result registers to read. It needs one comparator per element and a walk along
+      the array, one anti-diagonal per cycle, and that walk is <code>2N&nbsp;−&nbsp;1</code> steps long. The
+      period the contract already requires is <code>2N</code> at the shortest, so the readout fits
+      inside the tile it belongs to and the contract does not move at all.
+    </p>
+    <div class="tblwrap"><table>
+      <thead><tr><th>candidate</th><th style="text-align:right">taps per tile</th>
+        <th style="text-align:right">interval</th><th style="text-align:right">cycles per tap</th>
+        <th style="text-align:right">cells</th><th style="text-align:right">mapped area</th></tr></thead>
+      <tbody>
+        <tr><td>the transcribed baseline</td><td class="num">8</td><td class="num">22</td>
+          <td class="num">2.75</td><td class="num">42,192</td><td class="num">326,910 µm²</td></tr>
+        <tr><td>streaming with the capture array (gen 6)</td><td class="num">16</td>
+          <td class="num">16</td><td class="num">1.00</td><td class="num">51,816</td>
+          <td class="num">403,311 µm²</td></tr>
+        <tr><td><b>burst readout</b></td><td class="num">16</td><td class="num">16</td>
+          <td class="num"><b>1.00</b></td><td class="num"><b>45,293</b></td>
+          <td class="num"><b>339,103 µm²</b></td></tr>
+        <tr><td>the same at a 24 tap period</td><td class="num">24</td><td class="num">24</td>
+          <td class="num">1.00</td><td class="num">45,185</td><td class="num">340,439 µm²</td></tr>
+        <tr><td>the same at a 32 tap period</td><td class="num">32</td><td class="num">32</td>
+          <td class="num">1.00</td><td class="num">45,085</td><td class="num">338,757 µm²</td></tr>
+      </tbody>
+    </table></div>
+    <p class="note">
+      <b>The same interval for 6,523 fewer cells</b>, and 64,208 µm² less mapped area. The registers
+      that leave are 2,048 of them, one accumulator-wide result register per element, which is what
+      generation 6 spent most of its added cells on. Against the baseline the fast end of the front
+      is now <b>2.75× the throughput for 3,101 more cells</b>: the tightest that gap has been, and
+      still not the smaller design. Both halves are on this page.
+    </p>
+    <p class="note">
+      What it costs is a promise about the period, and it is checked rather than assumed. The walk
+      is <code>2N&nbsp;−&nbsp;1</code> cycles long and starts at the tile boundary, so a period shorter than
+      <code>2N</code> would hand out diagonals belonging to two different tiles. The ladder above is
+      three tile lengths, 16, 24 and 32, each built and simulated at its own period: every one passes
+      the generated bench, counts its own interval, assembles 8 tiles and mismatches none. The same
+      readout is refused on the shared-multiplier fabric, where two columns share one product per
+      cycle and the diagonal walk is not available at all.
+    </p>
+  </section>
+
   <section id="the-range">
     <h2><span>the second opinion</span>A bench per interface, not one bench for everything</h2>
     <p>
@@ -572,7 +626,7 @@
     <p class="note">
       <b>The half-rate array has an operating range, and it is published.</b> Its elastic input
       buffer is N deep, while the port delivers one tap per cycle and the fabric consumes one every
-      two: above <code>klen = 2N − 2</code> the writer overtakes the reader. At 8×8 that is 14 taps;
+      two: above <code>klen = 2N&nbsp;−&nbsp;2</code> the writer overtakes the reader. At 8×8 that is 14 taps;
       the two half-rate candidates are correct at 14 and below and <b>wrong at 15 and 16</b>, with
       the cycle count still right in every case: the schedule is sound, the buffer is too small.
       Every workload in this repository uses 8-tap tiles, so nothing shipped is affected, but the
@@ -650,13 +704,13 @@
           the latency, so the criterion fired, exactly as written. What is sold from here is not
           a better mesh: it is the evidence layer that decided this in three generations instead
           of three tape-outs, and the front of measured trades a customer can choose from.</p></div>
-      <div class="card"><span class="n">generation 7</span><h3>The capture, cheaper</h3>
-        <p>What generation 6 costs is the capture: one result register per element, thirty-two bits
-          each, which is most of the cells it added. The period is at least <code>2N</code> cycles
-          and the array has N columns, so a rotating N-per-cycle readout into one output bus would
-          replace those registers with a mux and a handful of edge registers: same contract, same
-          interval, fewer cells. That is the next measurement, and it is the one that decides
-          whether the fast end of the front is also an affordable one.</p></div>
+      <div class="card"><span class="n">generation 8</span><h3>The port, wider</h3>
+        <p>The burst readout lands at one cycle per tap, which is the input port's rate, so no
+          schedule and no readout can go faster on this interface: the port is the floor. The only
+          remaining lever on the fast end is to deliver more than one tap per cycle. That is a wider
+          input contract, two taps per cycle into a fabric whose columns are already independent, and
+          the measurement decides whether the wiring or the multipliers are what stops it. It will be
+          published whichever way it goes.</p></div>
       <div class="card"><span class="n">gate 2</span><h3>Verification that fires outside this repository</h3>
         <p>A customer's continuous integration rejects a change because the design stopped
           being equivalent to their reference. That is the moment the ledger is real.</p></div>
