@@ -1399,6 +1399,42 @@ def main() -> int:
           f"{_pm['mistakes']['mean_difference_decades']:+.4f} decades, a sign on an error too "
           "small to act on")
 
+    print("\n--- the neighbour: a sampler is validated before it is quoted ---")
+    _xp_path = os.path.join(root_dir, "reports/extropic_probe.json")
+    _xp = json.load(open(_xp_path))
+    _val = _xp["validation"]
+    if _val["status"] == "checked":
+        check("the open-source sampler reproduces a distribution we can enumerate",
+              _val["passed"] and _val["max_abs_error"] < _val["tolerance"],
+              f"worst marginal off by {_val['max_abs_error']:.3f} on four spins against exact "
+              "enumeration, so what it says about mixing is worth quoting")
+    else:
+        skip("the open-source sampler reproduces a distribution we can enumerate",
+             "the sampler is not installed on this machine; the recorded check is in the report")
+    _g = _xp["graphs"]
+    check("a Gibbs sweep is priced in operations and in colour classes, not in adjectives",
+          all(r["macs_per_sweep"] == 2 * r["edges"] for r in _g.values())
+          and all(abs(r["cycles_per_sweep_on_our_front"]
+                      - r["macs_per_sweep"] / _xp["our_front"]["macs_per_cycle"]) < 1e-9
+                  for r in _g.values())
+          and _g["grid4_64"]["colours"] == 2 and _g["complete_64"]["colours"] == 64,
+          f"a four-neighbour lattice is two colour steps for a sampler and "
+          f"{_g['grid4_64']['cycles_per_sweep_on_our_front']:.1f} cycles on our front; a complete "
+          f"graph is {_g['complete_64']['colours']} steps, so locality is the sampler's "
+          "constraint and not ours")
+    _z1 = _xp["z1_target"]
+    check("the sampling gap is stated as arithmetic, and it is not close",
+          abs(_z1["coupling_updates_per_s"] - 269568 * 16 * 50e6) < 1
+          and _xp["comparison"]["ratio"] > 1000,
+          f"one announced chip is {_xp['comparison']['ratio']:,.0f} of our fronts in coupling "
+          f"updates per second, {_xp['comparison']['fronts_to_match_one_z1']:,.0f} fronts to "
+          "match it, so sampling is not a workload this machine can win")
+    check("our own side of the energy comparison is recorded as unmeasured",
+          "power" in _xp["our_front"]["note"]
+          and "never been measured" in _xp["comparison"]["note"],
+          "cells and an estimated clock are ours; the array's power has not been measured, so "
+          "the energy half of the comparison is refused rather than estimated")
+
     print("\n--- genesis ledger: a signature must survive a change of emitter ---")
     from genesis import emit as _ledger_emit, ledger as _ledger
     _bundle_path = os.path.join(root_dir, "reports/genesis/bundles", _rec["digest"] + ".json")

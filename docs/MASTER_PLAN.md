@@ -465,9 +465,15 @@ integer reference for LIF dynamics, and the evidence bar here is bit-exactness a
 integer reference. A spike datapath built before that reference exists would be the first claim on
 this project made without a bench, which is the one thing the project refuses.
 
-So the first step is a probe, three days, labelled model only: a rate-coded LIF layer in numpy on the
-same 400 image split, answering one question with numbers. Events per image, accuracy at 4 to 8 time
-steps, and (events x event cost) against (dense cycles x dense cost) at equal accuracy.
+So the first step is a probe, three days, answering one question with numbers. Events per image,
+accuracy at 4 to 8 time steps, and (events x event cost) against (dense cycles x dense cost) at
+equal accuracy.
+
+The workload is no longer invented here. `docs/EXTERNAL_EXTROPIC.md` measures the block Gibbs sweep
+that a thermodynamic sampling unit runs, using Extropic's open-source sampler after checking it
+against exact enumeration, and it is the real algorithm the probabilistic direction is aiming at.
+Using it as the denominator costs nothing and makes the comparison somebody else's problem to
+reproduce.
 
 Gate: if the event count at equal accuracy does not beat the dense cycle count by at least 1.5x on
 this workload, spike is retired for this machine in the same shape as the storage and sharing
@@ -535,6 +541,33 @@ routed with zero DRC. Missing: a routed die, macro characterisation, RCX, LVS. T
 | week 6 | route the sparse candidate | routed clock and cells for the sparse block | does not close timing |
 | week 7 | the spike probe | events against cycles at equal accuracy, model only | under 1.5x, retire the direction |
 
+### 11.10 The neighbour: thermodynamic sampling, and why it does not change the order
+
+Extropic's thermodynamic sampling units are the closest thing to a competing architecture this plan
+has to answer, so they were measured rather than admired: `docs/EXTERNAL_EXTROPIC.md` and
+`reports/extropic_probe.json`. Their machine samples from energy-based models with p-bits and
+chromatic Gibbs sampling; their headline is about 10,000x less energy per sample, and that figure is
+a system-level projection on binarized Fashion-MNIST with a simulated cell array, not a measured
+production result. The open-source simulator reproduces exact enumeration to 0.014 on a four spin
+model, which is what makes it worth quoting.
+
+A Gibbs sweep costs `2|E|` multiply-accumulates and has depth equal to the number of colour classes.
+On an eight by eight four-neighbour lattice that is two colour steps for them and 3.5 cycles on our
+front, so the two architectures are depth-comparable on sparse graphs. What separates them is the
+cost of one coupling update: 520 cells for our multiplier path against a few transistors for a p-bit,
+which is a device argument and not one an architecture can answer. One Z1 design target is 27,440 of
+our fronts in coupling updates per second, or about 1.24 billion cells, and neither 2:4 sparsity nor
+the wide port changes the exponent.
+
+Decision: **no pivot, no claim.** Three consequences only. The spike probe's workload becomes a
+validated block Gibbs sweep, with the 1.5x gate unchanged. A one-day replication note publishes a
+validated sampler, measured autocorrelation, and operations per effective sample, because that is
+the artifact nobody on that side of the fence has published. And the one structural opportunity gets
+one probe after sparse ships: on a complete graph their sweep is 64 sequential steps while ours is 63
+cycles, so the dense half of a hybrid is where a deterministic array is genuinely strong. Kill the
+hybrid if it needs more sweeps to the same mixing criterion than the pure local graph, or if the
+dense part is under a tenth of the total cost.
+
 ### 11.8 What would make this plan wrong
 
 - If 2:4 retraining cannot hold 97 %, sparse is a model result and the product is the evidence layer
@@ -544,6 +577,10 @@ routed with zero DRC. Missing: a routed die, macro characterisation, RCX, LVS. T
 - If the buyer's workload is dense and small, the fast end is irrelevant and the small end is the
   product: generation 4's 41,198 cell candidate at 2.00 cycles/tap, and the plan should say so before
   a customer discovers it.
+- If a p-bit array reaches production with a characterised sub-picojoule coupling update while a
+  dense int8 front is still the only thing this project has measured, then deterministic inference at
+  the edge is the business and generative sampling is somebody else's, and the honest positioning is
+  the evidence layer plus the small end rather than a race nobody here can run.
 
 ### 11.9 The self learner: what was asked, what came back
 

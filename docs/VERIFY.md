@@ -594,3 +594,20 @@ an intention.
 
 `make learn-from-mistakes` walks the catalogue in measurement order and in eight shuffled orders in
 about nine seconds, because it reads existing measurements and adds none.
+
+## The neighbour: a sampler, checked before it is quoted
+
+`experiments/extropic_probe.py` (`make extropic-probe`) measures Extropic's open-source block Gibbs
+sampler and prices the same sweep on our front. It needs `thrml` and `jax`, which the suite does not,
+so the report is committed and the checks read it; where the sampler is installed the validation runs
+again.
+
+| claim | how it is checked |
+| --- | --- |
+| the sampler is correct before it is quoted | four spins, every state enumerated, the worst marginal within 0.05 of the exact one (measured 0.014) |
+| a sweep is priced in operations | `macs_per_sweep == 2 * edges` and `cycles_per_sweep == macs / 64` for every graph in the report, with a four-neighbour lattice at two colour classes and a complete graph at sixty four |
+| the gap is arithmetic | the announced chip's coupling updates per second recomputed from its own numbers, and the ratio to one of our fronts above a thousand |
+| our side of the energy comparison is refused | the report carries no joules for our array, and says the power has never been measured, so the comparison stops at operations |
+
+The prose assessment, the three candidate uses and the kill criteria are in
+`docs/EXTERNAL_EXTROPIC.md`; the plan's decision is `docs/MASTER_PLAN.md` 11.10.
