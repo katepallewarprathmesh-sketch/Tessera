@@ -310,8 +310,17 @@
   @media (max-width:520px){.robRow .rn{width:104px;font-size:10px}}
   .evalProg{font-family:var(--mono);font-size:11px;color:var(--dim2);margin-top:8px}
 </style>
-<!-- theme:v3 -->
+<!-- theme:v4 -->
 <style id="theme">
+  @font-face{font-family:"Inter";font-style:normal;font-weight:400;font-display:swap;
+    src:url("media/fonts/inter-400.woff2") format("woff2")}
+  @font-face{font-family:"Inter";font-style:normal;font-weight:500;font-display:swap;
+    src:url("media/fonts/inter-500.woff2") format("woff2")}
+  @font-face{font-family:"Inter";font-style:normal;font-weight:600;font-display:swap;
+    src:url("media/fonts/inter-600.woff2") format("woff2")}
+  @font-face{font-family:"Inter";font-style:normal;font-weight:700;font-display:swap;
+    src:url("media/fonts/inter-700.woff2") format("woff2")}
+
   :root{
     --bg:#100a07; --panel:#160e09; --panel2:#1b120c;
     --line:rgba(246,241,232,.14); --line2:rgba(246,241,232,.08);
@@ -320,10 +329,12 @@
     --out:#bda6f2; --ok:#93d9a8; --bad:#e57366;
     --serif:"Iowan Old Style","Palatino Linotype",Palatino,"Book Antiqua",Georgia,serif;
     --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
-    --sans:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    --sans:"Inter","Helvetica Neue",Helvetica,Arial,system-ui,-apple-system,sans-serif;
+    --display:"Inter","Helvetica Neue",Helvetica,Arial,system-ui,sans-serif;
+    --track-tight:-.022em; --track-label:.16em;
   }
 
-  /* ---------------------------------------------------------------- theme v3
+  /* ---------------------------------------------------------------- theme v4
      Ground, type and rhythm. Every page's own components keep their rules; this sits after
      them and only moves the colour, the display face and the space between things. */
   body{
@@ -378,11 +389,19 @@
   .step,.pipe .step,.grid .card,.panel,.box,.stat,.kpi,.metric{
     background:transparent;border:1px solid var(--line);border-radius:2px;box-shadow:none;
   }
-  /* a section heading is a small gold label and a line, whatever the page called it */
-  h2.sec{display:block;align-items:initial;gap:0;font-family:var(--serif);font-weight:500;
-    text-transform:uppercase;font-size:clamp(21px,2.7vw,32px);line-height:1.04;
-    letter-spacing:0;margin:0 0 24px;max-width:38ch;color:var(--ink)}
-  h2.sec span{display:block;font-family:var(--mono);font-size:11px;letter-spacing:.2em;
+  /* Display type follows the neighbour: a neutral grotesque, sentence case, tracked tight, set
+     large. It was a serif in uppercase, which is the opposite decision on both counts, and the
+     serif made a measurement read like an essay. */
+  h1{font-family:var(--display);font-weight:500;letter-spacing:var(--track-tight);
+     text-transform:none;line-height:1.02}
+  h2.sec{display:block;align-items:initial;gap:0;font-family:var(--display);font-weight:500;
+    text-transform:none;font-size:clamp(24px,3.1vw,38px);line-height:1.06;
+    letter-spacing:var(--track-tight);margin:0 0 24px;max-width:30ch;color:var(--ink)}
+  body{font-family:var(--sans);letter-spacing:-.006em;line-height:1.62}
+  p{max-width:70ch}
+  .sub,.lede{font-size:17.5px;line-height:1.58;color:var(--dim);max-width:66ch}
+  strong,b{font-weight:600}
+  h2.sec span{display:block;font-family:var(--mono);font-size:11px;letter-spacing:var(--track-label);
     text-transform:uppercase;color:var(--acc);margin:0 0 12px;line-height:1.4;
     background:none;border:0;border-radius:0;padding:0}
   .lede + .lede{margin-top:16px}
@@ -431,9 +450,35 @@
   footer a{color:var(--dim);text-decoration:none}
   footer a:hover{color:var(--acc)}
 
-  header{padding-top:8px}
-  h1{font-family:var(--serif);font-weight:500;text-transform:uppercase;
-     font-size:clamp(24px,3.1vw,38px);line-height:.98;letter-spacing:-.01em;color:var(--ink)}
+  header{position:relative;isolation:isolate;padding-top:8px}
+  /* The loop behind the band is the machine, not a poster of the product. It sits under the
+     text, it never takes a click, and a reader who has asked for less motion does not get it:
+     a background that cannot be switched off is a background that fights the page. */
+  .heroLoop{
+    position:absolute;inset:-40px -20px auto -20px;width:calc(100% + 40px);height:340px;
+    object-fit:cover;z-index:-1;opacity:.5;pointer-events:none;
+    mask-image:linear-gradient(180deg,rgba(0,0,0,.85) 0%,rgba(0,0,0,.45) 55%,transparent 100%);
+    -webkit-mask-image:linear-gradient(180deg,rgba(0,0,0,.85) 0%,rgba(0,0,0,.45) 55%,
+                                      transparent 100%);
+  }
+  @media (prefers-reduced-motion:reduce){.heroLoop{display:none}}
+  @media (max-width:760px){.heroLoop{height:240px;opacity:.4}}
+
+  /* the film: one frame, one hairline, a caption in the same voice as every other note */
+  .film{margin:44px 0 0;border-top:1px solid var(--line);padding:26px 0 0}
+  .filmHead{display:flex;gap:18px;align-items:baseline;flex-wrap:wrap;margin:0 0 16px}
+  .filmKicker{font-family:var(--mono);font-size:11px;letter-spacing:var(--track-label);
+              text-transform:uppercase;color:var(--acc)}
+  .filmHead h2{font-family:var(--display);font-size:clamp(18px,2vw,25px);margin:0;max-width:52ch;
+               letter-spacing:var(--track-tight);color:var(--ink);text-transform:none}
+  .filmFrame{margin:0;border:1px solid var(--line);border-radius:2px;background:#0b0705;
+             overflow:hidden}
+  .filmFrame video{display:block;width:100%;height:auto;aspect-ratio:16/9;background:#0b0705}
+  .filmFrame figcaption{font-family:var(--mono);font-size:11px;line-height:1.75;color:var(--dim2);
+                        padding:12px 14px 13px;border-top:1px solid var(--line2);max-width:100%}
+  h1{font-family:var(--display);font-weight:500;text-transform:none;
+     font-size:clamp(26px,3.4vw,42px);line-height:1.04;letter-spacing:var(--track-tight);
+     color:var(--ink)}
   h1 em{font-style:normal;color:var(--acc)}
   h2{font-family:var(--mono);font-size:11px;letter-spacing:.2em;color:var(--dim2)}
   h2 span{color:var(--acc)}
@@ -457,7 +502,7 @@
 <body>
 <div class="wrap">
 
-                                <div class="pageNav">
+                                                <div class="pageNav">
     <span class="mark2">Tessera</span>
     <a href="index.html">demo</a>
     <a href="design.html">hardware</a>
@@ -468,6 +513,10 @@
   </div>
 
   <header>
+    <video class="heroLoop" autoplay muted loop playsinline preload="auto" aria-hidden="true"
+           poster="media/hero-loop-poster.jpg" disablepictureinpicture>
+      <source src="media/hero-loop.mp4" type="video/mp4">
+    </video>
     <div class="logo"><div class="logoGrid" id="logoGrid"></div></div>
     <div>
       <div class="brandSub">Tessera T8 · int8 conv net on a systolic array</div>
@@ -483,6 +532,7 @@
         is what fixed the open topped 4 that used to read as a 9 or a 1.</p>
     </div>
   </header>
+
 
   <div class="pipe" id="pipe">
     <div class="step" id="p0"><div class="sn">1 · sensor</div><div class="sv">8 digits × 8×8 px</div></div>
@@ -732,6 +782,26 @@
       cost, and 3,406 is the one the machine produces.
     </p>
   </div>
+
+  <section class="film" id="the-film">
+    <div class="filmHead">
+      <span class="filmKicker">the film</span>
+      <h2>Twenty one seconds, and every number in it is on this page</h2>
+    </div>
+    <figure class="filmFrame">
+      <video controls playsinline preload="metadata" poster="media/launch-poster.jpg"
+             aria-label="The launch film: a typed description in, hardware and a cell count out.">
+        <source src="media/launch.mp4" type="video/mp4">
+        Your browser will not play this file. The same claim, with the same numbers, is on the
+        hardware page.
+      </video>
+      <figcaption>
+        An 8 by 8 mesh, a two layer network, 400 held out images at 98.75 percent, and the front
+        the ten generations measured: 2.75 cycles per tap at 42,192 cells down to 0.50 at 78,371.
+        Three of those generations came back negative and are published with their numbers.
+      </figcaption>
+    </figure>
+  </section>
 
   <footer>
     Tessera · a three layer convolutional network, trained on whole digits and quantised to INT8 ·

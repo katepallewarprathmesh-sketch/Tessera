@@ -20,7 +20,7 @@ Two rules keep this honest while the pages keep growing:
 
 from __future__ import annotations
 
-VERSION = "v3"
+VERSION = "v4"
 
 MARK = f"<!-- theme:{VERSION} -->"
 
@@ -37,6 +37,24 @@ ROUTES = (
 # Warm near-black instead of cool blue-black: the accents below (amber, cyan, green, violet)
 # are semantic -- they mean activation, weight, accumulator, output -- so the ground moves
 # rather than the meaning.
+# The neighbour's type system, rebuilt with fonts that can be shipped. Theirs is Rephlex for
+# display, Suisse for text and Suisse Mono for labels: three licensed faces, none of which can be
+# redistributed. The structure is the same and the faces are open: Inter for text and display,
+# because it is the same kind of neutral grotesque and it holds tight tracking at display sizes,
+# and the system monospace for labels, because a label only has to be evenly spaced. The fonts are
+# subset to the characters these pages use and served from media/fonts, never from a third party:
+# a page that fetches a font from somebody else's server is a page that reports its readers.
+FACE = """
+  @font-face{font-family:"Inter";font-style:normal;font-weight:400;font-display:swap;
+    src:url("media/fonts/inter-400.woff2") format("woff2")}
+  @font-face{font-family:"Inter";font-style:normal;font-weight:500;font-display:swap;
+    src:url("media/fonts/inter-500.woff2") format("woff2")}
+  @font-face{font-family:"Inter";font-style:normal;font-weight:600;font-display:swap;
+    src:url("media/fonts/inter-600.woff2") format("woff2")}
+  @font-face{font-family:"Inter";font-style:normal;font-weight:700;font-display:swap;
+    src:url("media/fonts/inter-700.woff2") format("woff2")}
+"""
+
 TOKENS = """
   :root{
     --bg:#100a07; --panel:#160e09; --panel2:#1b120c;
@@ -46,7 +64,9 @@ TOKENS = """
     --out:#bda6f2; --ok:#93d9a8; --bad:#e57366;
     --serif:"Iowan Old Style","Palatino Linotype",Palatino,"Book Antiqua",Georgia,serif;
     --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
-    --sans:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    --sans:"Inter","Helvetica Neue",Helvetica,Arial,system-ui,-apple-system,sans-serif;
+    --display:"Inter","Helvetica Neue",Helvetica,Arial,system-ui,sans-serif;
+    --track-tight:-.022em; --track-label:.16em;
   }
 """
 
@@ -106,11 +126,19 @@ COMMON = """
   .step,.pipe .step,.grid .card,.panel,.box,.stat,.kpi,.metric{
     background:transparent;border:1px solid var(--line);border-radius:2px;box-shadow:none;
   }
-  /* a section heading is a small gold label and a line, whatever the page called it */
-  h2.sec{display:block;align-items:initial;gap:0;font-family:var(--serif);font-weight:500;
-    text-transform:uppercase;font-size:clamp(21px,2.7vw,32px);line-height:1.04;
-    letter-spacing:0;margin:0 0 24px;max-width:38ch;color:var(--ink)}
-  h2.sec span{display:block;font-family:var(--mono);font-size:11px;letter-spacing:.2em;
+  /* Display type follows the neighbour: a neutral grotesque, sentence case, tracked tight, set
+     large. It was a serif in uppercase, which is the opposite decision on both counts, and the
+     serif made a measurement read like an essay. */
+  h1{font-family:var(--display);font-weight:500;letter-spacing:var(--track-tight);
+     text-transform:none;line-height:1.02}
+  h2.sec{display:block;align-items:initial;gap:0;font-family:var(--display);font-weight:500;
+    text-transform:none;font-size:clamp(24px,3.1vw,38px);line-height:1.06;
+    letter-spacing:var(--track-tight);margin:0 0 24px;max-width:30ch;color:var(--ink)}
+  body{font-family:var(--sans);letter-spacing:-.006em;line-height:1.62}
+  p{max-width:70ch}
+  .sub,.lede{font-size:17.5px;line-height:1.58;color:var(--dim);max-width:66ch}
+  strong,b{font-weight:600}
+  h2.sec span{display:block;font-family:var(--mono);font-size:11px;letter-spacing:var(--track-label);
     text-transform:uppercase;color:var(--acc);margin:0 0 12px;line-height:1.4;
     background:none;border:0;border-radius:0;padding:0}
   .lede + .lede{margin-top:16px}
@@ -166,9 +194,9 @@ COMMON = """
 DOC = """
   header.hero{padding:72px 0 56px;border-bottom:1px solid var(--line2)}
   h1{
-    font-family:var(--serif);font-weight:500;text-transform:uppercase;
-    font-size:clamp(32px,5.1vw,64px);line-height:.98;letter-spacing:-.01em;
-    margin:0 0 24px;max-width:32ch;color:var(--ink);text-wrap:balance;
+    font-family:var(--display);font-weight:500;text-transform:none;
+    font-size:clamp(34px,5.4vw,68px);line-height:1.01;letter-spacing:var(--track-tight);
+    margin:0 0 24px;max-width:28ch;color:var(--ink);text-wrap:balance;
   }
   h1 em{font-style:normal;color:var(--ink)}
   .lede{
@@ -177,14 +205,15 @@ DOC = """
   }
   .lede b{color:#fff;font-weight:600}
   h2{
-    display:block;font-family:var(--serif);font-weight:500;text-transform:uppercase;
-    font-size:clamp(21px,2.7vw,32px);line-height:1.04;letter-spacing:0;
-    color:var(--ink);margin:0 0 24px;max-width:38ch;
+    display:block;font-family:var(--display);font-weight:500;text-transform:none;
+    font-size:clamp(23px,2.9vw,34px);line-height:1.08;letter-spacing:var(--track-tight);
+    color:var(--ink);margin:0 0 24px;max-width:34ch;
   }
   h2 span{
-    display:block;font-family:var(--mono);font-size:11px;letter-spacing:.2em;
+    display:block;font-family:var(--mono);font-size:11px;letter-spacing:var(--track-label);
     text-transform:uppercase;color:var(--acc);margin:0 0 12px;line-height:1.4;
   }
+  .lede{font-size:19.5px;line-height:1.5;color:#ded5c7}
   .card h3{font-size:15px;font-weight:600;letter-spacing:-.005em}
   .card p{font-size:13.5px;line-height:1.65;color:var(--dim)}
   .note{font-size:13px;color:var(--dim);line-height:1.75;margin-top:18px;max-width:80ch}
@@ -193,9 +222,35 @@ DOC = """
 
 # the demo page is a dashboard: same ground and nav, its own compact headings
 APP = """
-  header{padding-top:8px}
-  h1{font-family:var(--serif);font-weight:500;text-transform:uppercase;
-     font-size:clamp(24px,3.1vw,38px);line-height:.98;letter-spacing:-.01em;color:var(--ink)}
+  header{position:relative;isolation:isolate;padding-top:8px}
+  /* The loop behind the band is the machine, not a poster of the product. It sits under the
+     text, it never takes a click, and a reader who has asked for less motion does not get it:
+     a background that cannot be switched off is a background that fights the page. */
+  .heroLoop{
+    position:absolute;inset:-40px -20px auto -20px;width:calc(100% + 40px);height:340px;
+    object-fit:cover;z-index:-1;opacity:.5;pointer-events:none;
+    mask-image:linear-gradient(180deg,rgba(0,0,0,.85) 0%,rgba(0,0,0,.45) 55%,transparent 100%);
+    -webkit-mask-image:linear-gradient(180deg,rgba(0,0,0,.85) 0%,rgba(0,0,0,.45) 55%,
+                                      transparent 100%);
+  }
+  @media (prefers-reduced-motion:reduce){.heroLoop{display:none}}
+  @media (max-width:760px){.heroLoop{height:240px;opacity:.4}}
+
+  /* the film: one frame, one hairline, a caption in the same voice as every other note */
+  .film{margin:44px 0 0;border-top:1px solid var(--line);padding:26px 0 0}
+  .filmHead{display:flex;gap:18px;align-items:baseline;flex-wrap:wrap;margin:0 0 16px}
+  .filmKicker{font-family:var(--mono);font-size:11px;letter-spacing:var(--track-label);
+              text-transform:uppercase;color:var(--acc)}
+  .filmHead h2{font-family:var(--display);font-size:clamp(18px,2vw,25px);margin:0;max-width:52ch;
+               letter-spacing:var(--track-tight);color:var(--ink);text-transform:none}
+  .filmFrame{margin:0;border:1px solid var(--line);border-radius:2px;background:#0b0705;
+             overflow:hidden}
+  .filmFrame video{display:block;width:100%;height:auto;aspect-ratio:16/9;background:#0b0705}
+  .filmFrame figcaption{font-family:var(--mono);font-size:11px;line-height:1.75;color:var(--dim2);
+                        padding:12px 14px 13px;border-top:1px solid var(--line2);max-width:100%}
+  h1{font-family:var(--display);font-weight:500;text-transform:none;
+     font-size:clamp(26px,3.4vw,42px);line-height:1.04;letter-spacing:var(--track-tight);
+     color:var(--ink)}
   h1 em{font-style:normal;color:var(--acc)}
   h2{font-family:var(--mono);font-size:11px;letter-spacing:.2em;color:var(--dim2)}
   h2 span{color:var(--acc)}
@@ -257,7 +312,7 @@ def style_tag(kind: str) -> str:
     # every genre is the document stack plus its own additions: a page does not get to skip
     # the display type just because it is a list
     extra = {"doc": DOC, "app": APP, "writing": DOC + WRITING}.get(kind, DOC)
-    return (f'{MARK}\n<style id="theme">' + TOKENS + COMMON + extra + "</style>")
+    return (f'{MARK}\n<style id="theme">' + FACE + TOKENS + COMMON + extra + "</style>")
 
 
 def apply(html: str, page: str, kind: str, tail: str = "") -> str:

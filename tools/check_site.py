@@ -205,6 +205,41 @@ def static_checks() -> None:
     check("the theme check and the restyler agree", theme.VERSION in theme.MARK,
           f"theme {theme.VERSION}")
 
+    print("\n--- the type and the films are shipped, not borrowed ---")
+    fonts = sorted(os.listdir(os.path.join(ROOT, "media/fonts"))) if \
+        os.path.isdir(os.path.join(ROOT, "media/fonts")) else []
+    check("the typeface is served from this repository",
+          any(f.startswith("inter-") and f.endswith(".woff2") for f in fonts)
+          and os.path.exists(os.path.join(ROOT, "media/fonts/OFL.txt")),
+          f"{len([f for f in fonts if f.endswith('.woff2')])} subsets and the licence")
+    borrowed = []
+    for p_ in PAGES:
+        for m in re.finditer(r"https?://[^\s\"')]*(?:fonts|typekit|fontawesome)[^\s\"')]*",
+                             read(p_)):
+            borrowed.append(f"{p_}: {m.group(0)[:40]}")
+    check("no page fetches a font from somebody else's server", not borrowed,
+          "; ".join(borrowed[:2]) if borrowed else "a page that borrows a font reports its readers")
+    for f, budget, what in (("media/launch.mp4", 1_500_000, "the launch film"),
+                            ("media/hero-loop.mp4", 400_000, "the front page loop")):
+        path = os.path.join(ROOT, f)
+        check(f"{what} is on disk and inside its budget",
+              os.path.exists(path) and 10_000 < os.path.getsize(path) <= budget,
+              f"{os.path.getsize(path) / 1024:.0f} KB" if os.path.exists(path) else "missing")
+        poster = path.rsplit(".", 1)[0] + "-poster.jpg"
+        check(f"{what} ships a poster frame", os.path.exists(poster),
+              f"{os.path.getsize(poster) / 1024:.0f} KB" if os.path.exists(poster) else "missing")
+    hw = read("index.html")
+    check("the loop behind the band is muted, inline and dismissible",
+          'class="heroLoop"' in hw and 'muted' in hw and 'playsinline' in hw
+          and "prefers-reduced-motion:reduce){.heroLoop{display:none}" in hw,
+          "a background that cannot be switched off fights the page")
+    check("the film is a player, not an autoplay",
+          'id="the-film"' in hw and ".filmFrame video" in hw and hw.count("autoplay") == 1,
+          "one autoplay on the page, and it is the background")
+    shipped = json.load(open(os.path.join(ROOT, "vercel.json"))).get("buildCommand", "")
+    check("the deploy ships the fonts and the films", "media" in shipped,
+          shipped.split("&&")[-1].strip())
+
     print("\n--- nothing on the site lies about being clickable ---")
     for p in PAGES:
         text = read(p)
@@ -235,6 +270,10 @@ def static_checks() -> None:
         # sources have to be there: copy the pages in and run it exactly as deployed.
         for p in PAGES:
             shutil.copy(os.path.join(ROOT, p), os.path.join(tmp, p))
+        # the deploy is the pages plus what they load: the fonts and the two films. A build
+        # command that copies the html and forgets them ships a site with no type and no video.
+        if os.path.isdir(os.path.join(ROOT, "media")):
+            shutil.copytree(os.path.join(ROOT, "media"), os.path.join(tmp, "media"))
         run = subprocess.run(["sh", "-c", cmd], cwd=tmp, capture_output=True, text=True)
         out = cfg.get("outputDirectory", "dist")
         built = sorted(os.listdir(os.path.join(tmp, out))) if os.path.isdir(os.path.join(tmp, out)) else []
@@ -279,6 +318,18 @@ def browser_checks() -> None:
               (txt.strip().splitlines()[0][:60] if txt.strip() else "no readout"))
         check("the demo page throws nothing while running", not errors,
               errors[0][:70] if errors else "clean")
+
+        # the two films decode and the background one is actually running
+        state = page.evaluate("""() => {
+          const l = document.querySelector('.heroLoop'), f = document.querySelector('.filmFrame video');
+          return {loopW: l.videoWidth, loopH: l.videoHeight, playing: !l.paused && !l.ended,
+                  filmW: f.videoWidth, filmH: f.videoHeight, controls: f.controls,
+                  };
+        }""")
+        check("the background loop decodes and runs", state["loopW"] == 1280 and state["playing"],
+              f'{state["loopW"]}x{state["loopH"]}, playing {state["playing"]}')
+        check("the launch film decodes with controls", state["filmW"] == 1280 and state["controls"],
+              f'{state["filmW"]}x{state["filmH"]}, controls {state["controls"]}')
 
         # the narrow layout does not scroll sideways
         page.set_viewport_size({"width": 390, "height": 844})
