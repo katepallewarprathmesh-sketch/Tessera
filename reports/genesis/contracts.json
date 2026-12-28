@@ -1,0 +1,642 @@
+{
+ "bench_emitter": "genesis/emit_bench.py",
+ "contract": "gen0",
+ "klens": [
+  2,
+  4,
+  6,
+  8,
+  12,
+  16
+ ],
+ "rows": [
+  {
+   "bench_sha256": "e8c5a402e858ca9b61f2d1437596b7849147c23b6167f0c46a138be29c39a087",
+   "candidate": "gen0_mesh8x8",
+   "digest": "d85a6738d250",
+   "klen_failed": [],
+   "klen_max_ok": 16,
+   "mismatches": 0,
+   "reference_bench": "pass",
+   "result": "RESULT: PASS",
+   "rows": [
+    {
+     "agrees": true,
+     "checked": 256,
+     "counted": 16,
+     "declared": 16,
+     "klen": 2,
+     "mismatches": 0,
+     "n": 8,
+     "tiles": 4
+    },
+    {
+     "agrees": true,
+     "checked": 256,
+     "counted": 18,
+     "declared": 18,
+     "klen": 4,
+     "mismatches": 0,
+     "n": 8,
+     "tiles": 4
+    },
+    {
+     "agrees": true,
+     "checked": 256,
+     "counted": 20,
+     "declared": 20,
+     "klen": 6,
+     "mismatches": 0,
+     "n": 8,
+     "tiles": 4
+    },
+    {
+     "agrees": true,
+     "checked": 256,
+     "counted": 22,
+     "declared": 22,
+     "klen": 8,
+     "mismatches": 0,
+     "n": 8,
+     "tiles": 4
+    },
+    {
+     "agrees": true,
+     "checked": 256,
+     "counted": 26,
+     "declared": 26,
+     "klen": 12,
+     "mismatches": 0,
+     "n": 8,
+     "tiles": 4
+    },
+    {
+     "agrees": true,
+     "checked": 256,
+     "counted": 28,
+     "declared": 28,
+     "klen": 14,
+     "mismatches": 0,
+     "n": 8,
+     "tiles": 4
+    },
+    {
+     "agrees": true,
+     "checked": 256,
+     "counted": 29,
+     "declared": 29,
+     "klen": 15,
+     "mismatches": 0,
+     "n": 8,
+     "tiles": 4
+    },
+    {
+     "agrees": true,
+     "checked": 256,
+     "counted": 30,
+     "declared": 30,
+     "klen": 16,
+     "mismatches": 0,
+     "n": 8,
+     "tiles": 4
+    }
+   ],
+   "size": 8,
+   "summary": [
+    "tiles 32, accumulators checked 2048, MACs exercised 19712",
+    "klen sweep 2, 4, 6, 8, 12, 14, 15, 16 declared 16, 18, 20, 22, 26, 28, 29, 30 cycles at N 8",
+    "/home/user/Tessera/build/genesis/d85a6738d250/bench_gen.sv:201: $finish called at 854000 (1ps)"
+   ]
+  },
+  {
+   "bench_sha256": "d2c2082efe9d0242b2df1c116a8f9ec193621ded3189785cf97350c9be09d623",
+   "candidate": "g2_bcasta_g1_bcastb_gen0_mesh8x8",
+   "digest": "edeffbbc91fb",
+   "klen_failed": [],
+   "klen_max_ok": 16,
+   "mismatches": 0,
+   "reference_bench": "pass",
+   "result": "RESULT: PASS",
+   "rows": [
+    {
+     "agrees": true,
+     "checked": 256,
+     "counted": 16,
+     "declared": 16,
+     "klen": 2,
+     "mismatches": 0,
+     "n": 8,
+     "tiles": 4
+    },
+    {
+     "agrees": true,
+     "checked": 256,
+     "counted": 18,
+     "declared": 18,
+     "klen": 4,
+     "mismatches": 0,
+     "n": 8,
+     "tiles": 4
+    },
+    {
+     "agrees": true,
+     "checked": 256,
+     "counted": 20,
+     "declared": 20,
+     "klen": 6,
+     "mismatches": 0,
+     "n": 8,
+     "tiles": 4
+    },
+    {
+     "agrees": true,
+     "checked": 256,
+     "counted": 22,
+     "declared": 22,
+     "klen": 8,
+     "mismatches": 0,
+     "n": 8,
+     "tiles": 4
+    },
+    {
+     "agrees": true,
+     "checked": 256,
+     "counted": 26,
+     "declared": 26,
+     "klen": 12,
+     "mismatches": 0,
+     "n": 8,
+     "tiles": 4
+    },
+    {
+     "agrees": true,
+     "checked": 256,
+     "counted": 28,
+     "declared": 28,
+     "klen": 14,
+     "mismatches": 0,
+     "n": 8,
+     "tiles": 4
+    },
+    {
+     "agrees": true,
+     "checked": 256,
+     "counted": 29,
+     "declared": 29,
+     "klen": 15,
+     "mismatches": 0,
+     "n": 8,
+     "tiles": 4
+    },
+    {
+     "agrees": true,
+     "checked": 256,
+     "counted": 30,
+     "declared": 30,
+     "klen": 16,
+     "mismatches": 0,
+     "n": 8,
+     "tiles": 4
+    }
+   ],
+   "size": 8,
+   "summary": [
+    "tiles 32, accumulators checked 2048, MACs exercised 19712",
+    "klen sweep 2, 4, 6, 8, 12, 14, 15, 16 declared 16, 18, 20, 22, 26, 28, 29, 30 cycles at N 8",
+    "/home/user/Tessera/build/genesis/edeffbbc91fb/bench_gen.sv:201: $finish called at 854000 (1ps)"
+   ]
+  },
+  {
+   "bench_sha256": "af0010e2a3a335416eca6714992550ce66250298483c26bc8d79a8af086a4177",
+   "candidate": "g2_ladder_gen0_mesh8x8",
+   "digest": "e6ca9b45257c",
+   "klen_failed": [],
+   "klen_max_ok": 16,
+   "mismatches": 0,
+   "reference_bench": "pass",
+   "result": "RESULT: PASS",
+   "rows": [
+    {
+     "agrees": true,
+     "checked": 256,
+     "counted": 16,
+     "declared": 16,
+     "klen": 2,
+     "mismatches": 0,
+     "n": 8,
+     "tiles": 4
+    },
+    {
+     "agrees": true,
+     "checked": 256,
+     "counted": 18,
+     "declared": 18,
+     "klen": 4,
+     "mismatches": 0,
+     "n": 8,
+     "tiles": 4
+    },
+    {
+     "agrees": true,
+     "checked": 256,
+     "counted": 20,
+     "declared": 20,
+     "klen": 6,
+     "mismatches": 0,
+     "n": 8,
+     "tiles": 4
+    },
+    {
+     "agrees": true,
+     "checked": 256,
+     "counted": 22,
+     "declared": 22,
+     "klen": 8,
+     "mismatches": 0,
+     "n": 8,
+     "tiles": 4
+    },
+    {
+     "agrees": true,
+     "checked": 256,
+     "counted": 26,
+     "declared": 26,
+     "klen": 12,
+     "mismatches": 0,
+     "n": 8,
+     "tiles": 4
+    },
+    {
+     "agrees": true,
+     "checked": 256,
+     "counted": 28,
+     "declared": 28,
+     "klen": 14,
+     "mismatches": 0,
+     "n": 8,
+     "tiles": 4
+    },
+    {
+     "agrees": true,
+     "checked": 256,
+     "counted": 29,
+     "declared": 29,
+     "klen": 15,
+     "mismatches": 0,
+     "n": 8,
+     "tiles": 4
+    },
+    {
+     "agrees": true,
+     "checked": 256,
+     "counted": 30,
+     "declared": 30,
+     "klen": 16,
+     "mismatches": 0,
+     "n": 8,
+     "tiles": 4
+    }
+   ],
+   "size": 8,
+   "summary": [
+    "tiles 32, accumulators checked 2048, MACs exercised 19712",
+    "klen sweep 2, 4, 6, 8, 12, 14, 15, 16 declared 16, 18, 20, 22, 26, 28, 29, 30 cycles at N 8",
+    "/home/user/Tessera/build/genesis/e6ca9b45257c/bench_gen.sv:201: $finish called at 854000 (1ps)"
+   ]
+  },
+  {
+   "bench_sha256": "b860017f11a29cc319945886a249cc56eeb38b322618e01ec63aed4dc270bb4d",
+   "candidate": "g2_pipe_gen0_mesh8x8",
+   "digest": "92ad840b602f",
+   "klen_failed": [],
+   "klen_max_ok": 16,
+   "mismatches": 0,
+   "reference_bench": "pass",
+   "result": "RESULT: PASS",
+   "rows": [
+    {
+     "agrees": true,
+     "checked": 256,
+     "counted": 17,
+     "declared": 17,
+     "klen": 2,
+     "mismatches": 0,
+     "n": 8,
+     "tiles": 4
+    },
+    {
+     "agrees": true,
+     "checked": 256,
+     "counted": 19,
+     "declared": 19,
+     "klen": 4,
+     "mismatches": 0,
+     "n": 8,
+     "tiles": 4
+    },
+    {
+     "agrees": true,
+     "checked": 256,
+     "counted": 21,
+     "declared": 21,
+     "klen": 6,
+     "mismatches": 0,
+     "n": 8,
+     "tiles": 4
+    },
+    {
+     "agrees": true,
+     "checked": 256,
+     "counted": 23,
+     "declared": 23,
+     "klen": 8,
+     "mismatches": 0,
+     "n": 8,
+     "tiles": 4
+    },
+    {
+     "agrees": true,
+     "checked": 256,
+     "counted": 27,
+     "declared": 27,
+     "klen": 12,
+     "mismatches": 0,
+     "n": 8,
+     "tiles": 4
+    },
+    {
+     "agrees": true,
+     "checked": 256,
+     "counted": 29,
+     "declared": 29,
+     "klen": 14,
+     "mismatches": 0,
+     "n": 8,
+     "tiles": 4
+    },
+    {
+     "agrees": true,
+     "checked": 256,
+     "counted": 30,
+     "declared": 30,
+     "klen": 15,
+     "mismatches": 0,
+     "n": 8,
+     "tiles": 4
+    },
+    {
+     "agrees": true,
+     "checked": 256,
+     "counted": 31,
+     "declared": 31,
+     "klen": 16,
+     "mismatches": 0,
+     "n": 8,
+     "tiles": 4
+    }
+   ],
+   "size": 8,
+   "summary": [
+    "tiles 32, accumulators checked 2048, MACs exercised 19712",
+    "klen sweep 2, 4, 6, 8, 12, 14, 15, 16 declared 17, 19, 21, 23, 27, 29, 30, 31 cycles at N 8",
+    "/home/user/Tessera/build/genesis/92ad840b602f/bench_gen.sv:201: $finish called at 886000 (1ps)"
+   ]
+  },
+  {
+   "bench_sha256": "66dbf5e214818b81de5e52dcdf96e3119cae8e06d252e8ed72d7cb88e2906c94",
+   "candidate": "g3_share2_gen0_mesh8x8",
+   "digest": "057e22888134",
+   "klen_failed": [
+    15,
+    16
+   ],
+   "klen_max_ok": 14,
+   "mismatches": 376,
+   "reference_bench": "pass",
+   "result": "RESULT: FAIL (376 mismatches)",
+   "rows": [
+    {
+     "agrees": true,
+     "checked": 256,
+     "counted": 34,
+     "declared": 34,
+     "klen": 2,
+     "mismatches": 0,
+     "n": 8,
+     "tiles": 4
+    },
+    {
+     "agrees": true,
+     "checked": 256,
+     "counted": 38,
+     "declared": 38,
+     "klen": 4,
+     "mismatches": 0,
+     "n": 8,
+     "tiles": 4
+    },
+    {
+     "agrees": true,
+     "checked": 256,
+     "counted": 42,
+     "declared": 42,
+     "klen": 6,
+     "mismatches": 0,
+     "n": 8,
+     "tiles": 4
+    },
+    {
+     "agrees": true,
+     "checked": 256,
+     "counted": 46,
+     "declared": 46,
+     "klen": 8,
+     "mismatches": 0,
+     "n": 8,
+     "tiles": 4
+    },
+    {
+     "agrees": true,
+     "checked": 256,
+     "counted": 54,
+     "declared": 54,
+     "klen": 12,
+     "mismatches": 0,
+     "n": 8,
+     "tiles": 4
+    },
+    {
+     "agrees": true,
+     "checked": 256,
+     "counted": 58,
+     "declared": 58,
+     "klen": 14,
+     "mismatches": 0,
+     "n": 8,
+     "tiles": 4
+    },
+    {
+     "agrees": true,
+     "checked": 256,
+     "counted": 60,
+     "declared": 60,
+     "klen": 15,
+     "mismatches": 186,
+     "n": 8,
+     "tiles": 4
+    },
+    {
+     "agrees": true,
+     "checked": 256,
+     "counted": 62,
+     "declared": 62,
+     "klen": 16,
+     "mismatches": 190,
+     "n": 8,
+     "tiles": 4
+    }
+   ],
+   "size": 8,
+   "summary": [
+    "MISMATCH klen 15 tile 0 C[7][0] = -15872, expected 512",
+    "MISMATCH klen 15 tile 0 C[7][1] = -15872, expected 512",
+    "MISMATCH klen 15 tile 0 C[7][2] = 15748, expected -508",
+    "MISMATCH klen 15 tile 0 C[7][3] = 15748, expected -508",
+    "MISMATCH klen 15 tile 0 C[7][4] = -15872, expected 512",
+    "MISMATCH klen 15 tile 0 C[7][5] = -15872, expected 512",
+    "MISMATCH klen 15 tile 0 C[7][6] = 15748, expected -508",
+    "MISMATCH klen 15 tile 0 C[7][7] = 15748, expected -508",
+    "tiles 32, accumulators checked 2048, MACs exercised 19712",
+    "klen sweep 2, 4, 6, 8, 12, 14, 15, 16 declared 34, 38, 42, 46, 54, 58, 60, 62 cycles at N 8",
+    "/home/user/Tessera/build/genesis/057e22888134/bench_gen.sv:201: $finish called at 1674000 (1ps)"
+   ]
+  },
+  {
+   "bench_sha256": "fe6c2e9bce61ea63481cbc3d19cbe8036bca4b328cd1ceafdb7e6289c26dfcb1",
+   "candidate": "g3_share2_g1_outreg_gen0_mesh8x8",
+   "digest": "85533dd8b5d1",
+   "klen_failed": [
+    15,
+    16
+   ],
+   "klen_max_ok": 14,
+   "mismatches": 376,
+   "reference_bench": "pass",
+   "result": "RESULT: FAIL (376 mismatches)",
+   "rows": [
+    {
+     "agrees": true,
+     "checked": 256,
+     "counted": 35,
+     "declared": 35,
+     "klen": 2,
+     "mismatches": 0,
+     "n": 8,
+     "tiles": 4
+    },
+    {
+     "agrees": true,
+     "checked": 256,
+     "counted": 39,
+     "declared": 39,
+     "klen": 4,
+     "mismatches": 0,
+     "n": 8,
+     "tiles": 4
+    },
+    {
+     "agrees": true,
+     "checked": 256,
+     "counted": 43,
+     "declared": 43,
+     "klen": 6,
+     "mismatches": 0,
+     "n": 8,
+     "tiles": 4
+    },
+    {
+     "agrees": true,
+     "checked": 256,
+     "counted": 47,
+     "declared": 47,
+     "klen": 8,
+     "mismatches": 0,
+     "n": 8,
+     "tiles": 4
+    },
+    {
+     "agrees": true,
+     "checked": 256,
+     "counted": 55,
+     "declared": 55,
+     "klen": 12,
+     "mismatches": 0,
+     "n": 8,
+     "tiles": 4
+    },
+    {
+     "agrees": true,
+     "checked": 256,
+     "counted": 59,
+     "declared": 59,
+     "klen": 14,
+     "mismatches": 0,
+     "n": 8,
+     "tiles": 4
+    },
+    {
+     "agrees": true,
+     "checked": 256,
+     "counted": 61,
+     "declared": 61,
+     "klen": 15,
+     "mismatches": 186,
+     "n": 8,
+     "tiles": 4
+    },
+    {
+     "agrees": true,
+     "checked": 256,
+     "counted": 63,
+     "declared": 63,
+     "klen": 16,
+     "mismatches": 190,
+     "n": 8,
+     "tiles": 4
+    }
+   ],
+   "size": 8,
+   "summary": [
+    "MISMATCH klen 15 tile 0 C[7][0] = -15872, expected 512",
+    "MISMATCH klen 15 tile 0 C[7][1] = -15872, expected 512",
+    "MISMATCH klen 15 tile 0 C[7][2] = 15748, expected -508",
+    "MISMATCH klen 15 tile 0 C[7][3] = 15748, expected -508",
+    "MISMATCH klen 15 tile 0 C[7][4] = -15872, expected 512",
+    "MISMATCH klen 15 tile 0 C[7][5] = -15872, expected 512",
+    "MISMATCH klen 15 tile 0 C[7][6] = 15748, expected -508",
+    "MISMATCH klen 15 tile 0 C[7][7] = 15748, expected -508",
+    "tiles 32, accumulators checked 2048, MACs exercised 19712",
+    "klen sweep 2, 4, 6, 8, 12, 14, 15, 16 declared 35, 39, 43, 47, 55, 59, 61, 63 cycles at N 8",
+    "/home/user/Tessera/build/genesis/85533dd8b5d1/bench_gen.sv:201: $finish called at 1706000 (1ps)"
+   ]
+  }
+ ],
+ "seed": 305419896,
+ "tiles": 4,
+ "verdict": {
+  "candidates": 6,
+  "configurations": 48,
+  "data_mismatches": 752,
+  "disagreement_ids": [
+   "g3_share2_gen0_mesh8x8",
+   "g3_share2_g1_outreg_gen0_mesh8x8"
+  ],
+  "latency_disagreements": 0,
+  "note": "a candidate that is wrong above some klen is not hidden: the largest klen each candidate answered correctly is published next to the number of configurations it got wrong",
+  "operating_range_by_candidate": {
+   "g3_share2_g1_outreg_gen0_mesh8x8": 14,
+   "g3_share2_gen0_mesh8x8": 14
+  },
+  "replaces_the_reference_bench": false
+ }
+}

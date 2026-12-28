@@ -260,6 +260,59 @@
   </section>
 
   <section>
+    <h2><span>the second opinion</span>A bench per interface, not one bench for everything</h2>
+    <p>
+      The reference bench decides every candidate and it drives one size and one <code>klen</code>.
+      That is what makes it a reference, and it is also the ceiling the search hit: a structure that
+      changes the interface cannot be decided by a bench that hard-codes the interface. So the next
+      piece is a <b>bench generator</b> — given a description and a port contract it emits a
+      self-checking bench with the golden model inside, at the size the candidate claims, over a
+      range of <code>klen</code>. The reference bench is not edited and not replaced; a candidate's
+      pass or fail is still its word.
+    </p>
+    <table>
+      <thead><tr><th>candidate</th><th>size bench ran at</th>
+        <th style="text-align:right">klen answered correctly</th>
+        <th style="text-align:right">latency disagreements</th></tr></thead>
+      <tbody>
+        <tr><td>the transcribed baseline</td><td>8×8</td><td class="num">2 … 16</td>
+          <td class="num">0</td></tr>
+        <tr><td>both hops out (the generation 2 best)</td><td>8×8</td><td class="num">2 … 16</td>
+          <td class="num">0</td></tr>
+        <tr><td>cut delay chains</td><td>8×8</td><td class="num">2 … 16</td>
+          <td class="num">0</td></tr>
+        <tr><td>registered product</td><td>8×8</td><td class="num">2 … 16</td>
+          <td class="num">0</td></tr>
+        <tr><td>one multiplier, two elements</td><td>8×8</td><td class="num">2 … <b>14</b></td>
+          <td class="num">0</td></tr>
+        <tr><td>one multiplier, two elements + readout register</td><td>8×8</td>
+          <td class="num">2 … <b>14</b></td><td class="num">0</td></tr>
+      </tbody>
+    </table>
+    <p class="note">
+      Six candidates, forty-eight configurations, every one of them simulated. Two results that the
+      one fixed bench could not produce:
+    </p>
+    <p class="note">
+      <b>The 22-cycle claim is now counted on an 8×8 array.</b> Until now the only latency ever
+      counted in simulation came from the bench's 4×4, and 22 was a rule evaluation at 8×8. It is
+      now a count, at every <code>klen</code> from 2 to 16, with 0 data mismatches.
+    </p>
+    <p class="note">
+      <b>The half-rate array has an operating range, and it is published.</b> Its elastic input
+      buffer is N deep, while the port delivers one tap per cycle and the fabric consumes one every
+      two: above <code>klen = 2N − 2</code> the writer overtakes the reader. At 8×8 that is 14 taps;
+      the two half-rate candidates are correct at 14 and below and <b>wrong at 15 and 16</b>, with
+      the cycle count still right in every case — the schedule is sound, the buffer is too small.
+      Every workload in this repository uses 8-tap tiles, so nothing shipped is affected, but the
+      range is now measured and printed instead of implied by a pin list. Lifting it is the next
+      candidate: either a buffer as deep as the longest <code>klen</code>, or — cheaper, and the
+      reason the bench generator had to exist first — <b>a half-rate input contract</b> that lets
+      the driver present a tap every two cycles, which deletes the buffer instead of growing it.
+    </p>
+  </section>
+
+  <section>
     <h2><span>the ledger</span>Every number is re-derived, never trusted</h2>
     <div class="grid">
       <div class="card">
@@ -325,6 +378,11 @@
           the latency, so the criterion fired, exactly as written. What is sold from here is not
           a better mesh: it is the evidence layer that decided this in three generations instead
           of three tape-outs, and the front of measured trades a customer can choose from.</p></div>
+      <div class="card"><span class="n">generation 4</span><h3>An interface the buffer cannot overflow</h3>
+        <p>The half-rate fabric drops taps above <code>klen = 2N − 2</code>. A half-rate input
+          contract — the driver presents a tap every two cycles — removes the elastic buffer
+          instead of deepening it, so the candidate is smaller <i>and</i> has no operating range to
+          publish. The bench generator that decides it now exists.</p></div>
       <div class="card"><span class="n">gate 2</span><h3>Verification that fires outside this repository</h3>
         <p>A customer's continuous integration rejects a change because the design stopped
           being equivalent to their reference. That is the moment the ledger is real.</p></div>

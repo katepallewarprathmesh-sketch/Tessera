@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import json
 import os
+import subprocess as _subprocess
 import sys
 import time
 import warnings
@@ -780,6 +781,69 @@ def main() -> int:
     check("the published generation 3 result claims no improvement it did not measure",
           _g3v["smaller_and_faster"] == [] and _small == _g3v["smaller"],
           "fewer cells at more than twice the latency is a trade, and is reported as one")
+
+    print("\n--- genesis contracts: a bench per interface ---")
+    from genesis import emit_bench as _eb
+    from genesis.schema import PORT_CONTRACTS as _PC
+    check("the bench emitter and the schema agree on which contracts exist",
+          sorted(_eb.CONTRACTS) == sorted(_PC),
+          f"{sorted(_PC)}: a contract without a bench cannot decide anything")
+    _bad_port = dict(_rec["arch"], port="elastic_out")
+    check("a contract with no bench is refused before any RTL exists",
+          _raises(_Illegal, _ArchSpec.from_dict,
+                  dict(name="elastic_proposal", fabric=_bad_port)),
+          "port 'elastic_out' raises Illegal: an interface nothing can decide is not a "
+          "candidate")
+
+    class _StandIn:
+        class fabric:                                 # noqa: N801 - a stand-in shape
+            port = "elastic_out"
+
+    check("the emitter refuses an unknown contract even if the schema is bypassed",
+          _raises(_Illegal, _eb.refuse_unknown, _StandIn()),
+          "refuse_unknown names the contracts that do exist")
+
+    if _have_sim:
+        _bench = _eb.emit_bench(_base, klens=(4, 8), tiles=2, size=4)
+        _bdir = os.path.join(root_dir, "build", "genesis-bench-test")
+        os.makedirs(_bdir, exist_ok=True)
+        _bpath = os.path.join(_bdir, "bench_gen.sv")
+        open(_bpath, "w").write(_bench)
+        _bp = _lab.materialise(_base)
+        _bvp = os.path.join(_bdir, "b.vvp")
+        _b1 = _subprocess.run(["iverilog", "-g2012", "-o", _bvp, _bpath, _bp["pe.sv"],
+                               _bp["array.sv"], _bp["shim.sv"]], capture_output=True, text=True)
+        _out = (_subprocess.run(["vvp", _bvp], capture_output=True, text=True).stdout
+                if _b1.returncode == 0 else "")
+        _lines = [l for l in _out.splitlines() if l.startswith("klen ") and "counted" in l]
+        _want = [_base.fabric.latency_at(4, k) for k in (4, 8)]
+        _got = [int(l.split("counted")[1].split()[0]) for l in _lines]
+        check("the generated bench counts the declared latency at the size it was given",
+              len(_got) == 2 and _got == _want and "RESULT: PASS" in _out,
+              f"klen 4 and 8 on a 4 by 4 array: counted {_got}, declared {_want}")
+    else:
+        skip("the generated bench counts the declared latency at the size it was given",
+             "no simulator on this machine")
+
+    _gcp = os.path.join(root_dir, "reports/genesis/contracts.json")
+    _gc = json.load(open(_gcp))
+    _gcv = _gc["verdict"]
+    _base_row = next(r for r in _gc["rows"] if r["digest"] == _rec["digest"])
+    check("the contract sweep counts every declared latency at the size the candidate claims",
+          all(x["agrees"] for x in _base_row["rows"]) and _base_row["klen_max_ok"]
+          == max(x["klen"] for x in _base_row["rows"]),
+          f"{len(_base_row['rows'])} configurations on an {_base_row['size']} by "
+          f"{_base_row['size']} array, 0 disagreements, clean up to klen "
+          f"{_base_row['klen_max_ok']}")
+    check("a narrower operating range is published, not hidden",
+          "_share2_" in "".join(_gcv["operating_range_by_candidate"])
+          or any("share2" in c for c in _gcv["operating_range_by_candidate"]),
+          "the half rate array answers correctly only up to klen "
+          f"{[v for k, v in _gcv['operating_range_by_candidate'].items() if 'share2' in k]} "
+          "with an N-deep input buffer, and the limit is in the report")
+    check("the second opinion does not overrule the reference bench",
+          _gcv["replaces_the_reference_bench"] is False,
+          "a candidate's pass or fail is still the unmodified reference bench's word")
 
     print("\n--- genesis ledger: a signature must survive a change of emitter ---")
     from genesis import emit as _ledger_emit, ledger as _ledger

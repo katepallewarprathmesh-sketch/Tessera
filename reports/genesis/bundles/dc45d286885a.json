@@ -27,7 +27,7 @@
   },
   "spec.json": {
    "present": true,
-   "sha256": "1eceb9c6d2cc844f307b19a881a31c15031c8d7751e2c110989c4d8b526edc8a",
+   "sha256": "771e224f3bfcb572b54043f1e58244bdbe55b7e39a7a81b746f33b1a60fd947b",
    "why": "the architecture description the candidate was built from"
   },
   "synth.log": {
@@ -117,7 +117,7 @@
  "parents": [
   "g2_bcasta_g1_bcastb_gen0_mesh8x8"
  ],
- "signature": "d4fb87d9476386646d98790f589b9cb80976993744fc818947b141ebf58d068c",
+ "signature": "aa39dd941777698f4011b1ab8ca4b144826858d5d5afb441f6d3235b42c20f5c",
  "spec": {
   "digest": "dc45d286885a",
   "fabric": {
@@ -128,10 +128,8 @@
    },
    "cols": 8,
    "dataflow": "output_stationary",
-   "multiplex": "none",
    "pe": {
     "acc_width": 32,
-    "pipe": "none",
     "style": "mac",
     "width": 8
    },

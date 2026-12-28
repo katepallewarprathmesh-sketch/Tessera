@@ -30,7 +30,7 @@ SCHEMA_VERSION = 1
 
 # Fields the representation gained after Generation 0 was measured, and the value each of
 # them has for Gen 0's machine. A field at this value is not part of a candidate's id.
-GEN0_FIELD_VALUES = {("pe", "pipe"): "none", ("multiplex",): "none"}
+GEN0_FIELD_VALUES = {("pe", "pipe"): "none", ("multiplex",): "none", ("port",): "gen0"}
 
 # The closed vocabularies. A value outside these is not "unusual", it is invalid:
 # the emitters have code paths for exactly these and no others.
@@ -41,6 +41,11 @@ SKEW_STYLES = ("shift", "fifo", "ladder")
 PIPE_STYLES = ("none", "prod")
 # How many multipliers the array builds, per pair of columns.
 MULTIPLEX = ("none", "share2")
+# The port contract: the pin list plus the stimulus schedule that drives it. One contract,
+# one bench that decides it. A structure that needs different pins needs a different
+# contract, and a contract with no bench emitter cannot decide anything, so it is refused
+# rather than emitted. Gen 0's contract is the reference bench in chip/tb/, unmodified.
+PORT_CONTRACTS = ("gen0",)
 ACC_STYLES = ("per_pe",)
 READOUTS = ("direct", "registered")
 DATAFLOWS = ("output_stationary",)
@@ -169,6 +174,11 @@ class Fabric:
     #              absorb a stream that arrives one tap every cycle. All three costs are
     #              in the emitted RTL, so all three are in the mapped cell count.
     multiplex: str = "none"
+    # port: which interface this fabric presents. "gen0" is the reference contract:
+    # start, klen, in_valid, a_col, b_row in; c_flat, out_valid out; one tap per cycle.
+    # Anything else is a different interface with its own generated bench, and is refused
+    # here if no bench can be emitted for it.
+    port: str = "gen0"
 
     def validate(self) -> None:
         if self.rows < 1 or self.cols < 1:
@@ -184,6 +194,11 @@ class Fabric:
             raise Illegal(f"schedule {self.schedule!r} is not one of ('wavefront', 'mult2')")
         if self.multiplex not in MULTIPLEX:
             raise Illegal(f"multiplex {self.multiplex!r} is not one of {MULTIPLEX}")
+        if self.port not in PORT_CONTRACTS:
+            raise Illegal(
+                f"port contract {self.port!r} is not one of {PORT_CONTRACTS}: a contract "
+                "needs a bench emitter before a candidate can present it, because an "
+                "interface nothing can decide is not a candidate")
         if (self.multiplex == "share2") != (self.schedule == "mult2"):
             # a half rate array and a half rate latency rule are one decision, not two
             raise Illegal("multiplex share2 and schedule mult2 must be set together")
@@ -300,8 +315,19 @@ class ArchSpec:
         return hashlib.sha1(self.canonical().encode()).hexdigest()[:12]
 
     def to_json(self) -> str:
+        """The description as a file, with the same field-omission rule as the id.
+
+        A field sitting at its Generation 0 value is left out here too. Otherwise every
+        addition to the representation rewrites the stored description of every candidate
+        ever measured, which changes the hash a bundle signed and makes an unchanged design
+        look like it moved. Absent means "the Gen 0 value", in the id and in the file.
+        """
         self.validate()
-        return json.dumps(dict(asdict(self), digest=self.digest()), indent=1, sort_keys=True)
+        body = {"fabric": self.structure(), "name": self.name,
+                "generation": self.generation, "parents": list(self.parents),
+                "mutation": self.mutation, "schema_version": self.schema_version,
+                "digest": self.digest()}
+        return json.dumps(body, indent=1, sort_keys=True)
 
     # ------------------------------------------------------------------- plumbing
     @staticmethod
@@ -317,6 +343,7 @@ class ArchSpec:
                     readout=f["acc"].get("readout", "direct")),
             schedule=f.get("schedule", "wavefront"),
             multiplex=f.get("multiplex", "none"),
+            port=f.get("port", "gen0"),
         )
         spec = ArchSpec(name=str(d["name"]), fabric=fabric,
                         generation=int(d.get("generation", 0)),

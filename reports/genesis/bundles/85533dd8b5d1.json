@@ -27,7 +27,7 @@
   },
   "spec.json": {
    "present": true,
-   "sha256": "d8df7800913f7b5bead8ba3552eeae3a1d5c8e4561c2731bb593b769f11c88e6",
+   "sha256": "e580264dbe9a3a9be9335799314added052c6a2132df429e809c583f54428010",
    "why": "the architecture description the candidate was built from"
   },
   "synth.log": {
@@ -117,7 +117,7 @@
  "parents": [
   "g1_outreg_gen0_mesh8x8"
  ],
- "signature": "76f9a146981b1ef56aecf89009a9fb9b4943789fd72a51b76b3438eb3771ef95",
+ "signature": "41d0af408acfcc34afdada45eaaba7d88f91ee35348f3058bc6f9f5fc89add50",
  "spec": {
   "digest": "85533dd8b5d1",
   "fabric": {
@@ -131,7 +131,6 @@
    "multiplex": "share2",
    "pe": {
     "acc_width": 32,
-    "pipe": "none",
     "style": "fwd",
     "width": 8
    },

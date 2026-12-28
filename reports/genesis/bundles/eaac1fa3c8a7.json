@@ -27,7 +27,7 @@
   },
   "spec.json": {
    "present": true,
-   "sha256": "bc9d7f380773e2fd869396b411bf1f6fa6294827273874342cdbcc543451bb1c",
+   "sha256": "b98afb5090bb4aaca68e5e066865e81bce2dcee749085f36a60aa73f479d4991",
    "why": "the architecture description the candidate was built from"
   },
   "synth.log": {
@@ -117,7 +117,7 @@
  "parents": [
   "tiny2x2"
  ],
- "signature": "f64a8004b2ecf4e766e767b5e01bc646d74d5288d16b23b08f8a871599767dcd",
+ "signature": "f71168270ee5c37d07141f19067d2e348398bd879b068a8ca3e2eb28fc95462c",
  "spec": {
   "digest": "eaac1fa3c8a7",
   "fabric": {
@@ -128,10 +128,8 @@
    },
    "cols": 2,
    "dataflow": "output_stationary",
-   "multiplex": "none",
    "pe": {
     "acc_width": 32,
-    "pipe": "none",
     "style": "fwd",
     "width": 8
    },

@@ -225,10 +225,27 @@ energy per inference, verified end to end.
 
 ## 10. Next fourteen days, concretely
 
-1. `genesis/emit_bench.py` — a per-candidate bench with the golden model inside it, so an
-   interface change (an elastic input buffer, a partial-sum port) can be decided by evidence
-   instead of by the one bench this repository happens to have. *(still the blocker under
-   everything below)*
+1. ~~`genesis/emit_bench.py`~~ — **done**, `genesis/emit_bench.py` plus
+   `make genesis-contracts` and `reports/genesis/contracts.json`. A bench per port contract,
+   emitted from the description, with the golden model inside, parameterised over the array
+   size at elaboration and `klen` at run time, in SystemVerilog (benches are not mapped, so
+   the mapper is not the constraint there). A contract with no bench is refused before any
+   RTL exists: `Fabric.port` is validated against `PORT_CONTRACTS` and the emitter has to
+   agree with the schema, asserted in the suite.
+
+   Two things it found on its first run, both of which the fixed bench structurally could not
+   say: the 22-cycle claim for the 8 by 8 mesh is now **counted on an 8 by 8 array** at every
+   `klen` from 2 to 16 with 0 data mismatches, and the half-rate array from generation 3 has
+   an **operating range of `klen <= 2N - 2`** — its elastic buffer is N deep while the port
+   delivers taps twice as fast as the fabric consumes them, so it is correct to 14 taps at
+   8 by 8 and wrong at 15 and 16, with the cycle count right in every configuration. Both
+   are published (page, `docs/VERIFY.md`, `contracts.json`), not filed.
+1b. **Generation 4, now unblocked: a half-rate input contract.** The driver presents a tap
+   every two cycles; the elastic buffer disappears instead of deepening, so the candidate is
+   smaller *and* has no operating range to publish. It needs a new `port` value, an emitter
+   path and a generated bench — all three of which now exist as mechanisms. Behind it: a
+   partial-sum drain port, which is what lets the array tile along k without a second
+   accumulator array.
 2. ~~`mult_share2` mutation~~ — **done**, `reports/genesis/generation3.json`, five
    candidates. It passes the unmodified bench with 0 mismatches at the counted 46 cycles and
    is 12.3 % smaller, 2.09× slower and 1.4 % larger in area. This was the last generation

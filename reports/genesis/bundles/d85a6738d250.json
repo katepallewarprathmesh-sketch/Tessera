@@ -27,12 +27,12 @@
   },
   "spec.json": {
    "present": true,
-   "sha256": "39cb9f0507565036230d2cc70d8741b2b6b1c23daaa71f17a4dc8c69517074b2",
+   "sha256": "b529a70974eced0279c1d53bcdae0f15b78a4d9872a0fa647198b54bcff5033a",
    "why": "the architecture description the candidate was built from"
   },
   "synth.log": {
    "present": true,
-   "sha256": "8809fbf056a4f4290cdd2c26bf90b1ff1d92a2bed2472e9b1f1aa381959bf2c5",
+   "sha256": "f794e644a6c7a2f125595af294c32aaf2f389eedd72b1c283bade6b6cafb1180",
    "why": "the mapper's output for this design"
   }
  },
@@ -115,7 +115,7 @@
  "mutation": "the hand written 8x8 output stationary mesh, transcribed",
  "note": "claims are re-derived from the artifacts at verification time; this file is a summary and a signature, not the source",
  "parents": [],
- "signature": "eb134dcbcc8f787698c2758e0f18120cefb9e3ef397ccfb2e2549f79bf21e626",
+ "signature": "557032294af9c827c19818181843e3e6ba1cc9041adb80ea257cec65de3ea26d",
  "spec": {
   "digest": "d85a6738d250",
   "fabric": {
@@ -126,10 +126,8 @@
    },
    "cols": 8,
    "dataflow": "output_stationary",
-   "multiplex": "none",
    "pe": {
     "acc_width": 32,
-    "pipe": "none",
     "style": "fwd",
     "width": 8
    },

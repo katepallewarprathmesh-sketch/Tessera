@@ -27,7 +27,7 @@
   },
   "spec.json": {
    "present": true,
-   "sha256": "d4117ca493a6e56d979042e34e7b35584bcda67097a7ddc053d50972de13ca36",
+   "sha256": "7d017becb442d027278f7fbde88b61ede2d6a2ee3631b2f45b7ac868dea770fd",
    "why": "the architecture description the candidate was built from"
   },
   "synth.log": {
@@ -117,7 +117,7 @@
  "parents": [
   "g2_ladder_gen0_mesh8x8"
  ],
- "signature": "a8abfe6cfde7de777d40b0693b29838795b4af16d1c19bb3dbc03e180b39083b",
+ "signature": "ea32345b0741c3fef1923e7393a61fc87741ce6947fe7b6b7f32c7be15ab1caa",
  "spec": {
   "digest": "a6d48c0c737e",
   "fabric": {
@@ -128,7 +128,6 @@
    },
    "cols": 8,
    "dataflow": "output_stationary",
-   "multiplex": "none",
    "pe": {
     "acc_width": 32,
     "pipe": "prod",

@@ -188,6 +188,52 @@ description's latency rule says, at the bench's size; `reports/genesis/candidate
 records both and marks agreement. That is what stops a candidate buying a pipeline stage and
 keeping the baseline's number.
 
+### A bench per interface, and the second opinion
+
+The reference bench decides every candidate, and it drives one size and one `klen`. That is
+correct for a reference and it leaves a real gap: the latency a report prints is
+`2N + klen - 2` evaluated at the size the candidate claims, while the only number ever
+counted in simulation came from a 4 by 4 array. `klen` is a port, a term in the rule and
+something a customer sets, and it had never been anything but N.
+
+`genesis/emit_bench.py` closes that gap without touching the reference bench. Given a
+description and a *port contract* it emits a self-checking bench in SystemVerilog with the
+golden model inside it, parameterised over the array size at elaboration and over `klen` at
+run time. A contract with no bench emitter is refused before any RTL exists, because an
+interface nothing can decide is not a candidate — `Fabric.port` is validated against
+`PORT_CONTRACTS`, and `emit_bench.CONTRACTS` has to agree with it (asserted).
+
+`make genesis-contracts` writes `reports/genesis/contracts.json`: six candidates, forty-eight
+configurations, the emitted RTL instantiated at the size each candidate claims.
+
+| candidate | size | clean up to klen | latency disagreements |
+| --- | --- | --- | --- |
+| `gen0_mesh8x8` | 8 by 8 | 16 | 0 |
+| `g2_bcasta_g1_bcastb_gen0_mesh8x8` | 8 by 8 | 16 | 0 |
+| `g2_ladder_gen0_mesh8x8` | 8 by 8 | 16 | 0 |
+| `g2_pipe_gen0_mesh8x8` | 8 by 8 | 16 | 0 |
+| `g3_share2_gen0_mesh8x8` | 8 by 8 | **14** | 0 |
+| `g3_share2_g1_outreg_gen0_mesh8x8` | 8 by 8 | **14** | 0 |
+
+Two things came out of it that the reference bench could not have said:
+
+1. **The 22-cycle claim is now counted on an 8 by 8 array**, at every `klen` from 2 to 16,
+   with 0 data mismatches. Before this the only counted 8 by 8 number was the 4 by 4 bench's
+   10 cycles for a 4 by 4 array.
+2. **The half-rate array has an operating limit of `klen <= 2N - 2`**, and it is not the
+   latency rule that fails — every configuration counts the declared cycles — it is the data.
+   The elastic input buffer is N deep while the port delivers one tap per cycle and the
+   fabric consumes one per step, so above `2N - 2` the writer overtakes the reader. At N = 8
+   that is `klen <= 14`; the two half-rate candidates are wrong at 15 and 16 and correct
+   below. Every workload in this repository uses 8-tap tiles, so the shipped use case is
+   inside the range — but the range is now published, measured, and in the report rather than
+   implied by a pin list.
+
+Nothing here overrules the reference bench: `replaces_the_reference_bench` is `false` in the
+report, and a candidate's pass or fail is still the unmodified bench's word. This is the
+second opinion, and it is the one that can be asked a different question — which is what a
+new interface needs before it can be a candidate at all.
+
 ### The claim ledger
 
 `make genesis-verify` signs every candidate's evidence and then verifies it. A bundle holds
