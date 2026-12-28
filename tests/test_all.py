@@ -803,7 +803,10 @@ def main() -> int:
           _raises(_Illegal, _eb.refuse_unknown, _StandIn()),
           "refuse_unknown names the contracts that do exist")
 
-    if _have_sim:
+    # a direct subprocess call, so it needs its own availability check: on this machine the
+    # simulator lives outside PATH and lab.toolchain() finds it, which is not the same thing
+    import shutil as _shutil
+    if _have_sim and _shutil.which("iverilog") and _shutil.which("vvp"):
         _bench = _eb.emit_bench(_base, klens=(4, 8), tiles=2, size=4)
         _bdir = os.path.join(root_dir, "build", "genesis-bench-test")
         os.makedirs(_bdir, exist_ok=True)
