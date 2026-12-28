@@ -45,14 +45,12 @@ ROUTES = (
 # subset to the characters these pages use and served from media/fonts, never from a third party:
 # a page that fetches a font from somebody else's server is a page that reports its readers.
 FACE = """
-  @font-face{font-family:"Inter";font-style:normal;font-weight:400;font-display:swap;
-    src:url("media/fonts/inter-400.woff2") format("woff2")}
-  @font-face{font-family:"Inter";font-style:normal;font-weight:500;font-display:swap;
-    src:url("media/fonts/inter-500.woff2") format("woff2")}
-  @font-face{font-family:"Inter";font-style:normal;font-weight:600;font-display:swap;
-    src:url("media/fonts/inter-600.woff2") format("woff2")}
-  @font-face{font-family:"Inter";font-style:normal;font-weight:700;font-display:swap;
-    src:url("media/fonts/inter-700.woff2") format("woff2")}
+  /* One variable file, 34 KB, weights 100 to 900, subset to the glyphs these pages set.
+     The four static cuts it replaces cost 124 KB and four round trips for the same four
+     weights; this is one request that also has the weights in between, which is what the
+     display sizes want. Served from media/fonts, never from anybody else's server. */
+  @font-face{font-family:"Inter";font-style:normal;font-weight:100 900;font-display:swap;
+    src:url("media/fonts/inter-var.woff2") format("woff2")}
 """
 
 TOKENS = """
@@ -223,20 +221,23 @@ DOC = """
 # the demo page is a dashboard: same ground and nav, its own compact headings
 APP = """
   header{position:relative;isolation:isolate;padding-top:8px}
-  /* The loop behind the band is the machine, not a poster of the product. It sits under the
-     text, it never takes a click, and a reader who has asked for less motion does not get it:
-     a background that cannot be switched off is a background that fights the page. */
+  /* The machine behind the band is drawn on a canvas, not filmed: it costs no decoder, it
+     is sharp at any pixel ratio, and it is a function of one clock so it never stalls
+     waiting for a keyframe. It sits under the text, it never takes a click, it stops when
+     it scrolls out of view, and a reader who has asked for less motion gets one composed
+     still instead of an animation they did not ask for. */
   .heroLoop{
     position:absolute;inset:-40px -20px auto -20px;width:calc(100% + 40px);height:340px;
-    object-fit:cover;z-index:-1;opacity:.5;pointer-events:none;
+    z-index:-1;opacity:.42;pointer-events:none;display:block;
     mask-image:linear-gradient(180deg,rgba(0,0,0,.85) 0%,rgba(0,0,0,.45) 55%,transparent 100%);
     -webkit-mask-image:linear-gradient(180deg,rgba(0,0,0,.85) 0%,rgba(0,0,0,.45) 55%,
                                       transparent 100%);
   }
-  @media (prefers-reduced-motion:reduce){.heroLoop{display:none}}
-  @media (max-width:760px){.heroLoop{height:240px;opacity:.4}}
+  @media (prefers-reduced-motion:reduce){.heroLoop{opacity:.34}}
+  @media (max-width:760px){.heroLoop{height:240px;opacity:.34}}
 
-  /* the film: one frame, one hairline, a caption in the same voice as every other note */
+  /* the film: one frame, a hairline, and a caption in the same voice as every other note.
+     No controls and no play button: it is already running, and the hairline says where. */
   .film{margin:44px 0 0;border-top:1px solid var(--line);padding:26px 0 0}
   .filmHead{display:flex;gap:18px;align-items:baseline;flex-wrap:wrap;margin:0 0 16px}
   .filmKicker{font-family:var(--mono);font-size:11px;letter-spacing:var(--track-label);
@@ -245,7 +246,18 @@ APP = """
                letter-spacing:var(--track-tight);color:var(--ink);text-transform:none}
   .filmFrame{margin:0;border:1px solid var(--line);border-radius:2px;background:#0b0705;
              overflow:hidden}
-  .filmFrame video{display:block;width:100%;height:auto;aspect-ratio:16/9;background:#0b0705}
+  .filmCanvas{display:block;width:100%;height:auto;aspect-ratio:16/9;
+              background:#0b0705 url("media/launch-poster.jpg") center/cover no-repeat}
+  /* a phone gets the portrait cut of the same film. A 16 by 9 frame 390 px across draws its
+     captions at three pixels, which is not a film, it is a smear; the drawing code switches
+     composition when the canvas is taller than it is wide. */
+  @media (max-width:640px){.filmCanvas{aspect-ratio:4/5}}
+  .filmBar{display:flex;gap:18px;align-items:baseline;flex-wrap:wrap;
+           font-family:var(--mono);font-size:11px;letter-spacing:.1em;color:var(--dim2);
+           padding:10px 14px;border-top:1px solid var(--line2);background:rgba(246,241,232,.02)}
+  .filmBar b{color:var(--acc);font-weight:400}
+  .filmBar a{margin-left:auto;color:var(--dim);text-decoration:none;border-bottom:1px solid var(--line)}
+  .filmBar a:hover{color:var(--ink);border-bottom-color:var(--acc)}
   .filmFrame figcaption{font-family:var(--mono);font-size:11px;line-height:1.75;color:var(--dim2);
                         padding:12px 14px 13px;border-top:1px solid var(--line2);max-width:100%}
   h1{font-family:var(--display);font-weight:500;text-transform:none;

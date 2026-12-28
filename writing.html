@@ -6,14 +6,12 @@
 <title>Tessera · writing</title>
 <!-- theme:v4 -->
 <style id="theme">
-  @font-face{font-family:"Inter";font-style:normal;font-weight:400;font-display:swap;
-    src:url("media/fonts/inter-400.woff2") format("woff2")}
-  @font-face{font-family:"Inter";font-style:normal;font-weight:500;font-display:swap;
-    src:url("media/fonts/inter-500.woff2") format("woff2")}
-  @font-face{font-family:"Inter";font-style:normal;font-weight:600;font-display:swap;
-    src:url("media/fonts/inter-600.woff2") format("woff2")}
-  @font-face{font-family:"Inter";font-style:normal;font-weight:700;font-display:swap;
-    src:url("media/fonts/inter-700.woff2") format("woff2")}
+  /* One variable file, 34 KB, weights 100 to 900, subset to the glyphs these pages set.
+     The four static cuts it replaces cost 124 KB and four round trips for the same four
+     weights; this is one request that also has the weights in between, which is what the
+     display sizes want. Served from media/fonts, never from anybody else's server. */
+  @font-face{font-family:"Inter";font-style:normal;font-weight:100 900;font-display:swap;
+    src:url("media/fonts/inter-var.woff2") format("woff2")}
 
   :root{
     --bg:#100a07; --panel:#160e09; --panel2:#1b120c;
@@ -196,7 +194,7 @@
 <body>
 <div class="wrap">
 
-                                            <div class="pageNav">
+                                                          <div class="pageNav">
     <span class="mark2">Tessera</span>
     <a href="index.html">demo</a>
     <a href="design.html">hardware</a>

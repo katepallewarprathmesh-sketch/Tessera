@@ -51,7 +51,7 @@ help:
 	@echo "make extropic-probe  a thermodynamic sampler, validated and priced against our front"
 	@echo "make spike-probe  whether the product's own activations are sparse enough for events"
 	@echo "make svg-check    that the plan drawings are minified and under budget"
-	@echo "make video        render the launch film and the front page loop"
+	@echo "make video        render the launch film from media/motion.js"
 	@echo "make genesis-contracts  a generated bench per contract: every candidate at its own size, over a klen sweep"
 	@echo "make genesis-verify  sign the evidence for every candidate, then verify every claim"
 	@echo "make p14         activation store as memory, priced and proven equivalent (phase 14)"
@@ -168,9 +168,9 @@ spike-probe:
 svg-check:
 	$(PY) tools/svg_minify.py --check "docs/plan_*.svg"
 
-# the launch film and the front page loop, drawn frame by frame and encoded
+# the launch film, drawn from the page's own animation code and encoded at 1920x1080
 video:
-	$(PY) tools/make_video.py all
+	$(PY) tools/make_video.py film
 
 genesis-contracts:
 	$(PY) experiments/genesis_contracts.py

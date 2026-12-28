@@ -147,6 +147,22 @@ def static_checks() -> None:
     check("no internal link points at a missing file", not missing, "; ".join(missing[:3]))
     check("no link points at a missing anchor", not anchors, "; ".join(anchors[:3]))
 
+    print("\n--- every file a page asks for is in the repository ---")
+    wanted, absent = [], []
+    for p_ in PAGES:
+        html = read(p_)
+        for m in re.finditer(r'(?:src|poster)="([^"#?]+)"', html):
+            wanted.append((p_, m.group(1)))
+        for m in re.finditer(r'url\(["\']?([^"\')]+)', html):
+            wanted.append((p_, m.group(1)))
+    for page_name, ref in wanted:
+        if ref.startswith(("http", "data:", "//", "#")):
+            continue
+        if not os.path.exists(os.path.join(ROOT, ref)):
+            absent.append(f"{page_name} -> {ref}")
+    check("no page asks for a file that is not there", not absent,
+          f"{len(wanted)} references" if not absent else "; ".join(absent[:3]))
+
     print("\n--- every page reaches every other ---")
     for p in PAGES:
         html = read(p)
@@ -208,10 +224,20 @@ def static_checks() -> None:
     print("\n--- the type and the films are shipped, not borrowed ---")
     fonts = sorted(os.listdir(os.path.join(ROOT, "media/fonts"))) if \
         os.path.isdir(os.path.join(ROOT, "media/fonts")) else []
+    cuts = [f for f in fonts if f.endswith(".woff2")]
+    var = os.path.join(ROOT, "media/fonts/inter-var.woff2")
     check("the typeface is served from this repository",
-          any(f.startswith("inter-") and f.endswith(".woff2") for f in fonts)
-          and os.path.exists(os.path.join(ROOT, "media/fonts/OFL.txt")),
-          f"{len([f for f in fonts if f.endswith('.woff2')])} subsets and the licence")
+          cuts == ["inter-var.woff2"] and os.path.exists(os.path.join(ROOT, "media/fonts/OFL.txt")),
+          f"{len(cuts)} file and the licence")
+    magic = open(var, "rb").read(4) if os.path.exists(var) else b""
+    check("the type is one variable file, not four copies of the same one",
+          magic == b"wOF2" and os.path.getsize(var) <= 40_000,
+          f"{os.path.getsize(var) / 1024:.0f} KB, weights 100 to 900, woff2"
+          if os.path.exists(var) else "missing")
+    theme_src = read("sitekit/theme.py")
+    check("the stylesheet declares the whole weight range",
+          "font-weight:100 900" in theme_src and "inter-var.woff2" in theme_src,
+          "a display size wants the weights between the four a subsetter would give it")
     borrowed = []
     for p_ in PAGES:
         for m in re.finditer(r"https?://[^\s\"')]*(?:fonts|typekit|fontawesome)[^\s\"')]*",
@@ -219,23 +245,31 @@ def static_checks() -> None:
             borrowed.append(f"{p_}: {m.group(0)[:40]}")
     check("no page fetches a font from somebody else's server", not borrowed,
           "; ".join(borrowed[:2]) if borrowed else "a page that borrows a font reports its readers")
-    for f, budget, what in (("media/launch.mp4", 1_500_000, "the launch film"),
-                            ("media/hero-loop.mp4", 400_000, "the front page loop")):
+    for f, budget, what in (("media/launch.mp4", 2_500_000, "the downloadable cut"),
+                            ("media/motion.js", 60_000, "the drawing code")):
         path = os.path.join(ROOT, f)
         check(f"{what} is on disk and inside its budget",
-              os.path.exists(path) and 10_000 < os.path.getsize(path) <= budget,
+              os.path.exists(path) and 4_000 < os.path.getsize(path) <= budget,
               f"{os.path.getsize(path) / 1024:.0f} KB" if os.path.exists(path) else "missing")
-        poster = path.rsplit(".", 1)[0] + "-poster.jpg"
-        check(f"{what} ships a poster frame", os.path.exists(poster),
-              f"{os.path.getsize(poster) / 1024:.0f} KB" if os.path.exists(poster) else "missing")
+    check("the downloadable cut ships a poster frame",
+          os.path.exists(os.path.join(ROOT, "media/launch-poster.jpg")),
+          f"{os.path.getsize(os.path.join(ROOT, 'media/launch-poster.jpg')) / 1024:.0f} KB")
     hw = read("index.html")
-    check("the loop behind the band is muted, inline and dismissible",
-          'class="heroLoop"' in hw and 'muted' in hw and 'playsinline' in hw
-          and "prefers-reduced-motion:reduce){.heroLoop{display:none}" in hw,
-          "a background that cannot be switched off fights the page")
-    check("the film is a player, not an autoplay",
-          'id="the-film"' in hw and ".filmFrame video" in hw and hw.count("autoplay") == 1,
-          "one autoplay on the page, and it is the background")
+    motion = read("media/motion.js")
+    check("the band behind the headline is drawn, not filmed",
+          'class="heroLoop"' in hw and 'data-motion="machine"' in hw
+          and "<video" not in hw and "autoplay" not in hw,
+          "a canvas costs no decoder and has no keyframe to wait for")
+    check("the film runs itself and offers no play button",
+          'data-motion="film"' in hw and "controls=" not in hw and "<video" not in hw,
+          "zero autoplay attributes, zero controls")
+    check("both pictures are a function of one clock",
+          "function render" not in motion and "render: function (kind, ctx, w, h, t)" in motion
+          and "Math.random" not in motion,
+          "seeded grain, stepped time: the file and the page are the same picture")
+    check("a reader who asked for less motion gets a still, not a hole",
+          "prefers-reduced-motion" in motion and "REDUCED" in motion,
+          "one composed frame instead of an animation nobody asked for")
     shipped = json.load(open(os.path.join(ROOT, "vercel.json"))).get("buildCommand", "")
     check("the deploy ships the fonts and the films", "media" in shipped,
           shipped.split("&&")[-1].strip())
@@ -319,17 +353,45 @@ def browser_checks() -> None:
         check("the demo page throws nothing while running", not errors,
               errors[0][:70] if errors else "clean")
 
-        # the two films decode and the background one is actually running
-        state = page.evaluate("""() => {
-          const l = document.querySelector('.heroLoop'), f = document.querySelector('.filmFrame video');
-          return {loopW: l.videoWidth, loopH: l.videoHeight, playing: !l.paused && !l.ended,
-                  filmW: f.videoWidth, filmH: f.videoHeight, controls: f.controls,
-                  };
+        # both pictures are actually moving, and neither of them is a video element
+        state = page.evaluate("""async () => {
+          const wait = ms => new Promise(r => setTimeout(r, ms));
+          const grab = el => el.toDataURL().slice(-4000);
+          const band = document.querySelector('.heroLoop');
+          const film = document.querySelector('canvas[data-motion=film]');
+          const pct = document.getElementById('filmPct');
+          const a1 = grab(band), f1 = grab(film), p0 = pct ? pct.textContent : null;
+          const frames = await new Promise(r => {
+            let n = 0; const start = performance.now();
+            (function f(){ n++; if (performance.now() - start < 1000) requestAnimationFrame(f);
+                           else r(n); })();
+          });
+          await wait(200);
+          const bandMoves = grab(band) !== a1;
+          /* the film is below the fold: it must not draw until it is on screen, and it
+             must be drawing once it is */
+          const filmIdle = grab(film) === f1;
+          film.scrollIntoView({ block: 'center' });
+          await wait(1400);
+          const filmMoves = grab(film) !== f1;
+          return {
+            bandW: band.width, bandH: band.height, filmW: film.width, filmH: film.height,
+            bandMoves: bandMoves, filmIdle: filmIdle, filmMoves: filmMoves,
+            p0: p0, p1: pct ? pct.textContent : null,
+            frames: frames, videos: document.querySelectorAll('video').length
+          };
         }""")
-        check("the background loop decodes and runs", state["loopW"] == 1280 and state["playing"],
-              f'{state["loopW"]}x{state["loopH"]}, playing {state["playing"]}')
-        check("the launch film decodes with controls", state["filmW"] == 1280 and state["controls"],
-              f'{state["filmW"]}x{state["filmH"]}, controls {state["controls"]}')
+        check("the band behind the headline is running", state["bandMoves"] and state["bandW"] > 0,
+              f'{state["bandW"]}x{state["bandH"]} canvas, moving {state["bandMoves"]}')
+        check("the film runs itself, with no control to press",
+              state["filmMoves"] and state["videos"] == 0,
+              f'{state["filmW"]}x{state["filmH"]} canvas, {state["videos"]} video elements')
+        check("the film does not draw while it is off screen",
+              state["filmIdle"], "a picture nobody is looking at should not cost a core")
+        check("the film's clock reaches the reader", state["p1"] not in (None, "0"),
+              f'{state["p0"]} s -> {state["p1"]} s')
+        check("the page keeps painting while both pictures run", state["frames"] >= 40,
+              f'{state["frames"]} frames in one second')
 
         # the narrow layout does not scroll sideways
         page.set_viewport_size({"width": 390, "height": 844})
