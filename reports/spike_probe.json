@@ -1,0 +1,92 @@
+{
+ "layers": [
+  {
+   "dense_macs_per_image": 512,
+   "event_macs_per_image": 261,
+   "fanout": 8,
+   "layer": "convolution 1",
+   "mask_entropy_bits_per_position": 0.9996245708573634,
+   "nonzero_fraction": 0.51140625,
+   "operands_per_image": 64
+  },
+  {
+   "dense_macs_per_image": 2304,
+   "event_macs_per_image": 1414,
+   "fanout": 8,
+   "layer": "convolution 2",
+   "mask_entropy_bits_per_position": 0.9621917186547944,
+   "nonzero_fraction": 0.6139670138888889,
+   "operands_per_image": 288
+  },
+  {
+   "dense_macs_per_image": 1280,
+   "event_macs_per_image": 653,
+   "fanout": 10,
+   "layer": "classifier",
+   "mask_entropy_bits_per_position": 0.9996730431599459,
+   "nonzero_fraction": 0.51064453125,
+   "operands_per_image": 128
+  }
+ ],
+ "limits": [
+  "this is the shipped network's activations, not a spiking network's spikes at equal accuracy, which is the harder half of the question",
+  "the current mesh has no zero skip and no per element gating, so every one of these zeros still costs a cycle until an event contract exists",
+  "the coordinate width is an estimate for a 36 position tile and is the reason the bits column, not the multiplies column, decides the gate"
+ ],
+ "payload_bits": {
+  "coordinate_bits": 6,
+  "dense": 8,
+  "event": 14
+ },
+ "reference": {
+  "accuracy": 98.75,
+  "held_out": 400,
+  "note": "the bit exact integer path the RTL is compared against"
+ },
+ "tier_b_calibration": {
+  "graphs": {
+   "circulant16_256": {
+    "dense_to_event_ratio": 5.996342321219226,
+    "flip_fraction": 0.16676833083083084
+   },
+   "circulant16_64": {
+    "dense_to_event_ratio": 5.444605296772545,
+    "flip_fraction": 0.18366804304304304
+   },
+   "complete_64": {
+    "dense_to_event_ratio": 24.126792452830188,
+    "flip_fraction": 0.0414476976976977
+   },
+   "grid4_64": {
+    "dense_to_event_ratio": 2.737220652453121,
+    "flip_fraction": 0.3653340840840841
+   },
+   "king8_64": {
+    "dense_to_event_ratio": 3.4026609898882385,
+    "flip_fraction": 0.29388763763763764
+   }
+  },
+  "note": "somebody else's real algorithm, where an event datapath touches three to twenty four times fewer fields than a dense sweep; calibration for what a good event rate looks like, not the gate for our workload"
+ },
+ "totals": {
+  "dense_bits_per_image": 3840,
+  "dense_macs_per_image": 4096,
+  "event_bits_per_image_coordinate": 3845.4500000000003,
+  "event_bits_per_image_floor": 2198.57261334258,
+  "event_macs_per_image": 2328,
+  "mask_entropy_bits_per_image": 1.1726133425798129,
+  "nonzero_fraction": 0.568359375
+ },
+ "verdict": {
+  "break_even_sparsity": 0.4285714285714286,
+  "clears_at_the_floor": true,
+  "dense_to_event_bits_coordinate_per_event": 0.9985827406415373,
+  "dense_to_event_bits_mask_floor": 1.7465877527519504,
+  "dense_to_event_macs": 1.7594501718213058,
+  "gate": 1.5,
+  "passes_on_bits": false,
+  "passes_on_multiples": true,
+  "what_it_means": "the multiplies fall by 1.76 and the bits only clear the gate at the information theoretic floor (1.75), which no real encoder reaches: with a coordinate per event the bits are a wash (1.00). The gate is not cleared on implementable evidence, so the direction stays retired until a sparse contract can fund a run length decoder",
+  "zeros_needed_to_clear_the_gate": 0.6190476190476191
+ }
+}

@@ -7,7 +7,7 @@ CHIP ?= chip
 PY   ?= python3
 
 .PHONY: help sim net netbanked netsram membuf memequiv mem synth p7 p7-cal p7-synth \
-        p7-policy p71 p8 p9 p10 p11 p12 p13 p14 p14net p15 hil actstore actbench repro genesis genesis-g2 genesis-g3 genesis-g4 genesis-g5 genesis-g6 genesis-g7 genesis-g8 genesis-g9 self-learner learn-from-mistakes extropic-probe genesis-contracts genesis-verify \
+        p7-policy p71 p8 p9 p10 p11 p12 p13 p14 p14net p15 hil actstore actbench repro genesis genesis-g2 genesis-g3 genesis-g4 genesis-g5 genesis-g6 genesis-g7 genesis-g8 genesis-g9 self-learner learn-from-mistakes extropic-probe spike-probe genesis-contracts genesis-verify \
         space \
         site \
         sitebrowser \
@@ -48,6 +48,7 @@ help:
 	@echo "make self-learner the model that ranks what to measure next, and its training guard"
 	@echo "make learn-from-mistakes  whether reading its own residuals improves anything, walked forward"
 	@echo "make extropic-probe  a thermodynamic sampler, validated and priced against our front"
+	@echo "make spike-probe  whether the product's own activations are sparse enough for events"
 	@echo "make genesis-contracts  a generated bench per contract: every candidate at its own size, over a klen sweep"
 	@echo "make genesis-verify  sign the evidence for every candidate, then verify every claim"
 	@echo "make p14         activation store as memory, priced and proven equivalent (phase 14)"
@@ -153,6 +154,9 @@ learn-from-mistakes:
 
 extropic-probe:
 	$(PY) experiments/extropic_probe.py
+
+spike-probe:
+	$(PY) experiments/spike_probe.py
 
 genesis-contracts:
 	$(PY) experiments/genesis_contracts.py

@@ -465,22 +465,40 @@ integer reference for LIF dynamics, and the evidence bar here is bit-exactness a
 integer reference. A spike datapath built before that reference exists would be the first claim on
 this project made without a bench, which is the one thing the project refuses.
 
-So the first step is a probe, three days, answering one question with numbers. Events per image,
-accuracy at 4 to 8 time steps, and (events x event cost) against (dense cycles x dense cost) at
-equal accuracy.
+So the first step was a probe, three days, answering one question with numbers. **It has now been
+run**, on the product's own workload rather than on an invented one: `experiments/spike_probe.py`,
+`reports/spike_probe.json`.
 
-The workload is no longer invented here. `docs/EXTERNAL_EXTROPIC.md` measures the block Gibbs sweep
-that a thermodynamic sampling unit runs, using Extropic's open-source sampler after checking it
-against exact enumeration, and it is the real algorithm the probabilistic direction is aiming at.
-Using it as the denominator costs nothing and makes the comparison somebody else's problem to
-reproduce.
+One correction first. An earlier note here proposed borrowing the block Gibbs sweep from
+`docs/EXTERNAL_EXTROPIC.md` as the probe's workload. That was wrong. A gate about this machine has
+to be measured on the work this machine does, and a sampling workload is somebody else's. The Gibbs
+numbers are retained as calibration, in tier B below, and nothing more.
 
-Gate: if the event count at equal accuracy does not beat the dense cycle count by at least 1.5x on
-this workload, spike is retired for this machine in the same shape as the storage and sharing
-results, and the probe stays in the repository as the reason. If it does clear 1.5x, the event
-contract is worth building, and it would reuse what exists: a spike is a tap whose payload is a
-coordinate, the streaming tile machinery already delivers taps, and the burst readout would be
-unchanged.
+**What was measured, on the shipped network, over the same four hundred held out digits the hardware
+page reports (98.75 %, bit exact against the integer reference).** The three operands the network
+feeds a MAC array carry 43 % zeros: 48.9 % in the first convolution, 38.6 % in the second, 48.9 % in
+the classifier. Skipping them would take an image from **4,096 multiplies to 2,328, a factor of
+1.76**, which clears the 1.5x gate on arithmetic.
+
+It does not clear it on bits, and bits decide it. A dense tap carries eight bits; an event has to
+carry a coordinate as well, fourteen bits for a 36 position tile. At 57 % non zero the event stream
+is **3,845 bits against 3,840, a wash**. The mask entropy floor, which no real encoder reaches, is
+2,199 bits, or 1.75x. To clear 1.5x with a coordinate per event the operands would need **62 %
+zeros**, and they have 43 %.
+
+**Verdict: the direction is retired on this workload**, in the same shape as the storage and sharing
+results, with the number recorded rather than the adjective. What would reopen it: a sparse contract
+that funds a run length decoder rather than a coordinate per event, or a network whose activations
+reach 62 % zeros at the same accuracy. Tier B, for calibration, shows what a workload built for
+events looks like: the Gibbs sweeps of the neighbouring machine touch three to twenty four times
+fewer field updates than a dense sweep, which is the kind of ratio an event datapath needs to be
+worth the decoder.
+
+The gate it was held to, stated once so the retirement is auditable: 1.5x on the work at equal
+accuracy, measured on the product's workload, with the probe staying in the repository as the reason
+either way. If a reopen condition is ever met, the event contract reuses what exists, because a spike
+is a tap whose payload is a coordinate, the streaming tile machinery already delivers taps, and the
+burst readout would not change.
 
 ### 11.4 Optimization: make the loop's claim as hard as the hardware's
 
@@ -539,7 +557,7 @@ routed with zero DRC. Missing: a routed die, macro characterisation, RCX, LVS. T
 | weeks 2 to 4 | gen 11, sparse datapath | 2:4 as the thing that makes sharing free in time | muxing eats the multiplier saving |
 | weeks 4 to 6 | gen 12, the accuracy loop | 2:4 at >= 97 % on the same 400 images | under 97 % after retraining |
 | week 6 | route the sparse candidate | routed clock and cells for the sparse block | does not close timing |
-| week 7 | the spike probe | events against cycles at equal accuracy, model only | under 1.5x, retire the direction |
+| done | the spike probe | events against cycles at equal accuracy, model only | **retired**: 1.76x on multiplies but 1.00x on bits at a coordinate per event, and 62 % zeros would be needed to clear the gate |
 
 ### 11.10 The neighbour: thermodynamic sampling, and why it does not change the order
 
@@ -559,8 +577,10 @@ which is a device argument and not one an architecture can answer. One Z1 design
 our fronts in coupling updates per second, or about 1.24 billion cells, and neither 2:4 sparsity nor
 the wide port changes the exponent.
 
-Decision: **no pivot, no claim.** Three consequences only. The spike probe's workload becomes a
-validated block Gibbs sweep, with the 1.5x gate unchanged. A one-day replication note publishes a
+Decision: **no pivot, no claim.** Three consequences only. The spike probe's gate stays on the
+product's own workload, where it has now been measured and failed on bits (11.3), and the Gibbs
+sweeps are kept as calibration for what an event rate has to look like. A one-day replication note
+publishes a
 validated sampler, measured autocorrelation, and operations per effective sample, because that is
 the artifact nobody on that side of the fence has published. And the one structural opportunity gets
 one probe after sparse ships: on a complete graph their sweep is 64 sequential steps while ours is 63

@@ -611,3 +611,21 @@ again.
 
 The prose assessment, the three candidate uses and the kill criteria are in
 `docs/EXTERNAL_EXTROPIC.md`; the plan's decision is `docs/MASTER_PLAN.md` 11.10.
+
+## The spike probe: event sparsity, priced in multiplies and in bits
+
+`experiments/spike_probe.py` (`make spike-probe`) runs the shipped int8 network over the same four
+hundred held out digits the hardware page reports, through the bit exact integer reference, and
+counts what an event datapath could skip.
+
+| claim | how it is checked |
+| --- | --- |
+| it is the product's workload | 400 held out indices from the page's own split, 98.75 % correct, bit exact, three array operands counted |
+| the operands are sparse | every layer's non zero fraction between 0.3 and 0.7, and the multiply ratio above 1.5 (measured 1.76) |
+| the bit accounting is the verdict | a coordinate per event lands between 0.9x and 1.05x (measured 1.00), the mask entropy floor above the gate (1.75), and the zeros needed to clear it between 50 % and 70 % (62 %) |
+| the neighbour is calibration only | the tier B block carries the Gibbs ratios and says it is not the gate |
+| the probe admits its own limit | the report states that activations are not spikes, so the necessary condition is measured and the sufficient one is not |
+
+The verdict, and the correction that produced it, are in `docs/MASTER_PLAN.md` 11.3: the direction is
+retired on this workload, and the earlier note proposing to borrow the sampler's workload for the gate
+is withdrawn in the same section.

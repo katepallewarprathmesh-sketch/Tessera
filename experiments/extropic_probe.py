@@ -163,7 +163,13 @@ def run_thrml(n, edges, warmup=200, samples=2000, steps=1, seed=0):
     wall = time.time() - t0
     spins = np.asarray(out[0], dtype=float) * 2.0 - 1.0
     mag = spins.mean(axis=1)
+    # how much work an event driven datapath would do: a sweep's real work is the spins that
+    # changed, because only those move their neighbours' fields
+    flips = np.abs(np.diff(spins, axis=0)).sum(axis=1) / 2.0
     return {"wall_seconds": wall, "compile_seconds": build, "samples": int(samples),
+            "flips_per_sweep": float(flips.mean()),
+            "flip_fraction": float(flips.mean() / n),
+            "dense_to_event_ratio": float(n / max(flips.mean(), 1e-9)),
             "colours": len(classes), "colour_sizes": [len(c) for c in classes],
             "magnetisation": float(mag.mean()), "magnetisation_sd": float(mag.std()),
             "tau": integrated_tau(mag)}
@@ -267,7 +273,8 @@ def main(argv=None) -> int:
             print(f"  {name:16s} {n:3d} spins {len(edges):5d} edges  depth {r['colours']:3d} "
                   f"colours  {macs:5d} MACs a sweep  tau {r['tau']:5.1f}  "
                   f"{macs / OUR_MACS_PER_CYCLE:6.1f} cycles a sweep on ours  "
-                  f"{r['wall_seconds'] * 1e3:7.1f} ms of CPU")
+                  f"{r['flip_fraction'] * 100:4.1f}% of spins flip  "
+                  f"ratio {r['dense_to_event_ratio']:4.1f}")
     out["graphs"] = graphs
 
     if graphs:

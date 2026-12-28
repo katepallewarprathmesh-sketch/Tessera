@@ -1435,6 +1435,42 @@ def main() -> int:
           "cells and an estimated clock are ours; the array's power has not been measured, so "
           "the energy half of the comparison is refused rather than estimated")
 
+    print("\n--- the spike probe: retired on bits, not on multiplies ---")
+    _sp = json.load(open(os.path.join(root_dir, "reports/spike_probe.json")))
+    _v = _sp["verdict"]
+    check("the spike probe was run on the product's own workload, not on somebody else's",
+          _sp["reference"]["held_out"] == 400
+          and abs(_sp["reference"]["accuracy"] - 98.75) < 0.005
+          and len(_sp["layers"]) == 3,
+          f"{_sp['reference']['held_out']} held out digits at {_sp['reference']['accuracy']:.2f} "
+          "%, the same split and the same bit exact reference the hardware page reports")
+    _nz = [r["nonzero_fraction"] for r in _sp["layers"]]
+    check("the operands really are sparse, and the multiplies really would fall",
+          all(0.3 < f < 0.7 for f in _nz)
+          and _v["passes_on_multiples"] is True
+          and _v["dense_to_event_macs"] > 1.5,
+          f"43 % zeros over the three arrays, so {_sp['totals']['dense_macs_per_image']} "
+          f"multiplies an image become {_sp['totals']['event_macs_per_image']}, a factor of "
+          f"{_v['dense_to_event_macs']:.2f}")
+    check("and the bit accounting is what retires the direction",
+          _v["passes_on_bits"] is False
+          and 0.9 < _v["dense_to_event_bits_coordinate_per_event"] < 1.05
+          and _v["clears_at_the_floor"] is True
+          and 0.5 < _v["zeros_needed_to_clear_the_gate"] < 0.7,
+          f"a coordinate per event makes it {_v['dense_to_event_bits_coordinate_per_event']:.2f}x "
+          f"on bits, the mask entropy floor is {_v['dense_to_event_bits_mask_floor']:.2f}x, and "
+          f"{_v['zeros_needed_to_clear_the_gate'] * 100:.0f} % zeros would be needed to clear the "
+          "gate on an implementable encoding")
+    check("the calibration from the neighbour is labelled as calibration",
+          _sp["tier_b_calibration"].get("graphs")
+          and "not the gate" in _sp["tier_b_calibration"]["note"],
+          "the Gibbs sweeps touch three to twenty four times fewer fields than a dense sweep, "
+          "and the report says plainly that this is somebody else's workload")
+    check("the probe states what it cannot settle",
+          any("spiking network" in x for x in _sp["limits"]),
+          "activations are not spikes: the necessary condition is measured and the sufficient "
+          "one needs a trained network and an integer reference for its dynamics")
+
     print("\n--- genesis ledger: a signature must survive a change of emitter ---")
     from genesis import emit as _ledger_emit, ledger as _ledger
     _bundle_path = os.path.join(root_dir, "reports/genesis/bundles", _rec["digest"] + ".json")
