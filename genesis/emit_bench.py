@@ -381,7 +381,7 @@ module tb_genesis_stream;
 
     int seed, t, k, i, j, idx, e, r;
     int errors, checked, macs;
-    int cyc, first_pulse, last_pulse, pulses, lat_first, interval;
+    int cyc, first_pulse, last_pulse, pulses, lat_first, interval, drain;
     logic counting;
 
     always #0.5 clk = ~clk;
@@ -472,7 +472,13 @@ module tb_genesis_stream;
         end
         // let the last tiles drain
         in_valid = 0; a_col = '0; b_row = '0;
-        while (pulses < TILES && cyc < 4000) begin
+        // The drain budget is derived from this fabric's own tile, not a constant. The last
+        // tile's taps are still in flight when the stream stops, so it needs up to KLE cycles
+        // for them to finish and up to 2N-1 more to hand the diagonals out. A fixed 4000 here
+        // decided a 256 tap candidate correctly and reported a 1024 tap one as seven tiles of
+        // eight: a bench that cannot decide the candidate it was generated for is not evidence.
+        drain = cyc + 3*KLE + 2*N + 64;
+        while (pulses < TILES && cyc < drain) begin
             @(negedge clk);
             if (out_valid === 1'b1) begin
                 if (first_pulse < 0) begin first_pulse = cyc; lat_first = cyc - 1; end
@@ -560,7 +566,7 @@ module tb_genesis_burst;
 
     int seed, t, k, i, j, idx, e, d{extra_int};
     int errors, checked, macs;
-    int cyc, pulses, lat_first, last_pulse, first_end, interval;
+    int cyc, pulses, lat_first, last_pulse, first_end, interval, drain;
     logic counting;
 
     always #0.5 clk = ~clk;
@@ -660,7 +666,9 @@ module tb_genesis_burst;
             end
         end
         in_valid = 0; a_col = '0; b_row = '0;{clear2}
-        while (pulses < TILES && cyc < 6000) begin
+        // derived from the tile, for the reason given in the streaming bench above
+        drain = cyc + 3*KLE + 2*BURST + 64;
+        while (pulses < TILES && cyc < drain) begin
             @(negedge clk);
             if (out_valid === 1'b1) begin
                 if (lat_first < 0) lat_first = cyc - d - 1;

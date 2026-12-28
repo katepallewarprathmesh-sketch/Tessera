@@ -1,0 +1,62 @@
+{
+ "arch": {
+  "acc": {
+   "readout": "direct",
+   "style": "per_pe",
+   "width": 32
+  },
+  "cols": 4,
+  "dataflow": "output_stationary",
+  "klen_build": 256,
+  "pe": {
+   "acc_width": 32,
+   "style": "fwd",
+   "width": 8
+  },
+  "port": "stream_wide",
+  "rows": 4,
+  "schedule": "wavefront",
+  "skew": {
+   "style": "ladder"
+  },
+  "taps_per_cycle": 2
+ },
+ "candidate": "g10_m4096_n4_wide_k256",
+ "digest": "1561bacdfd81",
+ "generation": 10,
+ "mutation": "size sweep: 4096 MACs per tile on an 4 by 4 array",
+ "parents": [
+  "g8_wide_g7_burst_g5_stream_gen0_mesh8x8"
+ ],
+ "synth": {
+  "area_um2": 140594.8416,
+  "array_rows": 4,
+  "cells": 19307,
+  "corner": "tt_025C_1v80",
+  "flops": 1121,
+  "library": "sky130_fd_sc_hd__tt_025C_1v80_nolp.lib",
+  "period_ps": 5000,
+  "simulated_at": "N=4, by chip/tb/tb_systolic_array.v",
+  "status": "ok",
+  "tier": "synth",
+  "top": "systolic_array"
+ },
+ "verify": {
+  "accumulators_checked": 128,
+  "bench": "genesis/emit_bench.py, generated for contract stream_wide",
+  "bench_declared_latency": 128,
+  "bench_kind": "generated",
+  "bench_sha256": "cccf93ef802c898f6b960257079b895d3251c7daf81dd9dfc0f6922b9ff7f47b",
+  "latency_at_bench_n": 128,
+  "latency_at_spec_n": 128,
+  "latency_check": "agrees",
+  "latency_measured_at_bench_n": 128,
+  "latency_rule": "klen / 2 (tile period at two taps per cycle: the drain is gone and the port hands over two taps a cycle, so a tile arrives in half the cycles its taps would take one at a time)",
+  "macs_exercised": 32768,
+  "mismatches": 0,
+  "port_contract": "stream_wide",
+  "status": "pass",
+  "tier": "rtl_sim",
+  "tiles": 8
+ }
+}

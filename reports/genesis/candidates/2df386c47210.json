@@ -1,0 +1,53 @@
+{
+ "arch": {
+  "acc": {
+   "readout": "direct",
+   "style": "per_pe",
+   "width": 32
+  },
+  "cols": 16,
+  "dataflow": "output_stationary",
+  "klen_build": 64,
+  "pe": {
+   "acc_width": 32,
+   "style": "fwd",
+   "width": 8
+  },
+  "port": "stream_wide",
+  "rows": 16,
+  "schedule": "wavefront",
+  "skew": {
+   "style": "ladder"
+  },
+  "taps_per_cycle": 2
+ },
+ "candidate": "g10_m16384_n16_wide_k64",
+ "digest": "2df386c47210",
+ "generation": 10,
+ "mutation": "size sweep: 16384 MACs per tile on an 16 by 16 array",
+ "parents": [
+  "g8_wide_g7_burst_g5_stream_gen0_mesh8x8"
+ ],
+ "synth": {
+  "status": "failed",
+  "why": "es>\nRemoved a total of 70349 cells.\n\n5.23.3. Executing OPT_DFF pass (perform DFF optimizations).\n\n5.23.4. Executing OPT_CLEAN pass (remove unused cells and wires).\nFinding unused cells or wires in module \\systolic_array..\nRemoved 20789 unused cells and 68501 unused wires.\n<suppressed ~20790 debug messages>\n\n5.23.5. Finished fast OPT passes.\n\n5.24. Executing ABC pass (technology mapping using ABC)."
+ },
+ "verify": {
+  "accumulators_checked": 2048,
+  "bench": "genesis/emit_bench.py, generated for contract stream_wide",
+  "bench_declared_latency": 32,
+  "bench_kind": "generated",
+  "bench_sha256": "4ce2b3c3b729ae5fc288a02ee8e146930197800c7db0a68a6358b4faaacd6c14",
+  "latency_at_bench_n": 32,
+  "latency_at_spec_n": 32,
+  "latency_check": "agrees",
+  "latency_measured_at_bench_n": 32,
+  "latency_rule": "klen / 2 (tile period at two taps per cycle: the drain is gone and the port hands over two taps a cycle, so a tile arrives in half the cycles its taps would take one at a time)",
+  "macs_exercised": 131072,
+  "mismatches": 0,
+  "port_contract": "stream_wide",
+  "status": "pass",
+  "tier": "rtl_sim",
+  "tiles": 8
+ }
+}

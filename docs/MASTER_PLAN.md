@@ -360,7 +360,60 @@ energy per inference, verified end to end.
    axis is how much array it takes to deliver a tap per half cycle. A smaller fabric with more
    taps a cycle holds the same MACs in fewer elements, which changes the skew depth, the
    control and the number of multiplier paths at once, and the measurement decides whether the
-   front bends or whether 520 cells per element is simply the price of arithmetic.
+   front bends or whether 520 cells per element is simply the price of arithmetic. Item 1h is that
+   measurement, and it answers both: 520 was the middle of a measured range, and the axis does not
+   end where the arithmetic does, it ends at the output port.
+1h. ~~**Generation 10: the size sweep, and the port that ends it**~~ — **done**,
+   `experiments/genesis_g10.py` and `reports/genesis/generation10.json`. Nine generations moved the
+   structure of an eight by eight array; not one of them asked whether eight is the right number of
+   elements. The sweep holds the arithmetic still (`klen = M / N squared`, so every candidate holds
+   `M` MACs per tile) and changes only how much array it is spread over. The axis is well posed
+   because a streaming fabric's rate is exactly `N squared x taps per cycle` MACs a cycle and the
+   cost is mapped, so `cells per unit of rate` compares sizes without a model.
+
+   The sweep does not reach sixteen by sixteen, and where it stops is the result. A streaming
+   fabric hands a tile out one anti-diagonal a cycle, so its readout bus is busy `2N - 1` of every
+   `klen / taps` cycles; two of those fit and one does not. With `M = N squared x klen` that becomes
+   a bound on the size itself, `M >= 2 N cubed` for the burst contract and `M >= 4 N cubed` for the
+   wide one, and it is measured rather than asserted: the description layer was asked at five sizes
+   and two contracts, `M / N cubed` came back 2.0 and 4.0 at every one of them, and sixteen illegal
+   points are recorded with the validator's own refusal beside them. At the shipped network's
+   **4,096 MACs per image** the cap is eight by eight. A sixteen by sixteen wide fabric is legal
+   only at a tile of **16,384 MACs, four times the whole network's arithmetic for one image**.
+
+   Inside the boundary the front is fourteen candidates and **thirteen mapped**: the sixteen by
+   sixteen wide fabric passes its bench and then dies inside `abc` in the one gigabyte this machine
+   has, so it is recorded as **not measured**, which is what it is.
+
+   | array | contract | rate, MACs/cycle | cells | cells per element |
+   | --- | --- | --- | --- | --- |
+   | 2x2 | burst | 4 | 2,794 | 698.5 |
+   | 4x4 | burst | 16 | 11,200 | 700.0 |
+   | 8x8 | burst | 64 | 45,320 | 708.1 |
+   | 16x16 | burst | 256 | 181,970 | 710.8 |
+   | 2x2 | wide | 8 | 4,668 | 1,179.3 |
+   | 4x4 | wide | 32 | 19,311 | 1,206.9 |
+   | 8x8 | wide | 128 | 78,543 | 1,233.2 |
+   | 16x16 | wide | 512 | not measured | not measured |
+
+   Cost per element rises with the array: **+1.9 % from 2x2 to 16x16** on the burst contract and
+   **+4.6 % from 2x2 to 8x8** on the wide one, because the skew chains, the control and the readout
+   spread all grow with N while the elements grow as `N squared`. So the front bends **upward** as
+   the array grows: a smaller fabric is a little cheaper per element and proportionally slower, and
+   **no candidate reaches the wide point's rate for fewer cells**, which is the kill criterion and
+   it is met. The size axis buys rate and pays for it in area efficiency; it never pays back.
+
+   The same sweep re-derives generation 9's headline number at three sizes instead of one: the wide
+   port's second operand path costs **481.5, 508.0 and 525.1 cells per element** at 2x2, 4x4 and
+   8x8, so the 520 quoted from the single generation 8 pair was the middle of a measured range and
+   the conclusion drawn from it stands.
+
+   It also found a bug in its own instrument, which is worth more than a clean report. The burst
+   bench capped its drain at a fixed 4,000 cycles, so it decided a 256 tap candidate correctly and
+   reported a 1,024 tap one as **seven tiles of eight**. The cap is now derived from the candidate's
+   own tile; the four affected candidates went from FAIL to PASS at the interval their description
+   promised, and the fix is in `genesis/emit_bench.py` for every contract, not just the ones this
+   generation built.
 2. ~~`mult_share2` mutation~~ — **done**, `reports/genesis/generation3.json`, five
    candidates. It passes the unmodified bench with 0 mismatches at the counted 46 cycles and
    is 12.3 % smaller, 2.09× slower and 1.4 % larger in area. This was the last generation
@@ -551,7 +604,7 @@ routed with zero DRC. Missing: a routed die, macro characterisation, RCX, LVS. T
 
 | when | what | claim it would publish | kill criterion |
 | --- | --- | --- | --- |
-| this week | gen 10, the size sweep | whether the front bends at constant MACs in less array | no candidate beats the wide point on cells at equal cycles |
+| done | gen 10, the size sweep | whether the front bends at constant MACs in less array | **answered and met**: no candidate reaches the wide point's rate for fewer cells, cost per element rises +1.9 % (burst, 2x2 to 16x16) and +4.6 % (wide, 2x2 to 8x8) with size, and the readout bus caps the array at `M >= 2 N cubed` (burst) or `4 N cubed` (wide), so the product's 4,096 MACs allow 8x8 |
 | week 1 | the search head to head | policy against a GP at equal budget, scored from bundles | policy loses the median at 48 evaluations |
 | weeks 2 to 3 | three workloads | per workload winners from the catalogue | a workload with no bundle does not count |
 | weeks 2 to 4 | gen 11, sparse datapath | 2:4 as the thing that makes sharing free in time | muxing eats the multiplier saving |

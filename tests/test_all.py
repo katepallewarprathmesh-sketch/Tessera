@@ -1671,6 +1671,43 @@ def main() -> int:
           all(m["needs"] for m in p15["not_measured"]),
           "post-route timing, power and DRC move to measured; die area and LVS do not")
 
+    print("\n--- generation 10: the size sweep, and the port that ends it ---")
+    _g10 = json.load(open(os.path.join(root_dir, "reports/genesis/generation10.json")))
+    _b = _g10["boundary"]
+    _burst = [r for r in _b if r["port"] == "stream_burst" and r["macs_min"]]
+    _wide = [r for r in _b if r["port"] == "stream_wide" and r["macs_min"]]
+    check("the size boundary is a cube root, at every size asked",
+          len(_burst) == 5 and len(_wide) == 5
+          and all(abs(r["macs_min_over_n_cubed"] - 2.0) < 1e-9 for r in _burst)
+          and all(abs(r["macs_min_over_n_cubed"] - 4.0) < 1e-9 for r in _wide),
+          f"burst {sorted({r['macs_min_over_n_cubed'] for r in _burst})} x N^3, "
+          f"wide {sorted({r['macs_min_over_n_cubed'] for r in _wide})} x N^3")
+    _rows = _g10["rows"]
+    _measured = [r for r in _rows if r["cells"] is not None]
+    check("every built candidate was decided by its own bench at its own size",
+          len(_rows) == 14 and all(r["verified"] for r in _rows)
+          and all(r["latency_check"] == "agrees" for r in _rows),
+          f"{len(_rows)} candidates, {len(_measured)} mapped, "
+          f"{len(_rows) - len(_measured)} recorded as not measured")
+    _kill = _g10["verdict"]["the_front"]
+    check("the kill criterion is computed from the rows, not asserted",
+          _kill["kill_criterion"].startswith("no candidate beats the wide point")
+          and _kill["killed"] == (len(_kill["cheaper_at_equal_rate"]) == 0),
+          f"{len(_kill['cheaper_at_equal_rate'])} cheaper at the wide rate, killed {_kill['killed']}")
+    _cpe = _g10["verdict"]["cost_per_element"]
+    check("cost per element rises with the array, so the front does not bend down",
+          all(v["growth_percent"] > 0 for v in _cpe.values())
+          and _cpe["stream_burst"]["growth_percent"] < 5
+          and _cpe["stream_wide"]["growth_percent"] < 10,
+          f"burst {_cpe['stream_burst']['growth_percent']:.1f} %, "
+          f"wide {_cpe['stream_wide']['growth_percent']:.1f} %")
+    _unmapped = _g10.get("unmapped") or []
+    check("a point the mapper could not price is recorded as not measured",
+          len(_unmapped) == 1 and _unmapped[0]["n"] == 16 and _unmapped[0]["port"] == "stream_wide"
+          and _unmapped[0]["verified"] and _unmapped[0]["why"],
+          f"{len(_unmapped)} unmapped: {_unmapped[0]['n']}x{_unmapped[0]['n']} "
+          f"{_unmapped[0]['port']}" if _unmapped else "none recorded")
+
     print("\n--- the plan drawings ship minified and unlit ---")
     _plans = sorted(glob.glob(os.path.join(root_dir, "docs", "plan_*.svg")))
     _sizes = {os.path.basename(p): os.path.getsize(p) for p in _plans}

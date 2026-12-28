@@ -7,7 +7,7 @@
   },
   "bench_gen.sv": {
    "present": true,
-   "sha256": "265be754a7dda20d0e5c5034bc4d139e37b86490912ec153e86fc2cb51df3087",
+   "sha256": "3057a943eb6e82978cd91792da61fa05af3c8df9088723bfe99dc78c0e5e40a3",
    "why": "the generated bench for this candidate's port contract: the thing that decided it, so it is part of the claim"
   },
   "netlist.v": {
@@ -27,7 +27,7 @@
   },
   "sim.log": {
    "present": true,
-   "sha256": "768d92d0becb24f1d5551be03633022e2efb6178fb6863a01588bb15bcc1f724",
+   "sha256": "6aac3a823bc81b7e115583b3c74769e26d3d51177fb73b92d0957602d1837804",
    "why": "the unmodified Generation 0 bench's output for this design"
   },
   "spec.json": {
@@ -122,7 +122,7 @@
  "parents": [
   "g5_stream_g1_outreg_gen0_mesh8x8"
  ],
- "signature": "4217dd3298042da8c25b828d1c6ee14eef5189504e0402a81c477157201f2d44",
+ "signature": "df638be3a6885ed881595316228e7f301791a0ddbd55407f829452ac7beccd2d",
  "spec": {
   "digest": "ff1489f051f5",
   "fabric": {

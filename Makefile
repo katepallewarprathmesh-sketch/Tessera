@@ -7,7 +7,7 @@ CHIP ?= chip
 PY   ?= python3
 
 .PHONY: help sim net netbanked netsram membuf memequiv mem synth p7 p7-cal p7-synth \
-        p7-policy svg-check p71 p8 p9 p10 p11 p12 p13 p14 p14net p15 hil actstore actbench repro genesis genesis-g2 genesis-g3 genesis-g4 genesis-g5 genesis-g6 genesis-g7 genesis-g8 genesis-g9 self-learner learn-from-mistakes extropic-probe spike-probe genesis-contracts genesis-verify \
+        p7-policy svg-check p71 p8 p9 p10 p11 p12 p13 p14 p14net p15 hil actstore actbench repro genesis genesis-g2 genesis-g3 genesis-g4 genesis-g5 genesis-g6 genesis-g7 genesis-g8 genesis-g9 self-learner learn-from-mistakes extropic-probe spike-probe genesis-g10 genesis-contracts genesis-verify \
         space \
         site \
         sitebrowser \
@@ -45,6 +45,7 @@ help:
 	@echo "make genesis-g7  generation 7: the burst readout, the capture registers deleted, same interval"
 	@echo "make genesis-g8  generation 8: the wide port, two taps a cycle, half the interval"
 	@echo "make genesis-g9  generation 9: the cut skew chains, composed and measured, storage already gone"
+	@echo "make genesis-g10 gen 10: the size sweep, and the readout bus that caps it at the cube root of MACs"
 	@echo "make self-learner the model that ranks what to measure next, and its training guard"
 	@echo "make learn-from-mistakes  whether reading its own residuals improves anything, walked forward"
 	@echo "make extropic-probe  a thermodynamic sampler, validated and priced against our front"
@@ -146,6 +147,9 @@ genesis-g8:
 
 genesis-g9:
 	$(PY) experiments/genesis_g9.py
+
+genesis-g10:
+	$(PY) experiments/genesis_g10.py
 
 self-learner:
 	$(PY) experiments/self_learner.py

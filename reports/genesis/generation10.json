@@ -1,0 +1,1842 @@
+{
+ "boundary": [
+  {
+   "klen_min": 4,
+   "macs_min": 16,
+   "macs_min_over_n_cubed": 2.0,
+   "n": 2,
+   "per_cycle": 4,
+   "port": "stream_burst",
+   "taps_per_cycle": 1
+  },
+  {
+   "klen_min": 8,
+   "macs_min": 128,
+   "macs_min_over_n_cubed": 2.0,
+   "n": 4,
+   "per_cycle": 16,
+   "port": "stream_burst",
+   "taps_per_cycle": 1
+  },
+  {
+   "klen_min": 16,
+   "macs_min": 1024,
+   "macs_min_over_n_cubed": 2.0,
+   "n": 8,
+   "per_cycle": 64,
+   "port": "stream_burst",
+   "taps_per_cycle": 1
+  },
+  {
+   "klen_min": 32,
+   "macs_min": 8192,
+   "macs_min_over_n_cubed": 2.0,
+   "n": 16,
+   "per_cycle": 256,
+   "port": "stream_burst",
+   "taps_per_cycle": 1
+  },
+  {
+   "klen_min": 64,
+   "macs_min": 65536,
+   "macs_min_over_n_cubed": 2.0,
+   "n": 32,
+   "per_cycle": 1024,
+   "port": "stream_burst",
+   "taps_per_cycle": 1
+  },
+  {
+   "klen_min": 8,
+   "macs_min": 32,
+   "macs_min_over_n_cubed": 4.0,
+   "n": 2,
+   "per_cycle": 8,
+   "port": "stream_wide",
+   "taps_per_cycle": 2
+  },
+  {
+   "klen_min": 16,
+   "macs_min": 256,
+   "macs_min_over_n_cubed": 4.0,
+   "n": 4,
+   "per_cycle": 32,
+   "port": "stream_wide",
+   "taps_per_cycle": 2
+  },
+  {
+   "klen_min": 32,
+   "macs_min": 2048,
+   "macs_min_over_n_cubed": 4.0,
+   "n": 8,
+   "per_cycle": 128,
+   "port": "stream_wide",
+   "taps_per_cycle": 2
+  },
+  {
+   "klen_min": 64,
+   "macs_min": 16384,
+   "macs_min_over_n_cubed": 4.0,
+   "n": 16,
+   "per_cycle": 512,
+   "port": "stream_wide",
+   "taps_per_cycle": 2
+  },
+  {
+   "klen_min": 128,
+   "macs_min": 131072,
+   "macs_min_over_n_cubed": 4.0,
+   "n": 32,
+   "per_cycle": 2048,
+   "port": "stream_wide",
+   "taps_per_cycle": 2
+  }
+ ],
+ "built": [
+  4096,
+  16384
+ ],
+ "contracts": [
+  {
+   "port": "stream_burst",
+   "taps_per_cycle": 1
+  },
+  {
+   "port": "stream_wide",
+   "taps_per_cycle": 2
+  }
+ ],
+ "frontier": [
+  {
+   "klen": 256,
+   "legal": true,
+   "macs_needed_for_this_size": 16,
+   "macs_per_tile": 1024,
+   "n": 2,
+   "port": "stream_burst",
+   "taps_per_cycle": 1,
+   "why": null
+  },
+  {
+   "klen": 64,
+   "legal": true,
+   "macs_needed_for_this_size": 128,
+   "macs_per_tile": 1024,
+   "n": 4,
+   "port": "stream_burst",
+   "taps_per_cycle": 1,
+   "why": null
+  },
+  {
+   "klen": 16,
+   "legal": true,
+   "macs_needed_for_this_size": 1024,
+   "macs_per_tile": 1024,
+   "n": 8,
+   "port": "stream_burst",
+   "taps_per_cycle": 1,
+   "why": null
+  },
+  {
+   "klen": 4,
+   "legal": false,
+   "macs_needed_for_this_size": 8192,
+   "macs_per_tile": 1024,
+   "n": 16,
+   "port": "stream_burst",
+   "taps_per_cycle": 1,
+   "why": "the burst readout needs klen_build >= 2N = 32 on this fabric: its burst is 2N-1 cycles long and has to fit inside one tile period (klen_build = 4)"
+  },
+  {
+   "klen": 1,
+   "legal": false,
+   "macs_needed_for_this_size": 65536,
+   "macs_per_tile": 1024,
+   "n": 32,
+   "port": "stream_burst",
+   "taps_per_cycle": 1,
+   "why": "the burst readout needs klen_build >= 2N = 64 on this fabric: its burst is 2N-1 cycles long and has to fit inside one tile period (klen_build = 1)"
+  },
+  {
+   "klen": 256,
+   "legal": true,
+   "macs_needed_for_this_size": 32,
+   "macs_per_tile": 1024,
+   "n": 2,
+   "port": "stream_wide",
+   "taps_per_cycle": 2,
+   "why": null
+  },
+  {
+   "klen": 64,
+   "legal": true,
+   "macs_needed_for_this_size": 256,
+   "macs_per_tile": 1024,
+   "n": 4,
+   "port": "stream_wide",
+   "taps_per_cycle": 2,
+   "why": null
+  },
+  {
+   "klen": 16,
+   "legal": false,
+   "macs_needed_for_this_size": 2048,
+   "macs_per_tile": 1024,
+   "n": 8,
+   "port": "stream_wide",
+   "taps_per_cycle": 2,
+   "why": "the wide port needs klen_build >= 4N = 32 on this fabric (two taps a cycle): its tile period is klen/2 = 8 cycles and the burst readout is 2N-1 cycles long, so the readout has to fit inside the tile it belongs to (klen_build = 16)"
+  },
+  {
+   "klen": 4,
+   "legal": false,
+   "macs_needed_for_this_size": 16384,
+   "macs_per_tile": 1024,
+   "n": 16,
+   "port": "stream_wide",
+   "taps_per_cycle": 2,
+   "why": "the wide port needs klen_build >= 4N = 64 on this fabric (two taps a cycle): its tile period is klen/2 = 2 cycles and the burst readout is 2N-1 cycles long, so the readout has to fit inside the tile it belongs to (klen_build = 4)"
+  },
+  {
+   "klen": 1,
+   "legal": false,
+   "macs_needed_for_this_size": 131072,
+   "macs_per_tile": 1024,
+   "n": 32,
+   "port": "stream_wide",
+   "taps_per_cycle": 2,
+   "why": "the wide port's tile length is an even number of taps: two taps arrive a cycle, so half of 1 is not a number of cycles"
+  },
+  {
+   "klen": 1024,
+   "legal": true,
+   "macs_needed_for_this_size": 16,
+   "macs_per_tile": 4096,
+   "n": 2,
+   "port": "stream_burst",
+   "taps_per_cycle": 1,
+   "why": null
+  },
+  {
+   "klen": 256,
+   "legal": true,
+   "macs_needed_for_this_size": 128,
+   "macs_per_tile": 4096,
+   "n": 4,
+   "port": "stream_burst",
+   "taps_per_cycle": 1,
+   "why": null
+  },
+  {
+   "klen": 64,
+   "legal": true,
+   "macs_needed_for_this_size": 1024,
+   "macs_per_tile": 4096,
+   "n": 8,
+   "port": "stream_burst",
+   "taps_per_cycle": 1,
+   "why": null
+  },
+  {
+   "klen": 16,
+   "legal": false,
+   "macs_needed_for_this_size": 8192,
+   "macs_per_tile": 4096,
+   "n": 16,
+   "port": "stream_burst",
+   "taps_per_cycle": 1,
+   "why": "the burst readout needs klen_build >= 2N = 32 on this fabric: its burst is 2N-1 cycles long and has to fit inside one tile period (klen_build = 16)"
+  },
+  {
+   "klen": 4,
+   "legal": false,
+   "macs_needed_for_this_size": 65536,
+   "macs_per_tile": 4096,
+   "n": 32,
+   "port": "stream_burst",
+   "taps_per_cycle": 1,
+   "why": "the burst readout needs klen_build >= 2N = 64 on this fabric: its burst is 2N-1 cycles long and has to fit inside one tile period (klen_build = 4)"
+  },
+  {
+   "klen": 1024,
+   "legal": true,
+   "macs_needed_for_this_size": 32,
+   "macs_per_tile": 4096,
+   "n": 2,
+   "port": "stream_wide",
+   "taps_per_cycle": 2,
+   "why": null
+  },
+  {
+   "klen": 256,
+   "legal": true,
+   "macs_needed_for_this_size": 256,
+   "macs_per_tile": 4096,
+   "n": 4,
+   "port": "stream_wide",
+   "taps_per_cycle": 2,
+   "why": null
+  },
+  {
+   "klen": 64,
+   "legal": true,
+   "macs_needed_for_this_size": 2048,
+   "macs_per_tile": 4096,
+   "n": 8,
+   "port": "stream_wide",
+   "taps_per_cycle": 2,
+   "why": null
+  },
+  {
+   "klen": 16,
+   "legal": false,
+   "macs_needed_for_this_size": 16384,
+   "macs_per_tile": 4096,
+   "n": 16,
+   "port": "stream_wide",
+   "taps_per_cycle": 2,
+   "why": "the wide port needs klen_build >= 4N = 64 on this fabric (two taps a cycle): its tile period is klen/2 = 8 cycles and the burst readout is 2N-1 cycles long, so the readout has to fit inside the tile it belongs to (klen_build = 16)"
+  },
+  {
+   "klen": 4,
+   "legal": false,
+   "macs_needed_for_this_size": 131072,
+   "macs_per_tile": 4096,
+   "n": 32,
+   "port": "stream_wide",
+   "taps_per_cycle": 2,
+   "why": "the wide port needs klen_build >= 4N = 128 on this fabric (two taps a cycle): its tile period is klen/2 = 2 cycles and the burst readout is 2N-1 cycles long, so the readout has to fit inside the tile it belongs to (klen_build = 4)"
+  },
+  {
+   "klen": 4096,
+   "legal": true,
+   "macs_needed_for_this_size": 16,
+   "macs_per_tile": 16384,
+   "n": 2,
+   "port": "stream_burst",
+   "taps_per_cycle": 1,
+   "why": null
+  },
+  {
+   "klen": 1024,
+   "legal": true,
+   "macs_needed_for_this_size": 128,
+   "macs_per_tile": 16384,
+   "n": 4,
+   "port": "stream_burst",
+   "taps_per_cycle": 1,
+   "why": null
+  },
+  {
+   "klen": 256,
+   "legal": true,
+   "macs_needed_for_this_size": 1024,
+   "macs_per_tile": 16384,
+   "n": 8,
+   "port": "stream_burst",
+   "taps_per_cycle": 1,
+   "why": null
+  },
+  {
+   "klen": 64,
+   "legal": true,
+   "macs_needed_for_this_size": 8192,
+   "macs_per_tile": 16384,
+   "n": 16,
+   "port": "stream_burst",
+   "taps_per_cycle": 1,
+   "why": null
+  },
+  {
+   "klen": 16,
+   "legal": false,
+   "macs_needed_for_this_size": 65536,
+   "macs_per_tile": 16384,
+   "n": 32,
+   "port": "stream_burst",
+   "taps_per_cycle": 1,
+   "why": "the burst readout needs klen_build >= 2N = 64 on this fabric: its burst is 2N-1 cycles long and has to fit inside one tile period (klen_build = 16)"
+  },
+  {
+   "klen": 4096,
+   "legal": true,
+   "macs_needed_for_this_size": 32,
+   "macs_per_tile": 16384,
+   "n": 2,
+   "port": "stream_wide",
+   "taps_per_cycle": 2,
+   "why": null
+  },
+  {
+   "klen": 1024,
+   "legal": true,
+   "macs_needed_for_this_size": 256,
+   "macs_per_tile": 16384,
+   "n": 4,
+   "port": "stream_wide",
+   "taps_per_cycle": 2,
+   "why": null
+  },
+  {
+   "klen": 256,
+   "legal": true,
+   "macs_needed_for_this_size": 2048,
+   "macs_per_tile": 16384,
+   "n": 8,
+   "port": "stream_wide",
+   "taps_per_cycle": 2,
+   "why": null
+  },
+  {
+   "klen": 64,
+   "legal": true,
+   "macs_needed_for_this_size": 16384,
+   "macs_per_tile": 16384,
+   "n": 16,
+   "port": "stream_wide",
+   "taps_per_cycle": 2,
+   "why": null
+  },
+  {
+   "klen": 16,
+   "legal": false,
+   "macs_needed_for_this_size": 131072,
+   "macs_per_tile": 16384,
+   "n": 32,
+   "port": "stream_wide",
+   "taps_per_cycle": 2,
+   "why": "the wide port needs klen_build >= 4N = 128 on this fabric (two taps a cycle): its tile period is klen/2 = 8 cycles and the burst readout is 2N-1 cycles long, so the readout has to fit inside the tile it belongs to (klen_build = 16)"
+  },
+  {
+   "klen": 16384,
+   "legal": false,
+   "macs_needed_for_this_size": 16,
+   "macs_per_tile": 65536,
+   "n": 2,
+   "port": "stream_burst",
+   "taps_per_cycle": 1,
+   "why": "klen_build 16384 outside 0..4096"
+  },
+  {
+   "klen": 4096,
+   "legal": true,
+   "macs_needed_for_this_size": 128,
+   "macs_per_tile": 65536,
+   "n": 4,
+   "port": "stream_burst",
+   "taps_per_cycle": 1,
+   "why": null
+  },
+  {
+   "klen": 1024,
+   "legal": true,
+   "macs_needed_for_this_size": 1024,
+   "macs_per_tile": 65536,
+   "n": 8,
+   "port": "stream_burst",
+   "taps_per_cycle": 1,
+   "why": null
+  },
+  {
+   "klen": 256,
+   "legal": true,
+   "macs_needed_for_this_size": 8192,
+   "macs_per_tile": 65536,
+   "n": 16,
+   "port": "stream_burst",
+   "taps_per_cycle": 1,
+   "why": null
+  },
+  {
+   "klen": 64,
+   "legal": true,
+   "macs_needed_for_this_size": 65536,
+   "macs_per_tile": 65536,
+   "n": 32,
+   "port": "stream_burst",
+   "taps_per_cycle": 1,
+   "why": null
+  },
+  {
+   "klen": 16384,
+   "legal": false,
+   "macs_needed_for_this_size": 32,
+   "macs_per_tile": 65536,
+   "n": 2,
+   "port": "stream_wide",
+   "taps_per_cycle": 2,
+   "why": "klen_build 16384 outside 0..4096"
+  },
+  {
+   "klen": 4096,
+   "legal": true,
+   "macs_needed_for_this_size": 256,
+   "macs_per_tile": 65536,
+   "n": 4,
+   "port": "stream_wide",
+   "taps_per_cycle": 2,
+   "why": null
+  },
+  {
+   "klen": 1024,
+   "legal": true,
+   "macs_needed_for_this_size": 2048,
+   "macs_per_tile": 65536,
+   "n": 8,
+   "port": "stream_wide",
+   "taps_per_cycle": 2,
+   "why": null
+  },
+  {
+   "klen": 256,
+   "legal": true,
+   "macs_needed_for_this_size": 16384,
+   "macs_per_tile": 65536,
+   "n": 16,
+   "port": "stream_wide",
+   "taps_per_cycle": 2,
+   "why": null
+  },
+  {
+   "klen": 64,
+   "legal": false,
+   "macs_needed_for_this_size": 131072,
+   "macs_per_tile": 65536,
+   "n": 32,
+   "port": "stream_wide",
+   "taps_per_cycle": 2,
+   "why": "the wide port needs klen_build >= 4N = 128 on this fabric (two taps a cycle): its tile period is klen/2 = 32 cycles and the burst readout is 2N-1 cycles long, so the readout has to fit inside the tile it belongs to (klen_build = 64)"
+  }
+ ],
+ "generation": 10,
+ "macs_per_tile": [
+  1024,
+  4096,
+  16384,
+  65536
+ ],
+ "refusals": [
+  {
+   "klen": 16,
+   "macs_per_tile": 4096,
+   "n": 16,
+   "port": "stream_burst",
+   "taps_per_cycle": 1,
+   "why": "the burst readout needs klen_build >= 2N = 32 on this fabric: its burst is 2N-1 cycles long and has to fit inside one tile period (klen_build = 16)"
+  },
+  {
+   "klen": 4,
+   "macs_per_tile": 4096,
+   "n": 32,
+   "port": "stream_burst",
+   "taps_per_cycle": 1,
+   "why": "the burst readout needs klen_build >= 2N = 64 on this fabric: its burst is 2N-1 cycles long and has to fit inside one tile period (klen_build = 4)"
+  },
+  {
+   "klen": 16,
+   "macs_per_tile": 4096,
+   "n": 16,
+   "port": "stream_wide",
+   "taps_per_cycle": 2,
+   "why": "the wide port needs klen_build >= 4N = 64 on this fabric (two taps a cycle): its tile period is klen/2 = 8 cycles and the burst readout is 2N-1 cycles long, so the readout has to fit inside the tile it belongs to (klen_build = 16)"
+  },
+  {
+   "klen": 4,
+   "macs_per_tile": 4096,
+   "n": 32,
+   "port": "stream_wide",
+   "taps_per_cycle": 2,
+   "why": "the wide port needs klen_build >= 4N = 128 on this fabric (two taps a cycle): its tile period is klen/2 = 2 cycles and the burst readout is 2N-1 cycles long, so the readout has to fit inside the tile it belongs to (klen_build = 4)"
+  },
+  {
+   "klen": 16,
+   "macs_per_tile": 16384,
+   "n": 32,
+   "port": "stream_burst",
+   "taps_per_cycle": 1,
+   "why": "the burst readout needs klen_build >= 2N = 64 on this fabric: its burst is 2N-1 cycles long and has to fit inside one tile period (klen_build = 16)"
+  },
+  {
+   "klen": 16,
+   "macs_per_tile": 16384,
+   "n": 32,
+   "port": "stream_wide",
+   "taps_per_cycle": 2,
+   "why": "the wide port needs klen_build >= 4N = 128 on this fabric (two taps a cycle): its tile period is klen/2 = 8 cycles and the burst readout is 2N-1 cycles long, so the readout has to fit inside the tile it belongs to (klen_build = 16)"
+  }
+ ],
+ "rows": [
+  {
+   "area_um2": 21239.12,
+   "cells": 2791.0,
+   "cells_per_element": 697.75,
+   "cells_per_mac_per_cycle": 697.75,
+   "cycles_for_one_image": 1024.0,
+   "digest": "2bc10a4b05a6",
+   "elements": 4,
+   "interval_cycles": 1024.0,
+   "klen_build": 1024,
+   "latency_check": "agrees",
+   "macs_per_cycle": 4,
+   "macs_per_tile": 4096,
+   "n": 2,
+   "port": "stream_burst",
+   "readout_cycles_per_tile": 3,
+   "readout_utilisation": 0.0029296875,
+   "record": {
+    "arch": {
+     "acc": {
+      "readout": "direct",
+      "style": "per_pe",
+      "width": 32
+     },
+     "cols": 2,
+     "dataflow": "output_stationary",
+     "klen_build": 1024,
+     "pe": {
+      "acc_width": 32,
+      "style": "fwd",
+      "width": 8
+     },
+     "port": "stream_burst",
+     "rows": 2,
+     "schedule": "wavefront",
+     "skew": {
+      "style": "ladder"
+     }
+    },
+    "candidate": "g10_m4096_n2_burst_k1024",
+    "digest": "2bc10a4b05a6",
+    "generation": 10,
+    "mutation": "size sweep: 4096 MACs per tile on an 2 by 2 array",
+    "parents": [
+     "g8_wide_g7_burst_g5_stream_gen0_mesh8x8"
+    ],
+    "synth": {
+     "area_um2": 21239.12,
+     "array_rows": 2,
+     "cells": 2791,
+     "corner": "tt_025C_1v80",
+     "flops": 209,
+     "library": "sky130_fd_sc_hd__tt_025C_1v80_nolp.lib",
+     "period_ps": 5000,
+     "simulated_at": "N=4, by chip/tb/tb_systolic_array.v",
+     "status": "ok",
+     "tier": "synth",
+     "top": "systolic_array"
+    },
+    "verify": {
+     "accumulators_checked": 32,
+     "bench": "genesis/emit_bench.py, generated for contract stream_burst",
+     "bench_declared_latency": 1024,
+     "bench_kind": "generated",
+     "bench_sha256": "065a76d0c939a53e2a239a519588056e205ad5d582deffde29f2be346e461ba2",
+     "latency_at_bench_n": 1024,
+     "latency_at_spec_n": 1024,
+     "latency_check": "agrees",
+     "latency_measured_at_bench_n": 1024,
+     "latency_rule": "klen (tile period at one tap per cycle: the drain is gone and the next tile starts at once)",
+     "macs_exercised": 32768,
+     "mismatches": 0,
+     "port_contract": "stream_burst",
+     "status": "pass",
+     "tier": "rtl_sim",
+     "tiles": 8
+    }
+   },
+   "taps_per_cycle": 1,
+   "verified": true
+  },
+  {
+   "area_um2": 84547.3376,
+   "cells": 11179.0,
+   "cells_per_element": 698.6875,
+   "cells_per_mac_per_cycle": 698.6875,
+   "cycles_for_one_image": 256.0,
+   "digest": "2dce6e1ff9cf",
+   "elements": 16,
+   "interval_cycles": 256.0,
+   "klen_build": 256,
+   "latency_check": "agrees",
+   "macs_per_cycle": 16,
+   "macs_per_tile": 4096,
+   "n": 4,
+   "port": "stream_burst",
+   "readout_cycles_per_tile": 7,
+   "readout_utilisation": 0.02734375,
+   "record": {
+    "arch": {
+     "acc": {
+      "readout": "direct",
+      "style": "per_pe",
+      "width": 32
+     },
+     "cols": 4,
+     "dataflow": "output_stationary",
+     "klen_build": 256,
+     "pe": {
+      "acc_width": 32,
+      "style": "fwd",
+      "width": 8
+     },
+     "port": "stream_burst",
+     "rows": 4,
+     "schedule": "wavefront",
+     "skew": {
+      "style": "ladder"
+     }
+    },
+    "candidate": "g10_m4096_n4_burst_k256",
+    "digest": "2dce6e1ff9cf",
+    "generation": 10,
+    "mutation": "size sweep: 4096 MACs per tile on an 4 by 4 array",
+    "parents": [
+     "g8_wide_g7_burst_g5_stream_gen0_mesh8x8"
+    ],
+    "synth": {
+     "area_um2": 84547.3376,
+     "array_rows": 4,
+     "cells": 11179,
+     "corner": "tt_025C_1v80",
+     "flops": 833,
+     "library": "sky130_fd_sc_hd__tt_025C_1v80_nolp.lib",
+     "period_ps": 5000,
+     "simulated_at": "N=4, by chip/tb/tb_systolic_array.v",
+     "status": "ok",
+     "tier": "synth",
+     "top": "systolic_array"
+    },
+    "verify": {
+     "accumulators_checked": 128,
+     "bench": "genesis/emit_bench.py, generated for contract stream_burst",
+     "bench_declared_latency": 256,
+     "bench_kind": "generated",
+     "bench_sha256": "6601fcba5a3eb82d2640fb98f5818fa8ba325156a1badb35c7c75a7e90dca552",
+     "latency_at_bench_n": 256,
+     "latency_at_spec_n": 256,
+     "latency_check": "agrees",
+     "latency_measured_at_bench_n": 256,
+     "latency_rule": "klen (tile period at one tap per cycle: the drain is gone and the next tile starts at once)",
+     "macs_exercised": 32768,
+     "mismatches": 0,
+     "port_contract": "stream_burst",
+     "status": "pass",
+     "tier": "rtl_sim",
+     "tiles": 8
+    }
+   },
+   "taps_per_cycle": 1,
+   "verified": true
+  },
+  {
+   "area_um2": 337835.2608,
+   "cells": 45320.0,
+   "cells_per_element": 708.125,
+   "cells_per_mac_per_cycle": 708.125,
+   "cycles_for_one_image": 64.0,
+   "digest": "c36e6a385f5d",
+   "elements": 64,
+   "interval_cycles": 64.0,
+   "klen_build": 64,
+   "latency_check": "agrees",
+   "macs_per_cycle": 64,
+   "macs_per_tile": 4096,
+   "n": 8,
+   "port": "stream_burst",
+   "readout_cycles_per_tile": 15,
+   "readout_utilisation": 0.234375,
+   "record": {
+    "arch": {
+     "acc": {
+      "readout": "direct",
+      "style": "per_pe",
+      "width": 32
+     },
+     "cols": 8,
+     "dataflow": "output_stationary",
+     "klen_build": 64,
+     "pe": {
+      "acc_width": 32,
+      "style": "fwd",
+      "width": 8
+     },
+     "port": "stream_burst",
+     "rows": 8,
+     "schedule": "wavefront",
+     "skew": {
+      "style": "ladder"
+     }
+    },
+    "candidate": "sl_burst_k64",
+    "digest": "c36e6a385f5d",
+    "generation": 4,
+    "mutation": "self learner probe: stream_burst at klen 64 on g9_ladder_g7_burst_g5_stream_gen0_",
+    "parents": [
+     "g9_ladder_g7_burst_g5_stream_gen0_mesh8x8"
+    ],
+    "synth": {
+     "area_um2": 337835.2608,
+     "array_rows": 8,
+     "cells": 45320,
+     "corner": "tt_025C_1v80",
+     "flops": 3425,
+     "library": "sky130_fd_sc_hd__tt_025C_1v80_nolp.lib",
+     "period_ps": 5000,
+     "simulated_at": "N=4, by chip/tb/tb_systolic_array.v",
+     "status": "ok",
+     "tier": "synth",
+     "top": "systolic_array"
+    },
+    "verify": {
+     "accumulators_checked": 512,
+     "bench": "genesis/emit_bench.py, generated for contract stream_burst",
+     "bench_declared_latency": 64,
+     "bench_kind": "generated",
+     "bench_sha256": "9f4f95a4b47623eb0145ed7a871949e3e12890c0816582194e8800785e96c809",
+     "latency_at_bench_n": 64,
+     "latency_at_spec_n": 64,
+     "latency_check": "agrees",
+     "latency_measured_at_bench_n": 64,
+     "latency_rule": "klen (tile period at one tap per cycle: the drain is gone and the next tile starts at once)",
+     "macs_exercised": 32768,
+     "mismatches": 0,
+     "port_contract": "stream_burst",
+     "status": "pass",
+     "tier": "rtl_sim",
+     "tiles": 8
+    }
+   },
+   "taps_per_cycle": 1,
+   "verified": true
+  },
+  {
+   "area_um2": 34549.3856,
+   "cells": 4717.0,
+   "cells_per_element": 1179.25,
+   "cells_per_mac_per_cycle": 589.625,
+   "cycles_for_one_image": 512.0,
+   "digest": "b23f1e63af88",
+   "elements": 4,
+   "interval_cycles": 512.0,
+   "klen_build": 1024,
+   "latency_check": "agrees",
+   "macs_per_cycle": 8,
+   "macs_per_tile": 4096,
+   "n": 2,
+   "port": "stream_wide",
+   "readout_cycles_per_tile": 3,
+   "readout_utilisation": 0.005859375,
+   "record": {
+    "arch": {
+     "acc": {
+      "readout": "direct",
+      "style": "per_pe",
+      "width": 32
+     },
+     "cols": 2,
+     "dataflow": "output_stationary",
+     "klen_build": 1024,
+     "pe": {
+      "acc_width": 32,
+      "style": "fwd",
+      "width": 8
+     },
+     "port": "stream_wide",
+     "rows": 2,
+     "schedule": "wavefront",
+     "skew": {
+      "style": "ladder"
+     },
+     "taps_per_cycle": 2
+    },
+    "candidate": "g10_m4096_n2_wide_k1024",
+    "digest": "b23f1e63af88",
+    "generation": 10,
+    "mutation": "size sweep: 4096 MACs per tile on an 2 by 2 array",
+    "parents": [
+     "g8_wide_g7_burst_g5_stream_gen0_mesh8x8"
+    ],
+    "synth": {
+     "area_um2": 34549.3856,
+     "array_rows": 2,
+     "cells": 4717,
+     "corner": "tt_025C_1v80",
+     "flops": 257,
+     "library": "sky130_fd_sc_hd__tt_025C_1v80_nolp.lib",
+     "period_ps": 5000,
+     "simulated_at": "N=4, by chip/tb/tb_systolic_array.v",
+     "status": "ok",
+     "tier": "synth",
+     "top": "systolic_array"
+    },
+    "verify": {
+     "accumulators_checked": 32,
+     "bench": "genesis/emit_bench.py, generated for contract stream_wide",
+     "bench_declared_latency": 512,
+     "bench_kind": "generated",
+     "bench_sha256": "9b603aeb5ec433bdf685e7c449cb58f8652f29ee4ea19005a0f06733f5a1eb77",
+     "latency_at_bench_n": 512,
+     "latency_at_spec_n": 512,
+     "latency_check": "agrees",
+     "latency_measured_at_bench_n": 512,
+     "latency_rule": "klen / 2 (tile period at two taps per cycle: the drain is gone and the port hands over two taps a cycle, so a tile arrives in half the cycles its taps would take one at a time)",
+     "macs_exercised": 32768,
+     "mismatches": 0,
+     "port_contract": "stream_wide",
+     "status": "pass",
+     "tier": "rtl_sim",
+     "tiles": 8
+    }
+   },
+   "taps_per_cycle": 2,
+   "verified": true
+  },
+  {
+   "area_um2": 140594.8416,
+   "cells": 19307.0,
+   "cells_per_element": 1206.6875,
+   "cells_per_mac_per_cycle": 603.34375,
+   "cycles_for_one_image": 128.0,
+   "digest": "1561bacdfd81",
+   "elements": 16,
+   "interval_cycles": 128.0,
+   "klen_build": 256,
+   "latency_check": "agrees",
+   "macs_per_cycle": 32,
+   "macs_per_tile": 4096,
+   "n": 4,
+   "port": "stream_wide",
+   "readout_cycles_per_tile": 7,
+   "readout_utilisation": 0.0546875,
+   "record": {
+    "arch": {
+     "acc": {
+      "readout": "direct",
+      "style": "per_pe",
+      "width": 32
+     },
+     "cols": 4,
+     "dataflow": "output_stationary",
+     "klen_build": 256,
+     "pe": {
+      "acc_width": 32,
+      "style": "fwd",
+      "width": 8
+     },
+     "port": "stream_wide",
+     "rows": 4,
+     "schedule": "wavefront",
+     "skew": {
+      "style": "ladder"
+     },
+     "taps_per_cycle": 2
+    },
+    "candidate": "g10_m4096_n4_wide_k256",
+    "digest": "1561bacdfd81",
+    "generation": 10,
+    "mutation": "size sweep: 4096 MACs per tile on an 4 by 4 array",
+    "parents": [
+     "g8_wide_g7_burst_g5_stream_gen0_mesh8x8"
+    ],
+    "synth": {
+     "area_um2": 140594.8416,
+     "array_rows": 4,
+     "cells": 19307,
+     "corner": "tt_025C_1v80",
+     "flops": 1121,
+     "library": "sky130_fd_sc_hd__tt_025C_1v80_nolp.lib",
+     "period_ps": 5000,
+     "simulated_at": "N=4, by chip/tb/tb_systolic_array.v",
+     "status": "ok",
+     "tier": "synth",
+     "top": "systolic_array"
+    },
+    "verify": {
+     "accumulators_checked": 128,
+     "bench": "genesis/emit_bench.py, generated for contract stream_wide",
+     "bench_declared_latency": 128,
+     "bench_kind": "generated",
+     "bench_sha256": "cccf93ef802c898f6b960257079b895d3251c7daf81dd9dfc0f6922b9ff7f47b",
+     "latency_at_bench_n": 128,
+     "latency_at_spec_n": 128,
+     "latency_check": "agrees",
+     "latency_measured_at_bench_n": 128,
+     "latency_rule": "klen / 2 (tile period at two taps per cycle: the drain is gone and the port hands over two taps a cycle, so a tile arrives in half the cycles its taps would take one at a time)",
+     "macs_exercised": 32768,
+     "mismatches": 0,
+     "port_contract": "stream_wide",
+     "status": "pass",
+     "tier": "rtl_sim",
+     "tiles": 8
+    }
+   },
+   "taps_per_cycle": 2,
+   "verified": true
+  },
+  {
+   "area_um2": 570234.4,
+   "cells": 78926.0,
+   "cells_per_element": 1233.21875,
+   "cells_per_mac_per_cycle": 616.609375,
+   "cycles_for_one_image": 32.0,
+   "digest": "a3a6c9ed8bf9",
+   "elements": 64,
+   "interval_cycles": 32.0,
+   "klen_build": 64,
+   "latency_check": "agrees",
+   "macs_per_cycle": 128,
+   "macs_per_tile": 4096,
+   "n": 8,
+   "port": "stream_wide",
+   "readout_cycles_per_tile": 15,
+   "readout_utilisation": 0.46875,
+   "record": {
+    "arch": {
+     "acc": {
+      "readout": "direct",
+      "style": "per_pe",
+      "width": 32
+     },
+     "cols": 8,
+     "dataflow": "output_stationary",
+     "klen_build": 64,
+     "pe": {
+      "acc_width": 32,
+      "style": "fwd",
+      "width": 8
+     },
+     "port": "stream_wide",
+     "rows": 8,
+     "schedule": "wavefront",
+     "skew": {
+      "style": "ladder"
+     },
+     "taps_per_cycle": 2
+    },
+    "candidate": "sl_wide_k64",
+    "digest": "a3a6c9ed8bf9",
+    "generation": 4,
+    "mutation": "self learner probe: stream_wide at klen 64 on g9_ladder_g7_burst_g5_stream_gen0_",
+    "parents": [
+     "g9_ladder_g7_burst_g5_stream_gen0_mesh8x8"
+    ],
+    "synth": {
+     "area_um2": 570234.4,
+     "array_rows": 8,
+     "cells": 78926,
+     "corner": "tt_025C_1v80",
+     "flops": 4769,
+     "library": "sky130_fd_sc_hd__tt_025C_1v80_nolp.lib",
+     "period_ps": 5000,
+     "simulated_at": "N=4, by chip/tb/tb_systolic_array.v",
+     "status": "ok",
+     "tier": "synth",
+     "top": "systolic_array"
+    },
+    "verify": {
+     "accumulators_checked": 512,
+     "bench": "genesis/emit_bench.py, generated for contract stream_wide",
+     "bench_declared_latency": 32,
+     "bench_kind": "generated",
+     "bench_sha256": "cb11e5333b94258ca62abd045f2a24db82982a9f2b9ac1098195c8005b5343d5",
+     "latency_at_bench_n": 32,
+     "latency_at_spec_n": 32,
+     "latency_check": "agrees",
+     "latency_measured_at_bench_n": 32,
+     "latency_rule": "klen / 2 (tile period at two taps per cycle: the drain is gone and the port hands over two taps a cycle, so a tile arrives in half the cycles its taps would take one at a time)",
+     "macs_exercised": 32768,
+     "mismatches": 0,
+     "port_contract": "stream_wide",
+     "status": "pass",
+     "tier": "rtl_sim",
+     "tiles": 8
+    }
+   },
+   "taps_per_cycle": 2,
+   "verified": true
+  },
+  {
+   "area_um2": 21271.6512,
+   "cells": 2794.0,
+   "cells_per_element": 698.5,
+   "cells_per_mac_per_cycle": 698.5,
+   "cycles_for_one_image": 1024.0,
+   "digest": "0fb094436a0d",
+   "elements": 4,
+   "interval_cycles": 4096.0,
+   "klen_build": 4096,
+   "latency_check": "agrees",
+   "macs_per_cycle": 4,
+   "macs_per_tile": 16384,
+   "n": 2,
+   "port": "stream_burst",
+   "readout_cycles_per_tile": 3,
+   "readout_utilisation": 0.000732421875,
+   "record": {
+    "arch": {
+     "acc": {
+      "readout": "direct",
+      "style": "per_pe",
+      "width": 32
+     },
+     "cols": 2,
+     "dataflow": "output_stationary",
+     "klen_build": 4096,
+     "pe": {
+      "acc_width": 32,
+      "style": "fwd",
+      "width": 8
+     },
+     "port": "stream_burst",
+     "rows": 2,
+     "schedule": "wavefront",
+     "skew": {
+      "style": "ladder"
+     }
+    },
+    "candidate": "g10_m16384_n2_burst_k4096",
+    "digest": "0fb094436a0d",
+    "generation": 10,
+    "mutation": "size sweep: 16384 MACs per tile on an 2 by 2 array",
+    "parents": [
+     "g8_wide_g7_burst_g5_stream_gen0_mesh8x8"
+    ],
+    "synth": {
+     "area_um2": 21271.6512,
+     "array_rows": 2,
+     "cells": 2794,
+     "corner": "tt_025C_1v80",
+     "flops": 209,
+     "library": "sky130_fd_sc_hd__tt_025C_1v80_nolp.lib",
+     "period_ps": 5000,
+     "simulated_at": "N=4, by chip/tb/tb_systolic_array.v",
+     "status": "ok",
+     "tier": "synth",
+     "top": "systolic_array"
+    },
+    "verify": {
+     "accumulators_checked": 32,
+     "bench": "genesis/emit_bench.py, generated for contract stream_burst",
+     "bench_declared_latency": 4096,
+     "bench_kind": "generated",
+     "bench_sha256": "a0498edc9f28e93c81618e8f31e0a6b41fe8a2ceb8eb98050c37500ecc582778",
+     "latency_at_bench_n": 4096,
+     "latency_at_spec_n": 4096,
+     "latency_check": "agrees",
+     "latency_measured_at_bench_n": 4096,
+     "latency_rule": "klen (tile period at one tap per cycle: the drain is gone and the next tile starts at once)",
+     "macs_exercised": 131072,
+     "mismatches": 0,
+     "port_contract": "stream_burst",
+     "status": "pass",
+     "tier": "rtl_sim",
+     "tiles": 8
+    }
+   },
+   "taps_per_cycle": 1,
+   "verified": true
+  },
+  {
+   "area_um2": 84242.0448,
+   "cells": 11200.0,
+   "cells_per_element": 700.0,
+   "cells_per_mac_per_cycle": 700.0,
+   "cycles_for_one_image": 256.0,
+   "digest": "e42cf9bf39c6",
+   "elements": 16,
+   "interval_cycles": 1024.0,
+   "klen_build": 1024,
+   "latency_check": "agrees",
+   "macs_per_cycle": 16,
+   "macs_per_tile": 16384,
+   "n": 4,
+   "port": "stream_burst",
+   "readout_cycles_per_tile": 7,
+   "readout_utilisation": 0.0068359375,
+   "record": {
+    "arch": {
+     "acc": {
+      "readout": "direct",
+      "style": "per_pe",
+      "width": 32
+     },
+     "cols": 4,
+     "dataflow": "output_stationary",
+     "klen_build": 1024,
+     "pe": {
+      "acc_width": 32,
+      "style": "fwd",
+      "width": 8
+     },
+     "port": "stream_burst",
+     "rows": 4,
+     "schedule": "wavefront",
+     "skew": {
+      "style": "ladder"
+     }
+    },
+    "candidate": "g10_m16384_n4_burst_k1024",
+    "digest": "e42cf9bf39c6",
+    "generation": 10,
+    "mutation": "size sweep: 16384 MACs per tile on an 4 by 4 array",
+    "parents": [
+     "g8_wide_g7_burst_g5_stream_gen0_mesh8x8"
+    ],
+    "synth": {
+     "area_um2": 84242.0448,
+     "array_rows": 4,
+     "cells": 11200,
+     "corner": "tt_025C_1v80",
+     "flops": 833,
+     "library": "sky130_fd_sc_hd__tt_025C_1v80_nolp.lib",
+     "period_ps": 5000,
+     "simulated_at": "N=4, by chip/tb/tb_systolic_array.v",
+     "status": "ok",
+     "tier": "synth",
+     "top": "systolic_array"
+    },
+    "verify": {
+     "accumulators_checked": 128,
+     "bench": "genesis/emit_bench.py, generated for contract stream_burst",
+     "bench_declared_latency": 1024,
+     "bench_kind": "generated",
+     "bench_sha256": "23c3a26206697bf8a4acfc735d7b6d803b13ad1027a6c54a3dc8a0ca251216b4",
+     "latency_at_bench_n": 1024,
+     "latency_at_spec_n": 1024,
+     "latency_check": "agrees",
+     "latency_measured_at_bench_n": 1024,
+     "latency_rule": "klen (tile period at one tap per cycle: the drain is gone and the next tile starts at once)",
+     "macs_exercised": 131072,
+     "mismatches": 0,
+     "port_contract": "stream_burst",
+     "status": "pass",
+     "tier": "rtl_sim",
+     "tiles": 8
+    }
+   },
+   "taps_per_cycle": 1,
+   "verified": true
+  },
+  {
+   "area_um2": 337198.4,
+   "cells": 45220.0,
+   "cells_per_element": 706.5625,
+   "cells_per_mac_per_cycle": 706.5625,
+   "cycles_for_one_image": 64.0,
+   "digest": "dd728314f914",
+   "elements": 64,
+   "interval_cycles": 256.0,
+   "klen_build": 256,
+   "latency_check": "agrees",
+   "macs_per_cycle": 64,
+   "macs_per_tile": 16384,
+   "n": 8,
+   "port": "stream_burst",
+   "readout_cycles_per_tile": 15,
+   "readout_utilisation": 0.05859375,
+   "record": {
+    "arch": {
+     "acc": {
+      "readout": "direct",
+      "style": "per_pe",
+      "width": 32
+     },
+     "cols": 8,
+     "dataflow": "output_stationary",
+     "klen_build": 256,
+     "pe": {
+      "acc_width": 32,
+      "style": "fwd",
+      "width": 8
+     },
+     "port": "stream_burst",
+     "rows": 8,
+     "schedule": "wavefront",
+     "skew": {
+      "style": "ladder"
+     }
+    },
+    "candidate": "g10_m16384_n8_burst_k256",
+    "digest": "dd728314f914",
+    "generation": 10,
+    "mutation": "size sweep: 16384 MACs per tile on an 8 by 8 array",
+    "parents": [
+     "g8_wide_g7_burst_g5_stream_gen0_mesh8x8"
+    ],
+    "synth": {
+     "area_um2": 337198.4,
+     "array_rows": 8,
+     "cells": 45220,
+     "corner": "tt_025C_1v80",
+     "flops": 3425,
+     "library": "sky130_fd_sc_hd__tt_025C_1v80_nolp.lib",
+     "period_ps": 5000,
+     "simulated_at": "N=4, by chip/tb/tb_systolic_array.v",
+     "status": "ok",
+     "tier": "synth",
+     "top": "systolic_array"
+    },
+    "verify": {
+     "accumulators_checked": 512,
+     "bench": "genesis/emit_bench.py, generated for contract stream_burst",
+     "bench_declared_latency": 256,
+     "bench_kind": "generated",
+     "bench_sha256": "ccf63db371bbe034dd6ac72b59d3d1f8a5465b23cdacdc40298d19358e43c347",
+     "latency_at_bench_n": 256,
+     "latency_at_spec_n": 256,
+     "latency_check": "agrees",
+     "latency_measured_at_bench_n": 256,
+     "latency_rule": "klen (tile period at one tap per cycle: the drain is gone and the next tile starts at once)",
+     "macs_exercised": 131072,
+     "mismatches": 0,
+     "port_contract": "stream_burst",
+     "status": "pass",
+     "tier": "rtl_sim",
+     "tiles": 8
+    }
+   },
+   "taps_per_cycle": 1,
+   "verified": true
+  },
+  {
+   "area_um2": 1356405.9008,
+   "cells": 181970.0,
+   "cells_per_element": 710.8203125,
+   "cells_per_mac_per_cycle": 710.8203125,
+   "cycles_for_one_image": 16.0,
+   "digest": "69b6ddc0045f",
+   "elements": 256,
+   "interval_cycles": 64.0,
+   "klen_build": 64,
+   "latency_check": "agrees",
+   "macs_per_cycle": 256,
+   "macs_per_tile": 16384,
+   "n": 16,
+   "port": "stream_burst",
+   "readout_cycles_per_tile": 31,
+   "readout_utilisation": 0.484375,
+   "record": {
+    "arch": {
+     "acc": {
+      "readout": "direct",
+      "style": "per_pe",
+      "width": 32
+     },
+     "cols": 16,
+     "dataflow": "output_stationary",
+     "klen_build": 64,
+     "pe": {
+      "acc_width": 32,
+      "style": "fwd",
+      "width": 8
+     },
+     "port": "stream_burst",
+     "rows": 16,
+     "schedule": "wavefront",
+     "skew": {
+      "style": "ladder"
+     }
+    },
+    "candidate": "g10_m16384_n16_burst_k64",
+    "digest": "69b6ddc0045f",
+    "generation": 10,
+    "mutation": "size sweep: 16384 MACs per tile on an 16 by 16 array",
+    "parents": [
+     "g8_wide_g7_burst_g5_stream_gen0_mesh8x8"
+    ],
+    "synth": {
+     "area_um2": 1356405.9008,
+     "array_rows": 16,
+     "cells": 181970,
+     "corner": "tt_025C_1v80",
+     "flops": 13985,
+     "library": "sky130_fd_sc_hd__tt_025C_1v80_nolp.lib",
+     "period_ps": 5000,
+     "simulated_at": "N=4, by chip/tb/tb_systolic_array.v",
+     "status": "ok",
+     "tier": "synth",
+     "top": "systolic_array"
+    },
+    "verify": {
+     "accumulators_checked": 2048,
+     "bench": "genesis/emit_bench.py, generated for contract stream_burst",
+     "bench_declared_latency": 64,
+     "bench_kind": "generated",
+     "bench_sha256": "03b78633fea40cd7470ef4599504156506cb582924a70b0d52ad6cff8449ae18",
+     "latency_at_bench_n": 64,
+     "latency_at_spec_n": 64,
+     "latency_check": "agrees",
+     "latency_measured_at_bench_n": 64,
+     "latency_rule": "klen (tile period at one tap per cycle: the drain is gone and the next tile starts at once)",
+     "macs_exercised": 131072,
+     "mismatches": 0,
+     "port_contract": "stream_burst",
+     "status": "pass",
+     "tier": "rtl_sim",
+     "tiles": 8
+    }
+   },
+   "taps_per_cycle": 1,
+   "verified": true
+  },
+  {
+   "area_um2": 34533.12,
+   "cells": 4668.0,
+   "cells_per_element": 1167.0,
+   "cells_per_mac_per_cycle": 583.5,
+   "cycles_for_one_image": 512.0,
+   "digest": "e7f06a011d75",
+   "elements": 4,
+   "interval_cycles": 2048.0,
+   "klen_build": 4096,
+   "latency_check": "agrees",
+   "macs_per_cycle": 8,
+   "macs_per_tile": 16384,
+   "n": 2,
+   "port": "stream_wide",
+   "readout_cycles_per_tile": 3,
+   "readout_utilisation": 0.00146484375,
+   "record": {
+    "arch": {
+     "acc": {
+      "readout": "direct",
+      "style": "per_pe",
+      "width": 32
+     },
+     "cols": 2,
+     "dataflow": "output_stationary",
+     "klen_build": 4096,
+     "pe": {
+      "acc_width": 32,
+      "style": "fwd",
+      "width": 8
+     },
+     "port": "stream_wide",
+     "rows": 2,
+     "schedule": "wavefront",
+     "skew": {
+      "style": "ladder"
+     },
+     "taps_per_cycle": 2
+    },
+    "candidate": "g10_m16384_n2_wide_k4096",
+    "digest": "e7f06a011d75",
+    "generation": 10,
+    "mutation": "size sweep: 16384 MACs per tile on an 2 by 2 array",
+    "parents": [
+     "g8_wide_g7_burst_g5_stream_gen0_mesh8x8"
+    ],
+    "synth": {
+     "area_um2": 34533.12,
+     "array_rows": 2,
+     "cells": 4668,
+     "corner": "tt_025C_1v80",
+     "flops": 257,
+     "library": "sky130_fd_sc_hd__tt_025C_1v80_nolp.lib",
+     "period_ps": 5000,
+     "simulated_at": "N=4, by chip/tb/tb_systolic_array.v",
+     "status": "ok",
+     "tier": "synth",
+     "top": "systolic_array"
+    },
+    "verify": {
+     "accumulators_checked": 32,
+     "bench": "genesis/emit_bench.py, generated for contract stream_wide",
+     "bench_declared_latency": 2048,
+     "bench_kind": "generated",
+     "bench_sha256": "17ea9c425a28c35ae9cb33eb852325ee6b40d70ba4efd28ebf9c339f15c8abd2",
+     "latency_at_bench_n": 2048,
+     "latency_at_spec_n": 2048,
+     "latency_check": "agrees",
+     "latency_measured_at_bench_n": 2048,
+     "latency_rule": "klen / 2 (tile period at two taps per cycle: the drain is gone and the port hands over two taps a cycle, so a tile arrives in half the cycles its taps would take one at a time)",
+     "macs_exercised": 131072,
+     "mismatches": 0,
+     "port_contract": "stream_wide",
+     "status": "pass",
+     "tier": "rtl_sim",
+     "tiles": 8
+    }
+   },
+   "taps_per_cycle": 2,
+   "verified": true
+  },
+  {
+   "area_um2": 140502.2528,
+   "cells": 19311.0,
+   "cells_per_element": 1206.9375,
+   "cells_per_mac_per_cycle": 603.46875,
+   "cycles_for_one_image": 128.0,
+   "digest": "09d68eee408b",
+   "elements": 16,
+   "interval_cycles": 512.0,
+   "klen_build": 1024,
+   "latency_check": "agrees",
+   "macs_per_cycle": 32,
+   "macs_per_tile": 16384,
+   "n": 4,
+   "port": "stream_wide",
+   "readout_cycles_per_tile": 7,
+   "readout_utilisation": 0.013671875,
+   "record": {
+    "arch": {
+     "acc": {
+      "readout": "direct",
+      "style": "per_pe",
+      "width": 32
+     },
+     "cols": 4,
+     "dataflow": "output_stationary",
+     "klen_build": 1024,
+     "pe": {
+      "acc_width": 32,
+      "style": "fwd",
+      "width": 8
+     },
+     "port": "stream_wide",
+     "rows": 4,
+     "schedule": "wavefront",
+     "skew": {
+      "style": "ladder"
+     },
+     "taps_per_cycle": 2
+    },
+    "candidate": "g10_m16384_n4_wide_k1024",
+    "digest": "09d68eee408b",
+    "generation": 10,
+    "mutation": "size sweep: 16384 MACs per tile on an 4 by 4 array",
+    "parents": [
+     "g8_wide_g7_burst_g5_stream_gen0_mesh8x8"
+    ],
+    "synth": {
+     "area_um2": 140502.2528,
+     "array_rows": 4,
+     "cells": 19311,
+     "corner": "tt_025C_1v80",
+     "flops": 1121,
+     "library": "sky130_fd_sc_hd__tt_025C_1v80_nolp.lib",
+     "period_ps": 5000,
+     "simulated_at": "N=4, by chip/tb/tb_systolic_array.v",
+     "status": "ok",
+     "tier": "synth",
+     "top": "systolic_array"
+    },
+    "verify": {
+     "accumulators_checked": 128,
+     "bench": "genesis/emit_bench.py, generated for contract stream_wide",
+     "bench_declared_latency": 512,
+     "bench_kind": "generated",
+     "bench_sha256": "321a299c66c2f31840b05f84325ecff398b20c3de16c6c7abcb560aa88166899",
+     "latency_at_bench_n": 512,
+     "latency_at_spec_n": 512,
+     "latency_check": "agrees",
+     "latency_measured_at_bench_n": 512,
+     "latency_rule": "klen / 2 (tile period at two taps per cycle: the drain is gone and the port hands over two taps a cycle, so a tile arrives in half the cycles its taps would take one at a time)",
+     "macs_exercised": 131072,
+     "mismatches": 0,
+     "port_contract": "stream_wide",
+     "status": "pass",
+     "tier": "rtl_sim",
+     "tiles": 8
+    }
+   },
+   "taps_per_cycle": 2,
+   "verified": true
+  },
+  {
+   "area_um2": 569721.408,
+   "cells": 78543.0,
+   "cells_per_element": 1227.234375,
+   "cells_per_mac_per_cycle": 613.6171875,
+   "cycles_for_one_image": 32.0,
+   "digest": "3e5615ac966e",
+   "elements": 64,
+   "interval_cycles": 128.0,
+   "klen_build": 256,
+   "latency_check": "agrees",
+   "macs_per_cycle": 128,
+   "macs_per_tile": 16384,
+   "n": 8,
+   "port": "stream_wide",
+   "readout_cycles_per_tile": 15,
+   "readout_utilisation": 0.1171875,
+   "record": {
+    "arch": {
+     "acc": {
+      "readout": "direct",
+      "style": "per_pe",
+      "width": 32
+     },
+     "cols": 8,
+     "dataflow": "output_stationary",
+     "klen_build": 256,
+     "pe": {
+      "acc_width": 32,
+      "style": "fwd",
+      "width": 8
+     },
+     "port": "stream_wide",
+     "rows": 8,
+     "schedule": "wavefront",
+     "skew": {
+      "style": "ladder"
+     },
+     "taps_per_cycle": 2
+    },
+    "candidate": "g10_m16384_n8_wide_k256",
+    "digest": "3e5615ac966e",
+    "generation": 10,
+    "mutation": "size sweep: 16384 MACs per tile on an 8 by 8 array",
+    "parents": [
+     "g8_wide_g7_burst_g5_stream_gen0_mesh8x8"
+    ],
+    "synth": {
+     "area_um2": 569721.408,
+     "array_rows": 8,
+     "cells": 78543,
+     "corner": "tt_025C_1v80",
+     "flops": 4769,
+     "library": "sky130_fd_sc_hd__tt_025C_1v80_nolp.lib",
+     "period_ps": 5000,
+     "simulated_at": "N=4, by chip/tb/tb_systolic_array.v",
+     "status": "ok",
+     "tier": "synth",
+     "top": "systolic_array"
+    },
+    "verify": {
+     "accumulators_checked": 512,
+     "bench": "genesis/emit_bench.py, generated for contract stream_wide",
+     "bench_declared_latency": 128,
+     "bench_kind": "generated",
+     "bench_sha256": "375b1a8eef675925e5b2e29af7534df95db13bf9935f8516984525abd6a7ca32",
+     "latency_at_bench_n": 128,
+     "latency_at_spec_n": 128,
+     "latency_check": "agrees",
+     "latency_measured_at_bench_n": 128,
+     "latency_rule": "klen / 2 (tile period at two taps per cycle: the drain is gone and the port hands over two taps a cycle, so a tile arrives in half the cycles its taps would take one at a time)",
+     "macs_exercised": 131072,
+     "mismatches": 0,
+     "port_contract": "stream_wide",
+     "status": "pass",
+     "tier": "rtl_sim",
+     "tiles": 8
+    }
+   },
+   "taps_per_cycle": 2,
+   "verified": true
+  },
+  {
+   "area_um2": null,
+   "cells": null,
+   "cells_per_element": null,
+   "cells_per_mac_per_cycle": null,
+   "cycles_for_one_image": 8.0,
+   "digest": "2df386c47210",
+   "elements": 256,
+   "interval_cycles": null,
+   "klen_build": 64,
+   "latency_check": "agrees",
+   "macs_per_cycle": 512,
+   "macs_per_tile": 16384,
+   "n": 16,
+   "port": "stream_wide",
+   "readout_cycles_per_tile": 31,
+   "readout_utilisation": 0.96875,
+   "record": {
+    "arch": {
+     "acc": {
+      "readout": "direct",
+      "style": "per_pe",
+      "width": 32
+     },
+     "cols": 16,
+     "dataflow": "output_stationary",
+     "klen_build": 64,
+     "pe": {
+      "acc_width": 32,
+      "style": "fwd",
+      "width": 8
+     },
+     "port": "stream_wide",
+     "rows": 16,
+     "schedule": "wavefront",
+     "skew": {
+      "style": "ladder"
+     },
+     "taps_per_cycle": 2
+    },
+    "candidate": "g10_m16384_n16_wide_k64",
+    "digest": "2df386c47210",
+    "generation": 10,
+    "mutation": "size sweep: 16384 MACs per tile on an 16 by 16 array",
+    "parents": [
+     "g8_wide_g7_burst_g5_stream_gen0_mesh8x8"
+    ],
+    "synth": {
+     "status": "failed",
+     "why": "es>\nRemoved a total of 70349 cells.\n\n5.23.3. Executing OPT_DFF pass (perform DFF optimizations).\n\n5.23.4. Executing OPT_CLEAN pass (remove unused cells and wires).\nFinding unused cells or wires in module \\systolic_array..\nRemoved 20789 unused cells and 68501 unused wires.\n<suppressed ~20790 debug messages>\n\n5.23.5. Finished fast OPT passes.\n\n5.24. Executing ABC pass (technology mapping using ABC)."
+    },
+    "verify": {
+     "accumulators_checked": 2048,
+     "bench": "genesis/emit_bench.py, generated for contract stream_wide",
+     "bench_declared_latency": 32,
+     "bench_kind": "generated",
+     "bench_sha256": "4ce2b3c3b729ae5fc288a02ee8e146930197800c7db0a68a6358b4faaacd6c14",
+     "latency_at_bench_n": 32,
+     "latency_at_spec_n": 32,
+     "latency_check": "agrees",
+     "latency_measured_at_bench_n": 32,
+     "latency_rule": "klen / 2 (tile period at two taps per cycle: the drain is gone and the port hands over two taps a cycle, so a tile arrives in half the cycles its taps would take one at a time)",
+     "macs_exercised": 131072,
+     "mismatches": 0,
+     "port_contract": "stream_wide",
+     "status": "pass",
+     "tier": "rtl_sim",
+     "tiles": 8
+    }
+   },
+   "taps_per_cycle": 2,
+   "verified": true
+  }
+ ],
+ "sizes": [
+  2,
+  4,
+  8,
+  16,
+  32
+ ],
+ "unmapped": [
+  {
+   "digest": "2df386c47210",
+   "klen_build": 64,
+   "macs_per_tile": 16384,
+   "n": 16,
+   "port": "stream_wide",
+   "verified": true,
+   "why": "ule \\systolic_array..\nRemoved 20789 unused cells and 68501 unused wires.\n<suppressed ~20790 debug messages>\n\n5.23.5. Finished fast OPT passes.\n\n5.24. Executing ABC pass (technology mapping using ABC)."
+  }
+ ],
+ "verdict": {
+  "cost_of_the_wide_option": {
+   "cells_per_element_added": {
+    "2x2": 481.5,
+    "4x4": 508.0,
+    "8x8": 525.09375
+   },
+   "stated": "the wide port's second multiplier path costs this much per element at every size measured, which is the generation 9 figure (520) re-derived at three sizes rather than quoted from one"
+  },
+  "cost_per_element": {
+   "stream_burst": {
+    "from": "2x2",
+    "growth_percent": 1.8732085274095311,
+    "points": {
+     "16x16": 710.8203125,
+     "2x2": 698.5,
+     "4x4": 700.0,
+     "8x8": 708.125
+    },
+    "to": "16x16"
+   },
+   "stream_wide": {
+    "from": "2x2",
+    "growth_percent": 5.674271636675243,
+    "points": {
+     "2x2": 1179.25,
+     "4x4": 1206.9375,
+     "8x8": 1233.21875
+    },
+    "to": "8x8"
+   }
+  },
+  "not_measured": {
+   "points": [
+    {
+     "digest": "2df386c47210",
+     "klen_build": 64,
+     "macs_per_tile": 16384,
+     "n": 16,
+     "port": "stream_wide",
+     "verified": true,
+     "why": "ule \\systolic_array..\nRemoved 20789 unused cells and 68501 unused wires.\n<suppressed ~20790 debug messages>\n\n5.23.5. Finished fast OPT passes.\n\n5.24. Executing ABC pass (technology mapping using ABC)."
+    }
+   ],
+   "stated": "legal and verified, and this machine could not map it: the mapping pass died inside abc, which is a limit of the measurement, not of the design"
+  },
+  "the_answer": {
+   "cheapest_per_unit_of_rate": {
+    "cells_per_mac_per_cycle": 583.5,
+    "digest": "e7f06a011d75",
+    "n": 2,
+    "port": "stream_wide"
+   },
+   "does_the_front_bend": "cost per unit of rate rises with the array, so the front bends upward as the array grows; it never bends downward, and there is no smaller fabric at the wide point's rate",
+   "largest_legal_size_at_the_products_arithmetic": 8,
+   "macs_per_tile_needed_for_16x16": 16384
+  },
+  "the_front": {
+   "candidates_at_or_above_the_wide_rate": [
+    "a3a6c9ed8bf9",
+    "69b6ddc0045f",
+    "3e5615ac966e"
+   ],
+   "cheaper_at_equal_rate": [],
+   "cheapest_per_unit_of_rate": {
+    "cells_per_mac_per_cycle": 583.5,
+    "digest": "e7f06a011d75",
+    "n": 2,
+    "port": "stream_wide"
+   },
+   "dearest_per_unit_of_rate": {
+    "cells_per_mac_per_cycle": 710.8203125,
+    "digest": "69b6ddc0045f",
+    "n": 16,
+    "port": "stream_burst"
+   },
+   "kill_criterion": "no candidate beats the wide point on cells at equal cycles",
+   "killed": true,
+   "spread_percent": 21.82010497000857
+  },
+  "the_mechanism": {
+   "boundary_law": {
+    "burst": "MACs per tile >= 2 N^3",
+    "exponent_measured": [
+     2.0,
+     4.0
+    ],
+    "wide": "MACs per tile >= 4 N^3"
+   },
+   "note": "the cube is not an assumption: it is N*N MACs per element times the 2N-1 cycle readout, and both terms are in the emitted RTL",
+   "stated": "a streaming fabric hands one anti-diagonal out per cycle, so the readout bus is busy 2N-1 cycles of every klen/taps, and two tiles have to fit",
+   "utilisation_at_the_shortest_legal_tile": {
+    "16x16_stream_burst": 0.96875,
+    "16x16_stream_wide": 0.96875,
+    "2x2_stream_burst": 0.75,
+    "2x2_stream_wide": 0.75,
+    "32x32_stream_burst": 0.984375,
+    "32x32_stream_wide": 0.984375,
+    "4x4_stream_burst": 0.875,
+    "4x4_stream_wide": 0.875,
+    "8x8_stream_burst": 0.9375,
+    "8x8_stream_wide": 0.9375
+   }
+  },
+  "the_narrow_point": {
+   "candidate": "sl_burst_k32",
+   "cells": 45397.0,
+   "cells_per_mac_per_cycle": 709.328125,
+   "digest": "d14952b25743",
+   "interval_cycles": 32.0,
+   "klen_build": 32,
+   "macs_per_cycle": 64
+  },
+  "the_wide_point": {
+   "candidate": "g8_wide_g7_burst_g5_stream_gen0_mesh8x8",
+   "cells": 78371.0,
+   "cells_per_mac_per_cycle": 612.2734375,
+   "digest": "d82a0cd85242",
+   "interval_cycles": 16.0,
+   "klen_build": 32,
+   "macs_per_cycle": 128
+  }
+ }
+}
