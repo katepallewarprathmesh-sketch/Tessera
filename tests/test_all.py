@@ -1334,10 +1334,15 @@ def main() -> int:
         _path = os.path.join(root_dir, "build/genesis", _d, "bench_gen.sv")
         if os.path.isfile(_path):
             _regen.append(emit_stream_bench(_spec) == open(_path).read())
-    check("every stored streaming bench is still what the emitter writes today",
-          _regen and all(_regen),
-          f"{sum(_regen)} of {len(_regen)} bit identical, so the re-derivation rule holds for "
-          "the contract that was broken")
+    if _regen:
+        check("every stored streaming bench is still what the emitter writes today",
+              all(_regen),
+              f"{sum(_regen)} of {len(_regen)} bit identical, so the re-derivation rule holds "
+              "for the contract that was broken")
+    else:
+        skip("every stored streaming bench is still what the emitter writes today",
+             "no build tree on this machine; the line above checks the same defect from the "
+             "emitted text alone")
 
     print("\n--- genesis ledger: a signature must survive a change of emitter ---")
     from genesis import emit as _ledger_emit, ledger as _ledger
