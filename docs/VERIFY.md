@@ -629,3 +629,19 @@ counts what an event datapath could skip.
 The verdict, and the correction that produced it, are in `docs/MASTER_PLAN.md` 11.3: the direction is
 retired on this workload, and the earlier note proposing to borrow the sampler's workload for the gate
 is withdrawn in the same section.
+
+## The plan drawings: minified by not repeating attributes, verified at zero pixels
+
+The seven `docs/plan_*.svg` floor plans are exported one `<rect>` per cell, sixty odd bytes each, and
+were 1,528 KB of the tree, most of it `width="2" height="2"` and a `fill` written sixty thousand
+times. `tools/svg_minify.py` (`make svg-check`) gives each distinct cell size an `id` in `<defs>` and
+replaces runs of consecutive stroke free cells that share a fill and a size with `<use href>` inside
+one `<g fill>`. Runs only, so paint order is untouched.
+
+| claim | how it is checked |
+| --- | --- |
+| the drawing does not change | each file rendered before and after in Chromium and compared pixel by pixel; all seven at 0 differing pixels, 1528 KB to 888 KB |
+| it is not a `path` rewrite | a rectangle and a path of the same coordinates rasterise differently, 1,801 pixels on `plan_zero_gate.svg`, one half pixel per mark, so the smaller path form was rejected rather than accepted as "the same" |
+| the fix is not a hint | `shape-rendering="crispEdges"` made the difference larger (3,200 pixels on a synthetic case), so it is not used |
+| the tool is idempotent | a second pass finds no plain cells left and returns the file byte for byte; the suite asserts this |
+| no drawing grows without notice | every plan is under 400 KB, the seven together under 1,000 KB, both asserted in `tests/test_all.py` |

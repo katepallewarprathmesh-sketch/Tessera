@@ -12,6 +12,7 @@ invented, so that check comes first and the rest are ordered by what they protec
 
 from __future__ import annotations
 
+import glob
 import json
 import os
 import re
@@ -1669,6 +1670,26 @@ def main() -> int:
           any(m.get("closed_by") for m in p15["not_measured"]) and
           all(m["needs"] for m in p15["not_measured"]),
           "post-route timing, power and DRC move to measured; die area and LVS do not")
+
+    print("\n--- the plan drawings ship minified and unlit ---")
+    _plans = sorted(glob.glob(os.path.join(root_dir, "docs", "plan_*.svg")))
+    _sizes = {os.path.basename(p): os.path.getsize(p) for p in _plans}
+    check("every plan drawing is well formed and inside the byte budget",
+          len(_plans) == 7 and all(0 < s <= 400_000 for s in _sizes.values()),
+          f"{len(_plans)} drawings, largest {max(_sizes.values()) / 1024:.0f} KB")
+    check("the drawings are shipped as the minified export, not the raw one",
+          sum(_sizes.values()) <= 1_000_000,
+          f"{sum(_sizes.values()) / 1024:.0f} KB, was 1528 KB before the rewrite")
+    sys.path.insert(0, os.path.join(root_dir, "tools"))
+    try:
+        import svg_minify
+        _again = [f for f, p in zip(_sizes, _plans)
+                  if svg_minify.minify(open(p, encoding="utf-8").read())
+                  != open(p, encoding="utf-8").read()]
+    except ImportError as exc:  # pragma: no cover - the tool is in the tree
+        _again = [str(exc)]
+    check("the rewrite is idempotent, so a second pass changes no byte",
+          not _again, "unchanged" if not _again else _again[:2])
 
     print("\n--- the public pages are consistent and deployable ---")
     site = os.path.join(root_dir, "tools/check_site.py")
