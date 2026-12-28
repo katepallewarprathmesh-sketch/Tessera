@@ -421,14 +421,39 @@ def browser_checks() -> None:
               const mesh = document.getElementById('mesh');
               const card = mesh.closest('.card').getBoundingClientRect();
               const m = mesh.getBoundingClientRect();
+              const head = document.getElementById('meshState');
               return {wrap: wrap.clientWidth, mesh: m.width, left: m.left - card.left,
-                      right: card.right - m.right};
+                      right: card.right - m.right,
+                      ratio: mesh.width / m.width, bitmap: mesh.width,
+                      headText: head ? head.textContent.trim() : '',
+                      headTop: head ? head.getBoundingClientRect().top - card.top : -1};
             }""")
             check(f"at {w} the working fills its panel, with a margin on both sides",
                   geo["mesh"] >= geo["wrap"] * 0.92 and geo["left"] >= 6
                   and geo["left"] <= geo["right"] + 40,
                   f'{geo["mesh"]:.0f} px of a {geo["wrap"]:.0f} px column')
+            check(f"at {w} the working bitmap is a whole multiple of its size",
+                  abs(geo["ratio"] - round(geo["ratio"])) < 1e-6
+                  and geo["ratio"] >= page.evaluate("devicePixelRatio") - 1e-6,
+                  f'{geo["bitmap"]} px bitmap for {geo["mesh"]:.0f} px of css')
+            check(f"at {w} the mesh's status line is text above the figure, not pixels in it",
+                  bool(geo["headText"]) and geo["headTop"] >= 0,
+                  geo["headText"] or "missing")
             page.close()
+
+        # a 3x phone screen must not be served a 2x bitmap: every cell edge then lands on a
+        # half pixel, and boxes that are the same size measure differently
+        page = browser.new_page(viewport={"width": 390, "height": 844}, device_scale_factor=3)
+        page.goto("file://" + os.path.join(ROOT, "index.html"), wait_until="load")
+        page.wait_for_timeout(700)
+        d3 = page.evaluate("""() => {
+          const m = document.getElementById('mesh');
+          return {dpr: devicePixelRatio, bitmap: m.width, css: m.getBoundingClientRect().width};
+        }""")
+        check("on a 3x screen the working is drawn at 3x, not upscaled from 2x",
+              d3["bitmap"] / d3["css"] >= d3["dpr"] - 1e-6 and abs(d3["bitmap"] % round(d3["css"])) < 2,
+              f'{d3["bitmap"]} px bitmap at dpr {d3["dpr"]:g} for {d3["css"]:.0f} px of css')
+        page.close()
 
         # the document pages fit a phone too: the display type is the largest thing on them,
         # so a headline that does not wrap is the failure this catches

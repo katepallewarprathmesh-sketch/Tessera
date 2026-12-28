@@ -270,6 +270,12 @@ function hardReset(){
 /* ------------------------------------------------------------------ canvas */
 const el = id => document.getElementById(id);
 const MONO = 'ui-monospace, Menlo, Consolas, monospace';
+/* A canvas is only sharp and even when its bitmap is a whole multiple of its CSS size.
+   2.75 and 3 are the common phone ratios and 1.25 and 1.5 the common laptop ones; capping
+   at 2 left every 3x screen upscaling a 2x bitmap, which put a one pixel wobble on every
+   cell edge -- boxes that are the same size measuring differently. Round up instead, and
+   stop at 3 so a 474 px figure is never more than an 1422 px bitmap. */
+const px = () => Math.max(1, Math.min(3, Math.ceil(window.devicePixelRatio || 1)));
 const mesh = el('mesh'), mctx = mesh.getContext('2d');
 let G = {cell:56, pad:14, w:480, h:480};
 let meshDirty = true;
@@ -281,7 +287,7 @@ function layoutMesh(){
   cell = Math.min(cell, window.innerWidth < 1100 ? 66 : 54);
   cell = Math.max(cell, 24);
   const w = rail + cell * N + 2 * pad;
-  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  const dpr = px();
   mesh.style.width = w + 'px'; mesh.style.height = w + 'px';
   mesh.width = Math.round(w * dpr); mesh.height = Math.round(w * dpr);
   mctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -311,7 +317,9 @@ let busyLanes = 0, curK = 0;
 
 function drawMesh(now){
   const {cell, pad, rail, w, h} = G;
-  const gap = Math.max(3, Math.round(cell * 0.08)), inner = cell - gap;
+  /* an even gap, so half of it is a whole number: on a 3x screen a .5 offset lands between
+     device pixels and feathers one edge of a cell that should be identical to its neighbour */
+  const gap = Math.max(4, 2 * Math.round(cell * 0.04)), inner = cell - gap;
   const live = (S.phase === 'conv1' || S.phase === 'conv2' || S.phase === 'dense');
   const c = S.lc;
   let p = 1;
@@ -417,13 +425,28 @@ function drawMesh(now){
   mctx.textAlign = 'right';
   mctx.fillText('A', x0 + N * cell - gap, pad - 3);
 
-  if(S.phase === 'done'){
-    mctx.fillStyle = '#3d5265'; mctx.font = `600 10px ${MONO}`;
-    mctx.textAlign = 'left'; mctx.textBaseline = 'bottom';
-    mctx.fillText(`idle · slot ${S.sel} pixels · INT8`, x0, pad - 3);
-    mctx.fillStyle = '#6dfaa8'; mctx.textAlign = 'right';
-    mctx.fillText(`${IMG - S.wrong}/${S.judged || IMG} correct`, x0 + N * cell - gap, pad - 3);
-  }
+  paintMeshHead();
+}
+
+/* The line above the mesh used to be drawn inside the canvas, on a baseline nine pixels
+   from the top edge, in the same band as the A label and the rail: half a line of type
+   wedged against the border, which is why the top of the panel read as cropped. It is
+   text, so it belongs in the document, where it is crisp, selectable, and cannot be
+   clipped by the bitmap. */
+let lastHead = '';
+function paintMeshHead(){
+  const live = (S.phase === 'conv1' || S.phase === 'conv2' || S.phase === 'dense');
+  const left = live ? `${LAYERS[S.layer].scaleName} · slot ${S.sel} · INT8`
+                    : `slot ${S.sel} pixels · INT8`;
+  const right = S.judged > 0
+    ? `${S.judged < IMG ? S.judged - S.wrong : IMG - S.wrong}/${S.judged < IMG ? S.judged : IMG} correct`
+    : '';
+  const key = left + '|' + right;
+  if(key === lastHead) return;
+  lastHead = key;
+  const a = el('meshState'), b = el('meshScore');
+  if(a) a.textContent = left;
+  if(b) b.textContent = right;
 }
 
 /* hover inspector */
@@ -908,7 +931,7 @@ function layoutKernels(){
   const rows = 8 / cols;
   const per = Math.max(26, Math.min(112, Math.floor((host - 20) / cols) - 12));
   const w = cols * (per + 12), h = rows * (per + 26);
-  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  const dpr = px();
   kc.style.width = w + 'px'; kc.style.height = h + 'px';
   kc.width = Math.round(w * dpr); kc.height = Math.round(h * dpr);
   kctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -953,7 +976,7 @@ function layoutFeatmaps(){
   const host = el('featmaps').parentElement.clientWidth || 500;
   const per = Math.max(24, Math.min(48, Math.floor((host - 46) / 8) - 6));
   const w = 40 + 8 * (per + 6), h = IMG * (per + 6) + 6;
-  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  const dpr = px();
   fm.style.width = w + 'px'; fm.style.height = h + 'px';
   fm.width = Math.round(w * dpr); fm.height = Math.round(h * dpr);
   fctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -1200,7 +1223,7 @@ function drawConfusion(){
   const host = cv.parentElement.clientWidth || 300;
   const per = Math.max(16, Math.min(28, Math.floor((host - 18) / CLS)));
   const w = 18 + CLS * per, h = 16 + CLS * per;
-  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  const dpr = px();
   cv.style.width = w + 'px'; cv.style.height = h + 'px';
   cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
   const c = cv.getContext('2d');

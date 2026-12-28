@@ -270,6 +270,12 @@ APP = """
   .stateGrid{align-items:start}
   .stateGrid > .card > .stateBody{flex:0 0 auto}
   .stateGrid > .card > .stateNote{margin-top:0}
+  /* the mesh's own status line: in the document, not drawn into the bitmap */
+  .meshHead{display:flex;justify-content:space-between;align-items:baseline;gap:10px;
+            font-family:var(--mono);font-size:10px;letter-spacing:.12em;text-transform:uppercase;
+            color:var(--dim2);padding:0 2px 8px}
+  .meshHead b{color:var(--ok);font-weight:600;letter-spacing:.06em;white-space:nowrap}
+  .meshHead b:empty{display:none}
   /* The three demo panels: each keeps its own height and its own rhythm. Stretching all
      three to the tallest and then spacing their blocks out left bands of dead space inside
      the short ones, which reads as a broken layout rather than as air. Both side columns give
