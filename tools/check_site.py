@@ -224,11 +224,12 @@ def static_checks() -> None:
     print("\n--- the type and the films are shipped, not borrowed ---")
     fonts = sorted(os.listdir(os.path.join(ROOT, "media/fonts"))) if \
         os.path.isdir(os.path.join(ROOT, "media/fonts")) else []
-    cuts = [f for f in fonts if f.endswith(".woff2")]
+    cuts = sorted(f for f in fonts if f.endswith(".woff2"))
     var = os.path.join(ROOT, "media/fonts/inter-var.woff2")
+    licences = [f for f in fonts if f.lower().startswith("ofl")]
     check("the typeface is served from this repository",
-          cuts == ["inter-var.woff2"] and os.path.exists(os.path.join(ROOT, "media/fonts/OFL.txt")),
-          f"{len(cuts)} file and the licence")
+          cuts == ["instrument-serif.woff2", "inter-var.woff2"] and len(licences) >= 2,
+          f"{len(cuts)} faces and {len(licences)} licences")
     magic = open(var, "rb").read(4) if os.path.exists(var) else b""
     check("the type is one variable file, not four copies of the same one",
           magic == b"wOF2" and os.path.getsize(var) <= 40_000,
@@ -238,6 +239,10 @@ def static_checks() -> None:
     check("the stylesheet declares the whole weight range",
           "font-weight:100 900" in theme_src and "inter-var.woff2" in theme_src,
           "a display size wants the weights between the four a subsetter would give it")
+    check("the display face is a shipped serif, set the neighbour's way",
+          "Instrument Serif" in theme_src and "text-transform:uppercase" in theme_src
+          and "--track-display:-.04em" in theme_src,
+          "serif, uppercase, -0.04em, leading .9")
     borrowed = []
     for p_ in PAGES:
         for m in re.finditer(r"https?://[^\s\"')]*(?:fonts|typekit|fontawesome)[^\s\"')]*",
@@ -245,7 +250,7 @@ def static_checks() -> None:
             borrowed.append(f"{p_}: {m.group(0)[:40]}")
     check("no page fetches a font from somebody else's server", not borrowed,
           "; ".join(borrowed[:2]) if borrowed else "a page that borrows a font reports its readers")
-    for f, budget, what in (("media/launch.mp4", 2_500_000, "the downloadable cut"),
+    for f, budget, what in (("media/launch.mp4", 1_500_000, "the cut as a file"),
                             ("media/motion.js", 60_000, "the drawing code")):
         path = os.path.join(ROOT, f)
         check(f"{what} is on disk and inside its budget",
@@ -388,8 +393,12 @@ def browser_checks() -> None:
               f'{state["filmW"]}x{state["filmH"]} canvas, {state["videos"]} video elements')
         check("the film does not draw while it is off screen",
               state["filmIdle"], "a picture nobody is looking at should not cost a core")
-        check("the film's clock reaches the reader", state["p1"] not in (None, "0"),
-              f'{state["p0"]} s -> {state["p1"]} s')
+        # the film used to print its own seconds and carry a caption naming the file. Both went:
+        # the frame is the film, and the hairline at its foot is where the reader is in the loop.
+        check("the film is the frame and nothing else: no counter, no caption under it",
+              page.query_selector("#filmPct") is None
+              and page.query_selector(".filmFrame figcaption") is None,
+              "the hairline is the only chrome")
         check("the page keeps painting while both pictures run", state["frames"] >= 40,
               f'{state["frames"]} frames in one second')
 
@@ -399,6 +408,27 @@ def browser_checks() -> None:
         overflow = page.evaluate("document.documentElement.scrollWidth - window.innerWidth")
         check("the demo page fits a phone", overflow <= 1, f"{overflow} px of overflow")
         page.close()
+
+        # the working figure has to fill the panel it sits in. It used to be capped at a 54 px
+        # cell at every width, which left it 526 px wide inside a 1048 px card and made the
+        # working read as a small cropped thing in a large blank panel.
+        for w in (1440, 1280):
+            page = browser.new_page(viewport={"width": w, "height": 1000})
+            page.goto("file://" + os.path.join(ROOT, "index.html"), wait_until="load")
+            page.wait_for_timeout(700)
+            geo = page.evaluate("""() => {
+              const wrap = document.getElementById('meshWrap');
+              const mesh = document.getElementById('mesh');
+              const card = mesh.closest('.card').getBoundingClientRect();
+              const m = mesh.getBoundingClientRect();
+              return {wrap: wrap.clientWidth, mesh: m.width, left: m.left - card.left,
+                      right: card.right - m.right};
+            }""")
+            check(f"at {w} the working fills its panel, with a margin on both sides",
+                  geo["mesh"] >= geo["wrap"] * 0.92 and geo["left"] >= 6
+                  and geo["left"] <= geo["right"] + 40,
+                  f'{geo["mesh"]:.0f} px of a {geo["wrap"]:.0f} px column')
+            page.close()
 
         # the document pages fit a phone too: the display type is the largest thing on them,
         # so a headline that does not wrap is the failure this catches

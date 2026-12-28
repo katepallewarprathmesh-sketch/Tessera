@@ -294,6 +294,18 @@ function rr(ctx, x, y, w, h, r){
 }
 const fmt = v => Math.abs(v) >= 100000 ? Math.round(v / 1000) + 'k'
               : Math.abs(v) >= 10000 ? (v / 1000).toFixed(1) + 'k' : String(v);
+/* A number in a cell has to fit inside the cell, whatever the panel is doing: measure the run
+   and step the size down until it does. Before this, a narrow column set "-12.6k" over the
+   cell border, which is how a working readout turns into a smudge. */
+function fitFont(ctx, s, maxW, startPx, weight){
+  let px = startPx;
+  while(px > 7){
+    ctx.font = `${weight} ${Math.round(px)}px ${MONO}`;
+    if(ctx.measureText(s).width <= maxW) break;
+    px -= 0.5;
+  }
+  return Math.round(px);
+}
 
 let busyLanes = 0, curK = 0;
 
@@ -325,7 +337,7 @@ function drawMesh(now){
         mctx.lineWidth = 1; mctx.strokeStyle = '#2a3542'; mctx.stroke();
         if(cell >= 32){
           mctx.fillStyle = q > 0.55 ? '#2a1a05' : '#4a5b6b';
-          mctx.font = `700 ${Math.max(9, Math.round(inner * 0.26))}px ${MONO}`;
+          fitFont(mctx, String(pv), inner - 6, inner * 0.26, 700);
           mctx.textAlign = 'center'; mctx.textBaseline = 'middle';
           mctx.fillText(String(pv), x + inner / 2, y + inner / 2);
         }
@@ -353,7 +365,7 @@ function drawMesh(now){
         if(row < g.L.M && col < g.L.N) v += dest[row * g.L.N + col];
         if(fires) busyLanes++;
         mctx.fillStyle = fires ? '#06230f' : '#31604a';
-        mctx.font = `700 ${Math.max(9, Math.round(inner * 0.26))}px ${MONO}`;
+        fitFont(mctx, fmt(v), inner - 6, inner * 0.26, 700);
         mctx.textAlign = 'center'; mctx.textBaseline = 'middle';
         mctx.fillText(fmt(v), x + inner / 2, y + inner * 0.56);
       }
@@ -763,7 +775,18 @@ el('brush').oninput = e => {
 const confGrid = el('confGrid');
 const mkGl = t => { const d = document.createElement('div'); d.className = 'gl'; d.textContent = t; return d; };
 
+let confBuilt = false;
+function confEmpty(){
+  confGrid.className = 'empty';
+  confGrid.innerHTML = '';
+  const n = document.createElement('div');
+  n.className = 'cgEmpty';
+  n.textContent = 'no pass yet — draw a digit, or run a strip, and a row fills in for each of the 8';
+  confGrid.appendChild(n);
+}
 function buildConf(){
+  confGrid.className = '';
+  confBuilt = true;
   confGrid.innerHTML = '';
   confGrid.appendChild(mkGl(''));
   for(let c = 0; c < CLS; c++) confGrid.appendChild(mkGl(String(c)));
@@ -779,6 +802,7 @@ function buildConf(){
   }
 }
 function paintConf(){
+  if(!confBuilt && S.probs) buildConf();
   for(const d of confGrid.querySelectorAll('.cg')){
     const m = +d.dataset.m, c = +d.dataset.c;
     if(!S.probs || !S.scored[m]){ d.style.background = '#101820'; d.classList.remove('top'); continue; }
@@ -793,7 +817,7 @@ function buildReadout(){
   for(let m = 0; m < IMG; m++){
     const d = document.createElement('div');
     d.className = 'ro' + (m === S.sel ? ' sel' : '');
-    d.innerHTML = '<div class="d">·</div><div class="c">slot</div>';
+    d.innerHTML = '<div class="d">·</div><div class="c"></div>';
     d.onclick = () => {
       S.sel = m; buildSlots(); buildEditor(); buildTop3(); buildReadout(); paintFeatmaps();
     };
@@ -808,7 +832,7 @@ function paintReadout(){
     d.classList.toggle('sel', m === S.sel);
     if(!S.probs || !S.scored[m]){
       d.querySelector('.d').textContent = '·';
-      d.querySelector('.c').textContent = 'slot';
+      d.querySelector('.c').textContent = '';
       d.classList.remove('fill', 'good', 'bad');
       continue;
     }
@@ -1489,7 +1513,7 @@ function buildTiles(){
   tileClasses();
 }
 function buildUI(){
-  buildSlots(); buildEditor(); buildReadout(); buildConf(); buildTiles();
+  buildSlots(); buildEditor(); buildReadout(); confEmpty(); buildTiles();
   lastTop3Key = '';
   el('fCycles').textContent = TOTAL_CYCLES.toLocaleString() + ' cycles';
   el('fCyclesP').innerHTML = `${TOTAL_TILES} tiles across three layers. The mesh keeps its ` +

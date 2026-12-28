@@ -51,6 +51,11 @@ FACE = """
      display sizes want. Served from media/fonts, never from anybody else's server. */
   @font-face{font-family:"Inter";font-style:normal;font-weight:100 900;font-display:swap;
     src:url("media/fonts/inter-var.woff2") format("woff2")}
+  /* The display face the neighbour sets their headlines in is a high contrast serif, in
+     uppercase, tracked at -0.04em and led at 0.9. Theirs is licensed, so this is Instrument
+     Serif: open, 13 KB subset, and the same temperament at 60 to 96 px. */
+  @font-face{font-family:"Instrument Serif";font-style:normal;font-weight:400;font-display:swap;
+    src:url("media/fonts/instrument-serif.woff2") format("woff2")}
 """
 
 TOKENS = """
@@ -60,11 +65,12 @@ TOKENS = """
     --ink:#f7f2e9; --dim:#b6a89a; --dim2:#82756a;
     --acc:#e39443; --gold:#d97706; --conv:#93b9ea; --w:#5cc9e8; --a:#e39443;
     --out:#bda6f2; --ok:#93d9a8; --bad:#e57366;
-    --serif:"Iowan Old Style","Palatino Linotype",Palatino,"Book Antiqua",Georgia,serif;
+    --serif:"Instrument Serif","Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;
     --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
     --sans:"Inter","Helvetica Neue",Helvetica,Arial,system-ui,-apple-system,sans-serif;
     --display:"Inter","Helvetica Neue",Helvetica,Arial,system-ui,sans-serif;
     --track-tight:-.022em; --track-label:.16em;
+    --track-display:-.04em; --track-statement:-.045em; --track-mono:-.02em;
   }
 """
 
@@ -85,27 +91,27 @@ COMMON = """
 
   /* navigation: small uppercase mono, no pills, one accent for the page you are on */
   .pageNav{
-    display:flex;gap:26px;align-items:baseline;flex-wrap:wrap;
-    font-family:var(--mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase;
+    display:flex;gap:22px;align-items:baseline;flex-wrap:wrap;
+    font-family:var(--mono);font-size:13px;letter-spacing:-.01em;text-transform:uppercase;
     padding:20px 0 16px;margin:0;border-bottom:1px solid var(--line);background:none;
   }
   .pageNav .mark2{
-    font-family:var(--mono);font-size:11px;letter-spacing:.26em;text-transform:uppercase;
+    font-family:var(--mono);font-size:13px;letter-spacing:.06em;text-transform:uppercase;
     color:var(--ink);margin:0 12px 0 0;padding:0;
   }
   .pageNav a, .pageNav a:hover{
     border:0;background:none;border-radius:0;padding:0;margin:0;
-    font-size:11px;letter-spacing:.14em;color:var(--dim2);text-decoration:none;
+    font-size:13px;letter-spacing:-.01em;color:var(--dim2);text-decoration:none;
     transition:color .15s;
   }
   .pageNav a:hover{color:var(--ink)}
   .pageNav a[aria-current]{color:var(--acc)}
-  .pageNav .tail{margin-left:auto;color:var(--dim2);letter-spacing:.14em}
+  .pageNav .tail{margin-left:auto;color:var(--dim2);letter-spacing:-.01em}
 
   /* the one accent, on the small label above a heading */
   .kicker{
-    font-family:var(--mono);font-size:11px;letter-spacing:.2em;text-transform:uppercase;
-    color:var(--acc);margin:0 0 20px;
+    font-family:var(--mono);font-size:12px;letter-spacing:var(--track-mono);text-transform:uppercase;
+    color:var(--acc);margin:0 0 20px;line-height:1;
   }
 
   /* rules instead of boxes, and a lot more air between sections */
@@ -124,19 +130,21 @@ COMMON = """
   .step,.pipe .step,.grid .card,.panel,.box,.stat,.kpi,.metric{
     background:transparent;border:1px solid var(--line);border-radius:2px;box-shadow:none;
   }
-  /* Display type follows the neighbour: a neutral grotesque, sentence case, tracked tight, set
-     large. It was a serif in uppercase, which is the opposite decision on both counts, and the
-     serif made a measurement read like an essay. */
-  h1{font-family:var(--display);font-weight:500;letter-spacing:var(--track-tight);
-     text-transform:none;line-height:1.02}
-  h2.sec{display:block;align-items:initial;gap:0;font-family:var(--display);font-weight:500;
-    text-transform:none;font-size:clamp(24px,3.1vw,38px);line-height:1.06;
-    letter-spacing:var(--track-tight);margin:0 0 24px;max-width:30ch;color:var(--ink)}
-  body{font-family:var(--sans);letter-spacing:-.006em;line-height:1.62}
+  /* The neighbour's display type, on all four of the counts they set it by: a high contrast
+     serif, in uppercase, tracked at -0.04em, led at 0.9. An earlier pass had a neutral
+     grotesque in sentence case, which was the opposite decision on every one of them.
+     The faces are open ones that can be shipped -- Instrument Serif for display, Inter for
+     text, the system monospace for labels -- because theirs cannot be. */
+  h1{font-family:var(--serif);font-weight:400;text-transform:uppercase;
+     letter-spacing:var(--track-display);line-height:.92}
+  h2.sec{display:block;align-items:initial;gap:0;font-family:var(--mono);font-weight:400;
+    text-transform:uppercase;font-size:clamp(21px,2.7vw,33px);line-height:1.02;
+    letter-spacing:var(--track-statement);margin:0 0 24px;max-width:32ch;color:var(--ink)}
+  body{font-family:var(--sans);letter-spacing:0;line-height:1.55;font-size:16px}
   p{max-width:70ch}
-  .sub,.lede{font-size:17.5px;line-height:1.58;color:var(--dim);max-width:66ch}
+  .sub,.lede{font-size:18px;line-height:1.35;color:var(--dim);max-width:64ch}
   strong,b{font-weight:600}
-  h2.sec span{display:block;font-family:var(--mono);font-size:11px;letter-spacing:var(--track-label);
+  h2.sec span{display:block;font-family:var(--mono);font-size:12px;letter-spacing:var(--track-mono);
     text-transform:uppercase;color:var(--acc);margin:0 0 12px;line-height:1.4;
     background:none;border:0;border-radius:0;padding:0}
   .lede + .lede{margin-top:16px}
@@ -192,29 +200,29 @@ COMMON = """
 DOC = """
   header.hero{padding:72px 0 56px;border-bottom:1px solid var(--line2)}
   h1{
-    font-family:var(--display);font-weight:500;text-transform:none;
-    font-size:clamp(34px,5.4vw,68px);line-height:1.01;letter-spacing:var(--track-tight);
-    margin:0 0 24px;max-width:28ch;color:var(--ink);text-wrap:balance;
+    font-family:var(--serif);font-weight:400;text-transform:uppercase;
+    font-size:clamp(40px,7.6vw,96px);line-height:.9;letter-spacing:var(--track-display);
+    margin:0 0 28px;max-width:22ch;color:var(--ink);text-wrap:balance;
   }
   h1 em{font-style:normal;color:var(--ink)}
   .lede{
-    font-family:var(--sans);font-size:19px;line-height:1.45;color:#e0d7c9;
-    max-width:68ch;margin:0;
+    font-family:var(--sans);font-size:19px;line-height:1.3;color:#e0d7c9;
+    max-width:62ch;margin:0;
   }
   .lede b{color:#fff;font-weight:600}
   h2{
-    display:block;font-family:var(--display);font-weight:500;text-transform:none;
-    font-size:clamp(23px,2.9vw,34px);line-height:1.08;letter-spacing:var(--track-tight);
+    display:block;font-family:var(--mono);font-weight:400;text-transform:uppercase;
+    font-size:clamp(20px,2.5vw,31px);line-height:1.04;letter-spacing:var(--track-statement);
     color:var(--ink);margin:0 0 24px;max-width:34ch;
   }
   h2 span{
-    display:block;font-family:var(--mono);font-size:11px;letter-spacing:var(--track-label);
+    display:block;font-family:var(--mono);font-size:12px;letter-spacing:var(--track-mono);
     text-transform:uppercase;color:var(--acc);margin:0 0 12px;line-height:1.4;
   }
-  .lede{font-size:19.5px;line-height:1.5;color:#ded5c7}
+  .lede{font-size:19.5px;line-height:1.32;color:#ded5c7}
   .card h3{font-size:15px;font-weight:600;letter-spacing:-.005em}
-  .card p{font-size:13.5px;line-height:1.65;color:var(--dim)}
-  .note{font-size:13px;color:var(--dim);line-height:1.75;margin-top:18px;max-width:80ch}
+  .card p{font-size:14.5px;line-height:1.5;color:var(--dim)}
+  .note{font-size:13.5px;color:var(--dim);line-height:1.6;margin-top:18px;max-width:80ch}
   ul.plain{font-size:14px;line-height:1.8;color:var(--dim)}
 """
 
@@ -239,11 +247,14 @@ APP = """
   /* the film: one frame, a hairline, and a caption in the same voice as every other note.
      No controls and no play button: it is already running, and the hairline says where. */
   .film{margin:44px 0 0;border-top:1px solid var(--line);padding:26px 0 0}
-  .filmHead{display:flex;gap:18px;align-items:baseline;flex-wrap:wrap;margin:0 0 16px}
+  /* the label sits above the heading, the way every other section on the site is labelled:
+     side by side on one baseline they read as one crowded line */
+  .filmHead{display:block;margin:0 0 18px}
+  .filmKicker{display:block;margin:0 0 10px}
   .filmKicker{font-family:var(--mono);font-size:11px;letter-spacing:var(--track-label);
               text-transform:uppercase;color:var(--acc)}
-  .filmHead h2{font-family:var(--display);font-size:clamp(18px,2vw,25px);margin:0;max-width:52ch;
-               letter-spacing:var(--track-tight);color:var(--ink);text-transform:none}
+  .filmHead h2{font-family:var(--mono);font-size:clamp(17px,1.9vw,24px);margin:0;max-width:52ch;
+               letter-spacing:-.035em;color:var(--ink);text-transform:uppercase;line-height:1.05}
   .filmFrame{margin:0;border:1px solid var(--line);border-radius:2px;background:#0b0705;
              overflow:hidden}
   .filmCanvas{display:block;width:100%;height:auto;aspect-ratio:16/9;
@@ -252,19 +263,45 @@ APP = """
      captions at three pixels, which is not a film, it is a smear; the drawing code switches
      composition when the canvas is taller than it is wide. */
   @media (max-width:640px){.filmCanvas{aspect-ratio:4/5}}
-  .filmBar{display:flex;gap:18px;align-items:baseline;flex-wrap:wrap;
-           font-family:var(--mono);font-size:11px;letter-spacing:.1em;color:var(--dim2);
-           padding:10px 14px;border-top:1px solid var(--line2);background:rgba(246,241,232,.02)}
-  .filmBar b{color:var(--acc);font-weight:400}
-  .filmBar a{margin-left:auto;color:var(--dim);text-decoration:none;border-bottom:1px solid var(--line)}
-  .filmBar a:hover{color:var(--ink);border-bottom-color:var(--acc)}
-  .filmFrame figcaption{font-family:var(--mono);font-size:11px;line-height:1.75;color:var(--dim2);
-                        padding:12px 14px 13px;border-top:1px solid var(--line2);max-width:100%}
-  h1{font-family:var(--display);font-weight:500;text-transform:none;
-     font-size:clamp(26px,3.4vw,42px);line-height:1.04;letter-spacing:var(--track-tight);
-     color:var(--ink)}
+  /* Cards hug their own content. Stretching a short card to the height of a long neighbour
+     put a band of empty card at its foot -- 110 px of nothing inside a border -- which is the
+     thing that read as "a large unnecessary block". Uneven bottoms are honest; dead space is
+     not. */
+  .stateGrid{align-items:start}
+  .stateGrid > .card > .stateBody{flex:0 0 auto}
+  .stateGrid > .card > .stateNote{margin-top:0}
+  /* The three demo panels: each keeps its own height and its own rhythm. Stretching all
+     three to the tallest and then spacing their blocks out left bands of dead space inside
+     the short ones, which reads as a broken layout rather than as air. Both side columns give
+     width to the middle one, where the numbers are. */
+  .cols{align-items:start}
+  /* three panels only where there is room for three: the page's own breakpoints put the
+     output panel under the other two below 1081 px, and a single column below 701 */
+  @media (min-width:1081px){.cols{grid-template-columns:262px minmax(0,1fr) 288px}}
+  .cols > .card{display:flex;flex-direction:column;justify-content:flex-start;gap:10px}
+  .cols > .card > *{margin-top:0}
+  /* a label that ends in an ellipsis is a label that was set too big for its box: these
+     wrap to two lines instead, which is the whole job of a label */
+  #confGrid.empty{display:block;padding:0 11px 12px}
+  .ro{min-height:36px}
+  .ro .c{white-space:nowrap;font-size:8px}
+  #confGrid .cgEmpty{font-family:var(--mono);font-size:10.5px;line-height:1.5;color:var(--dim2);
+                     max-width:30em}
+  /* the flow arrows were set in a hair darker than the panel and read as dust; they are the
+     only thing saying which stage feeds which, so they get the accent, held down */
+  .arrow{color:#7f8f9e;font-size:15px;line-height:1}
+  .dpb .n{font-size:9px;letter-spacing:.08em;line-height:1.2;min-height:2.3em;
+          white-space:normal;overflow:visible;text-overflow:clip;display:flex;align-items:flex-end}
+  .chipStat .k{font-size:9.5px;letter-spacing:.08em;line-height:1.2;
+               white-space:normal;overflow:visible;text-overflow:clip}
+  .dp{grid-template-columns:repeat(auto-fit,minmax(82px,1fr))}
+  .chips{grid-template-columns:repeat(auto-fit,minmax(64px,1fr))}
+  h1{font-family:var(--serif);font-weight:400;text-transform:uppercase;
+     font-size:clamp(34px,4.9vw,58px);line-height:.94;letter-spacing:var(--track-display);
+     color:var(--ink);max-width:18ch}
   h1 em{font-style:normal;color:var(--acc)}
-  h2{font-family:var(--mono);font-size:11px;letter-spacing:.2em;color:var(--dim2)}
+  h2{font-family:var(--mono);font-size:12px;letter-spacing:var(--track-mono);color:var(--dim2);
+     text-transform:uppercase}
   h2 span{color:var(--acc)}
   .headline p{color:var(--dim);font-size:13.5px}
   .status{background:transparent;border:1px solid var(--line);color:var(--dim)}

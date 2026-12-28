@@ -31,8 +31,11 @@ MEDIA = os.path.join(ROOT, "media")
 MOTION = os.path.join(MEDIA, "motion.js")
 
 W, H = 1920, 1080          # the design frame of the film
-FPS = 24                   # cinema rate: the film is 24 seconds long, at 24 a second
-POSTER_AT = 19.2           # the frame the page falls back to: the four numbers, settled
+FPS = 24                   # cinema rate, and the loop is a whole number of seconds long
+# The beat sheet in media/motion.js is written on a 24-second clock and played at double
+# speed, so every second here is half a beat-second: story 19.2 -- the four numbers, settled --
+# lands at 9.6 on the wall clock, and that is the frame the page falls back to.
+POSTER_AT = 9.6
 
 
 def film_seconds() -> float:
@@ -170,9 +173,9 @@ def check() -> int:
     print(f"  {'ok  ' if abs(dur - seconds) < 0.1 else 'FAIL'} the file is the length the drawing "
           f"code declares          {dur:.2f} s, FILM = {seconds:g} s")
     bad += abs(dur - seconds) >= 0.1
-    print(f"  {'ok  ' if 100_000 < size < 2_500_000 else 'FAIL'} the file fits its budget"
+    print(f"  {'ok  ' if 100_000 < size < 1_500_000 else 'FAIL'} the file fits its budget"
           f"                     {size / 1024:.0f} KB")
-    bad += not (100_000 < size < 2_500_000)
+    bad += not (100_000 < size < 1_500_000)
     print(f"  {'ok  ' if os.path.exists(os.path.join(MEDIA, 'launch-poster.jpg')) else 'FAIL'} "
           f"the poster exists")
     bad += not os.path.exists(os.path.join(MEDIA, "launch-poster.jpg"))

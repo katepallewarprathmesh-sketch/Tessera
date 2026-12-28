@@ -120,7 +120,7 @@
   .panelHead b{color:var(--ink);font-weight:600;letter-spacing:.04em;white-space:nowrap}
 
   /* input panel */
-  #slots{display:grid;grid-template-columns:repeat(8,1fr);gap:4px;padding:11px}
+  #slots{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;padding:11px 11px 9px}
   .slot{aspect-ratio:1;border-radius:var(--r-xs);border:1px solid #1f2b37;background:#0a1015;cursor:pointer;
         overflow:hidden;position:relative;padding:0}
   .slot canvas{display:block;width:100%;height:100%;image-rendering:pixelated}
@@ -227,15 +227,15 @@
   /* facts */
   .facts{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:11px;margin-top:16px}
   .facts > .fact{grid-column:span 2}
-  .facts > .fact:nth-child(4), .facts > .fact:nth-child(5){grid-column:span 3}
+  .facts > .fact:nth-child(1), .facts > .fact:nth-child(2){grid-column:span 3}
   @media (max-width:1000px){
     .facts{grid-template-columns:repeat(2,minmax(0,1fr))}
-    .facts > .fact,.facts > .fact:nth-child(4),.facts > .fact:nth-child(5){grid-column:span 1}
+    .facts > .fact,.facts > .fact:nth-child(1),.facts > .fact:nth-child(2){grid-column:span 1}
     .facts > .fact:nth-child(5){grid-column:span 2}
   }
   @media (max-width:640px){
     .facts{grid-template-columns:minmax(0,1fr)}
-    .facts > .fact:nth-child(5){grid-column:span 1}
+    .facts > .fact,.facts > .fact:nth-child(5){grid-column:span 1}
   }
   .fact{padding:15px 16px}
   .fact h3{margin:0 0 7px;font-size:13px}
@@ -318,6 +318,11 @@
      display sizes want. Served from media/fonts, never from anybody else's server. */
   @font-face{font-family:"Inter";font-style:normal;font-weight:100 900;font-display:swap;
     src:url("media/fonts/inter-var.woff2") format("woff2")}
+  /* The display face the neighbour sets their headlines in is a high contrast serif, in
+     uppercase, tracked at -0.04em and led at 0.9. Theirs is licensed, so this is Instrument
+     Serif: open, 13 KB subset, and the same temperament at 60 to 96 px. */
+  @font-face{font-family:"Instrument Serif";font-style:normal;font-weight:400;font-display:swap;
+    src:url("media/fonts/instrument-serif.woff2") format("woff2")}
 
   :root{
     --bg:#100a07; --panel:#160e09; --panel2:#1b120c;
@@ -325,11 +330,12 @@
     --ink:#f7f2e9; --dim:#b6a89a; --dim2:#82756a;
     --acc:#e39443; --gold:#d97706; --conv:#93b9ea; --w:#5cc9e8; --a:#e39443;
     --out:#bda6f2; --ok:#93d9a8; --bad:#e57366;
-    --serif:"Iowan Old Style","Palatino Linotype",Palatino,"Book Antiqua",Georgia,serif;
+    --serif:"Instrument Serif","Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;
     --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
     --sans:"Inter","Helvetica Neue",Helvetica,Arial,system-ui,-apple-system,sans-serif;
     --display:"Inter","Helvetica Neue",Helvetica,Arial,system-ui,sans-serif;
     --track-tight:-.022em; --track-label:.16em;
+    --track-display:-.04em; --track-statement:-.045em; --track-mono:-.02em;
   }
 
   /* ---------------------------------------------------------------- theme v4
@@ -348,27 +354,27 @@
 
   /* navigation: small uppercase mono, no pills, one accent for the page you are on */
   .pageNav{
-    display:flex;gap:26px;align-items:baseline;flex-wrap:wrap;
-    font-family:var(--mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase;
+    display:flex;gap:22px;align-items:baseline;flex-wrap:wrap;
+    font-family:var(--mono);font-size:13px;letter-spacing:-.01em;text-transform:uppercase;
     padding:20px 0 16px;margin:0;border-bottom:1px solid var(--line);background:none;
   }
   .pageNav .mark2{
-    font-family:var(--mono);font-size:11px;letter-spacing:.26em;text-transform:uppercase;
+    font-family:var(--mono);font-size:13px;letter-spacing:.06em;text-transform:uppercase;
     color:var(--ink);margin:0 12px 0 0;padding:0;
   }
   .pageNav a, .pageNav a:hover{
     border:0;background:none;border-radius:0;padding:0;margin:0;
-    font-size:11px;letter-spacing:.14em;color:var(--dim2);text-decoration:none;
+    font-size:13px;letter-spacing:-.01em;color:var(--dim2);text-decoration:none;
     transition:color .15s;
   }
   .pageNav a:hover{color:var(--ink)}
   .pageNav a[aria-current]{color:var(--acc)}
-  .pageNav .tail{margin-left:auto;color:var(--dim2);letter-spacing:.14em}
+  .pageNav .tail{margin-left:auto;color:var(--dim2);letter-spacing:-.01em}
 
   /* the one accent, on the small label above a heading */
   .kicker{
-    font-family:var(--mono);font-size:11px;letter-spacing:.2em;text-transform:uppercase;
-    color:var(--acc);margin:0 0 20px;
+    font-family:var(--mono);font-size:12px;letter-spacing:var(--track-mono);text-transform:uppercase;
+    color:var(--acc);margin:0 0 20px;line-height:1;
   }
 
   /* rules instead of boxes, and a lot more air between sections */
@@ -387,19 +393,21 @@
   .step,.pipe .step,.grid .card,.panel,.box,.stat,.kpi,.metric{
     background:transparent;border:1px solid var(--line);border-radius:2px;box-shadow:none;
   }
-  /* Display type follows the neighbour: a neutral grotesque, sentence case, tracked tight, set
-     large. It was a serif in uppercase, which is the opposite decision on both counts, and the
-     serif made a measurement read like an essay. */
-  h1{font-family:var(--display);font-weight:500;letter-spacing:var(--track-tight);
-     text-transform:none;line-height:1.02}
-  h2.sec{display:block;align-items:initial;gap:0;font-family:var(--display);font-weight:500;
-    text-transform:none;font-size:clamp(24px,3.1vw,38px);line-height:1.06;
-    letter-spacing:var(--track-tight);margin:0 0 24px;max-width:30ch;color:var(--ink)}
-  body{font-family:var(--sans);letter-spacing:-.006em;line-height:1.62}
+  /* The neighbour's display type, on all four of the counts they set it by: a high contrast
+     serif, in uppercase, tracked at -0.04em, led at 0.9. An earlier pass had a neutral
+     grotesque in sentence case, which was the opposite decision on every one of them.
+     The faces are open ones that can be shipped -- Instrument Serif for display, Inter for
+     text, the system monospace for labels -- because theirs cannot be. */
+  h1{font-family:var(--serif);font-weight:400;text-transform:uppercase;
+     letter-spacing:var(--track-display);line-height:.92}
+  h2.sec{display:block;align-items:initial;gap:0;font-family:var(--mono);font-weight:400;
+    text-transform:uppercase;font-size:clamp(21px,2.7vw,33px);line-height:1.02;
+    letter-spacing:var(--track-statement);margin:0 0 24px;max-width:32ch;color:var(--ink)}
+  body{font-family:var(--sans);letter-spacing:0;line-height:1.55;font-size:16px}
   p{max-width:70ch}
-  .sub,.lede{font-size:17.5px;line-height:1.58;color:var(--dim);max-width:66ch}
+  .sub,.lede{font-size:18px;line-height:1.35;color:var(--dim);max-width:64ch}
   strong,b{font-weight:600}
-  h2.sec span{display:block;font-family:var(--mono);font-size:11px;letter-spacing:var(--track-label);
+  h2.sec span{display:block;font-family:var(--mono);font-size:12px;letter-spacing:var(--track-mono);
     text-transform:uppercase;color:var(--acc);margin:0 0 12px;line-height:1.4;
     background:none;border:0;border-radius:0;padding:0}
   .lede + .lede{margin-top:16px}
@@ -467,11 +475,14 @@
   /* the film: one frame, a hairline, and a caption in the same voice as every other note.
      No controls and no play button: it is already running, and the hairline says where. */
   .film{margin:44px 0 0;border-top:1px solid var(--line);padding:26px 0 0}
-  .filmHead{display:flex;gap:18px;align-items:baseline;flex-wrap:wrap;margin:0 0 16px}
+  /* the label sits above the heading, the way every other section on the site is labelled:
+     side by side on one baseline they read as one crowded line */
+  .filmHead{display:block;margin:0 0 18px}
+  .filmKicker{display:block;margin:0 0 10px}
   .filmKicker{font-family:var(--mono);font-size:11px;letter-spacing:var(--track-label);
               text-transform:uppercase;color:var(--acc)}
-  .filmHead h2{font-family:var(--display);font-size:clamp(18px,2vw,25px);margin:0;max-width:52ch;
-               letter-spacing:var(--track-tight);color:var(--ink);text-transform:none}
+  .filmHead h2{font-family:var(--mono);font-size:clamp(17px,1.9vw,24px);margin:0;max-width:52ch;
+               letter-spacing:-.035em;color:var(--ink);text-transform:uppercase;line-height:1.05}
   .filmFrame{margin:0;border:1px solid var(--line);border-radius:2px;background:#0b0705;
              overflow:hidden}
   .filmCanvas{display:block;width:100%;height:auto;aspect-ratio:16/9;
@@ -480,19 +491,45 @@
      captions at three pixels, which is not a film, it is a smear; the drawing code switches
      composition when the canvas is taller than it is wide. */
   @media (max-width:640px){.filmCanvas{aspect-ratio:4/5}}
-  .filmBar{display:flex;gap:18px;align-items:baseline;flex-wrap:wrap;
-           font-family:var(--mono);font-size:11px;letter-spacing:.1em;color:var(--dim2);
-           padding:10px 14px;border-top:1px solid var(--line2);background:rgba(246,241,232,.02)}
-  .filmBar b{color:var(--acc);font-weight:400}
-  .filmBar a{margin-left:auto;color:var(--dim);text-decoration:none;border-bottom:1px solid var(--line)}
-  .filmBar a:hover{color:var(--ink);border-bottom-color:var(--acc)}
-  .filmFrame figcaption{font-family:var(--mono);font-size:11px;line-height:1.75;color:var(--dim2);
-                        padding:12px 14px 13px;border-top:1px solid var(--line2);max-width:100%}
-  h1{font-family:var(--display);font-weight:500;text-transform:none;
-     font-size:clamp(26px,3.4vw,42px);line-height:1.04;letter-spacing:var(--track-tight);
-     color:var(--ink)}
+  /* Cards hug their own content. Stretching a short card to the height of a long neighbour
+     put a band of empty card at its foot -- 110 px of nothing inside a border -- which is the
+     thing that read as "a large unnecessary block". Uneven bottoms are honest; dead space is
+     not. */
+  .stateGrid{align-items:start}
+  .stateGrid > .card > .stateBody{flex:0 0 auto}
+  .stateGrid > .card > .stateNote{margin-top:0}
+  /* The three demo panels: each keeps its own height and its own rhythm. Stretching all
+     three to the tallest and then spacing their blocks out left bands of dead space inside
+     the short ones, which reads as a broken layout rather than as air. Both side columns give
+     width to the middle one, where the numbers are. */
+  .cols{align-items:start}
+  /* three panels only where there is room for three: the page's own breakpoints put the
+     output panel under the other two below 1081 px, and a single column below 701 */
+  @media (min-width:1081px){.cols{grid-template-columns:262px minmax(0,1fr) 288px}}
+  .cols > .card{display:flex;flex-direction:column;justify-content:flex-start;gap:10px}
+  .cols > .card > *{margin-top:0}
+  /* a label that ends in an ellipsis is a label that was set too big for its box: these
+     wrap to two lines instead, which is the whole job of a label */
+  #confGrid.empty{display:block;padding:0 11px 12px}
+  .ro{min-height:36px}
+  .ro .c{white-space:nowrap;font-size:8px}
+  #confGrid .cgEmpty{font-family:var(--mono);font-size:10.5px;line-height:1.5;color:var(--dim2);
+                     max-width:30em}
+  /* the flow arrows were set in a hair darker than the panel and read as dust; they are the
+     only thing saying which stage feeds which, so they get the accent, held down */
+  .arrow{color:#7f8f9e;font-size:15px;line-height:1}
+  .dpb .n{font-size:9px;letter-spacing:.08em;line-height:1.2;min-height:2.3em;
+          white-space:normal;overflow:visible;text-overflow:clip;display:flex;align-items:flex-end}
+  .chipStat .k{font-size:9.5px;letter-spacing:.08em;line-height:1.2;
+               white-space:normal;overflow:visible;text-overflow:clip}
+  .dp{grid-template-columns:repeat(auto-fit,minmax(82px,1fr))}
+  .chips{grid-template-columns:repeat(auto-fit,minmax(64px,1fr))}
+  h1{font-family:var(--serif);font-weight:400;text-transform:uppercase;
+     font-size:clamp(34px,4.9vw,58px);line-height:.94;letter-spacing:var(--track-display);
+     color:var(--ink);max-width:18ch}
   h1 em{font-style:normal;color:var(--acc)}
-  h2{font-family:var(--mono);font-size:11px;letter-spacing:.2em;color:var(--dim2)}
+  h2{font-family:var(--mono);font-size:12px;letter-spacing:var(--track-mono);color:var(--dim2);
+     text-transform:uppercase}
   h2 span{color:var(--acc)}
   .headline p{color:var(--dim);font-size:13.5px}
   .status{background:transparent;border:1px solid var(--line);color:var(--dim)}
@@ -514,7 +551,7 @@
 <body>
 <div class="wrap">
 
-                                                              <div class="pageNav">
+                                                                                        <div class="pageNav">
     <span class="mark2">Tessera</span>
     <a href="index.html">demo</a>
     <a href="design.html">hardware</a>
@@ -590,14 +627,10 @@
         <input id="brush" type="range" min="1" max="3" value="2">
         <span class="lbl" id="brushTxt" style="text-transform:none;color:var(--dim)">medium</span>
       </div>
-      <div class="hint">Click a slot and draw. The pad is 32 by 32 and the brush is soft, so strokes
-        blur into real ink. What you draw is then <b>cropped, scaled to fill the frame and centred on
-        its centre of mass</b>, then averaged down to <b>8 by 8 with 16 grey levels</b>, which is
-        exactly how the training scans were made. Without that step a quick vertical stroke landed
-        wherever the pointer went and the network read it as a 7. The small square shows the 8 by 8
-        the chip actually receives. <b>Lift the pointer and the mesh runs your digit through the
-        layers it can see</b>: conv 1, conv 2, then the classifier. Nothing is scored in the
-        background, so the number in the readout is the output of the pass you just watched.</div>
+      <div class="hint">Draw on the pad. The stroke is <b>cropped, scaled and averaged down to the
+        8 by 8</b> the chip receives, the way the training scans were made. <b>Lift the pointer</b> and
+        the mesh runs it through conv 1, conv 2, then the classifier: the readout is that pass, and
+        nothing is scored behind it.</div>
     </div>
 
     <div class="card" style="position:relative">
@@ -629,7 +662,7 @@
       <div id="readout"></div>
       <div class="hint" id="stripHint"></div>
       <div class="subLabel">confidence for each of the 10 digits</div>
-      <div id="confGrid"></div>
+      <div id="confGrid" class="empty"></div>
       <div class="subLabel">slot <span id="selNum">0</span> · top 3</div>
       <div id="top3"></div>
     </div>
@@ -710,25 +743,6 @@
   </div>
 
   <div class="facts">
-    <div class="card fact">
-      <span class="num" id="fCycles">2,482 cycles</span>
-      <h3>Deep accumulators, no K padding</h3>
-      <p id="fCyclesP">54 tiles. The mesh keeps its accumulator alive across every tap of a tile, so
-        fill and drain are paid once per output block instead of once per 8 taps.</p>
-    </div>
-    <div class="card fact o">
-      <span class="num" id="fAcc">96.9%</span>
-      <h3>Trained, quantised, then measured</h3>
-      <p>Two convolution layers plus a dense head, trained on 3,823 real digits and scored on 1,797
-        more that it never saw, written by different people. Every weight is INT8, quantisation changed
-        <b>8</b> of those 1,797 answers, and the browser engine is checked against the Python reference
-        on all 1,797 digits: same answer every time.</p>
-    </div>
-    <div class="card fact a">
-      <span class="num" id="fUtil">66%</span>
-      <h3>Honest utilisation, layer by layer</h3>
-      <p id="fUtilP">Real multiplies divided by the multiplies the mesh could have done.</p>
-    </div>
     <div class="card fact a">
       <span class="num">10 / 10</span>
       <h3>Drawn digits are normalised, not guessed</h3>
@@ -739,6 +753,25 @@
         open topped 4 in my test set, which is also the shape the model finds hardest in real
         handwriting. Ink is stamped by arc length, not once per pointer event, so a stroke draws
         identically whether the browser sampled it 4 times or 120.</p>
+    </div>
+    <div class="card fact o">
+      <span class="num" id="fAcc">96.9%</span>
+      <h3>Trained, quantised, then measured</h3>
+      <p>Two convolution layers plus a dense head, trained on 3,823 real digits and scored on 1,797
+        more that it never saw, written by different people. Every weight is INT8, quantisation changed
+        <b>8</b> of those 1,797 answers, and the browser engine is checked against the Python reference
+        on all 1,797 digits: same answer every time.</p>
+    </div>
+    <div class="card fact">
+      <span class="num" id="fCycles">2,482 cycles</span>
+      <h3>Deep accumulators, no K padding</h3>
+      <p id="fCyclesP">54 tiles. The mesh keeps its accumulator alive across every tap of a tile, so
+        fill and drain are paid once per output block instead of once per 8 taps.</p>
+    </div>
+    <div class="card fact a">
+      <span class="num" id="fUtil">66%</span>
+      <h3>Honest utilisation, layer by layer</h3>
+      <p id="fUtilP">Real multiplies divided by the multiplies the mesh could have done.</p>
     </div>
     <div class="card fact b">
       <span class="num">1,928 weights</span>
@@ -796,24 +829,13 @@
   <section class="film" id="the-film">
     <div class="filmHead">
       <span class="filmKicker">the film</span>
-      <h2>Twenty four seconds, and every number in it is already on this site</h2>
+      <h2>Twelve seconds, and every number in it is already on this site</h2>
     </div>
     <figure class="filmFrame">
       <canvas data-motion="film" class="filmCanvas" width="1920" height="1080" role="img"
               aria-label="The launch film: a typed description in, a wavefront crossing an 8 by 8
               mesh, 98.75 percent on 400 held out images, and the front ten generations measured,
               2.75 cycles per tap at 42,192 cells down to 0.50 at 78,371."></canvas>
-      <div class="filmBar">
-        <span class="filmRun"><b id="filmPct">0</b> of 24 seconds</span>
-        <a href="media/launch.mp4" download>the same cut, as a file · 1920×1080 · 24 fps</a>
-      </div>
-      <figcaption>
-        Drawn, not filmed: every frame is a function of one clock, so the picture is sharp at any
-        pixel ratio and there is nothing to buffer. An 8 by 8 mesh, two conv layers, 400 held out
-        images at 98.75 percent, and the front the ten generations measured: 2.75 cycles per tap at
-        42,192 cells down to 0.50 at 78,371. Three of those generations came back negative and are
-        published with their numbers. No number here is new; each is on the silicon page with its tier.
-      </figcaption>
     </figure>
   </section>
 

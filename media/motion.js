@@ -26,7 +26,11 @@
   var MONO = 'ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace';
   var SANS = 'Inter, "Helvetica Neue", Helvetica, Arial, sans-serif';
 
-  var FILM = 24.0;                 // one loop of the film, seconds
+  var FILM = 12.0;                 // one loop of the film, seconds
+  /* The beat sheet below is written on a 24-second clock, beat for beat, and it stays that
+     way: the cut runs the same sheet at double speed, so this is the same film, half the
+     wall clock, same order, same edit points. Changing FILM alone changes nothing else. */
+  var STORY = 24.0;                // the clock the beats are written on, seconds
   var HERO = 7.5;                  // one loop of the header machine, seconds
   var W = 1920, H = 1080;          // the film's design frame
 
@@ -317,13 +321,15 @@
   }
 
   function film(ctx, w, h, t) {
-    t = ((t % FILM) + FILM) % FILM;
-    if (h > w * 1.02) return filmPortrait(ctx, w, h, t);
+    t = ((t % FILM) + FILM) % FILM;          // wall clock: 0 .. 12
+    var wall = t;
+    t = t * (STORY / FILM);                  // story clock: 0 .. 24, the sheet untouched
+    if (h > w * 1.02) return filmPortrait(ctx, w, h, t, wall);
     var s = w / W;
 
     /* one camera for the whole film: it never stops creeping in, which is the cheapest
        way to keep every frame -- including the ones that hold -- from being still. */
-    var cam = 1 + .035 * (t / FILM);
+    var cam = 1 + .035 * (wall / FILM);
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, w, h);
     ctx.setTransform(s * cam, 0, 0, s * cam, -W * (cam - 1) * s / 2, -H * (cam - 1) * s / 2);
@@ -356,7 +362,7 @@
     ctx.globalAlpha = .13 * chrome; ctx.fillStyle = C.ink;
     ctx.fillRect(M, py, CONTENT, 1);
     ctx.globalAlpha = .9 * chrome; ctx.fillStyle = C.acc;
-    ctx.fillRect(M, py - .5, CONTENT * (t / FILM), 2);
+    ctx.fillRect(M, py - .5, CONTENT * (wall / FILM), 2);
     ctx.restore();
 
     /* a key light drifting across the frame, and a soft sheen band crossing it: the two
@@ -800,7 +806,8 @@
 
   var PW = 1080, PH = 1350, PM = 72;             // portrait frame and margin
 
-  function filmPortrait(ctx, w, h, t) {
+  function filmPortrait(ctx, w, h, t, wall) {
+    if (wall === undefined) wall = t / (STORY / FILM);
     var s = Math.min(w / PW, h / PH);
     var ox = (w - PW * s) / 2, oy = (h - PH * s) / 2;
     ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -808,7 +815,7 @@
     ctx.fillStyle = C.bg; ctx.fillRect(0, 0, w, h);
     ctx.setTransform(s, 0, 0, s, ox, oy);
 
-    var cam = 1 + .03 * (t / FILM);
+    var cam = 1 + .03 * (wall / FILM);
     ctx.setTransform(s * cam, 0, 0, s * cam,
                      ox - PW * (cam - 1) * s / 2, oy - PH * (cam - 1) * s / 2);
     ground(ctx, PW, PH, t, .8);
@@ -854,7 +861,7 @@
     ctx.globalAlpha = .13 * chrome; ctx.fillStyle = C.ink;
     ctx.fillRect(PM, py, PW - PM * 2, 1.5);
     ctx.globalAlpha = .9 * chrome; ctx.fillStyle = C.acc;
-    ctx.fillRect(PM, py - .75, (PW - PM * 2) * (t / FILM), 3);
+    ctx.fillRect(PM, py - .75, (PW - PM * 2) * (wall / FILM), 3);
     ctx.restore();
 
     grain(ctx, PW, PH, t, .07);
@@ -1212,7 +1219,7 @@
 
     if (REDUCED) {
       size();
-      m.draw(opts.still === undefined ? (kind === 'film' ? 19.2 : 2.1) : opts.still);
+      m.draw(opts.still === undefined ? (kind === 'film' ? 4.6 : 2.1) : opts.still);
       canvas.setAttribute('data-still', '1');
       return m;
     }
