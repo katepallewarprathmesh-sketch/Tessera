@@ -1,0 +1,62 @@
+{
+ "arch": {
+  "acc": {
+   "readout": "direct",
+   "style": "per_pe",
+   "width": 32
+  },
+  "cols": 8,
+  "dataflow": "output_stationary",
+  "klen_build": 48,
+  "pe": {
+   "acc_width": 32,
+   "style": "fwd",
+   "width": 8
+  },
+  "port": "stream_wide",
+  "rows": 8,
+  "schedule": "wavefront",
+  "skew": {
+   "style": "ladder"
+  },
+  "taps_per_cycle": 2
+ },
+ "candidate": "g9_ladder_g8_wide_g7_burst_g5_stream_gen0_mesh8x8",
+ "digest": "df67d5264700",
+ "generation": 4,
+ "mutation": "the skew chains cut to the depth each lane reads, composed with the streaming contract: the same interval and the same readout, with less storage at the array edge if the mapper was not already deleting the stages nobody reads",
+ "parents": [
+  "g8_wide_g7_burst_g5_stream_gen0_mesh8x8"
+ ],
+ "synth": {
+  "area_um2": 570742.3872,
+  "array_rows": 8,
+  "cells": 78491,
+  "corner": "tt_025C_1v80",
+  "flops": 4769,
+  "library": "sky130_fd_sc_hd__tt_025C_1v80_nolp.lib",
+  "period_ps": 5000,
+  "simulated_at": "N=4, by chip/tb/tb_systolic_array.v",
+  "status": "ok",
+  "tier": "synth",
+  "top": "systolic_array"
+ },
+ "verify": {
+  "accumulators_checked": 512,
+  "bench": "genesis/emit_bench.py, generated for contract stream_wide",
+  "bench_declared_latency": 24,
+  "bench_kind": "generated",
+  "bench_sha256": "7ab4e3f3fa70b7929572e06ab44b2080ca281a1b77408a28154795fa307c328c",
+  "latency_at_bench_n": 24,
+  "latency_at_spec_n": 24,
+  "latency_check": "agrees",
+  "latency_measured_at_bench_n": 24,
+  "latency_rule": "klen / 2 (tile period at two taps per cycle: the drain is gone and the port hands over two taps a cycle, so a tile arrives in half the cycles its taps would take one at a time)",
+  "macs_exercised": 24576,
+  "mismatches": 0,
+  "port_contract": "stream_wide",
+  "status": "pass",
+  "tier": "rtl_sim",
+  "tiles": 8
+ }
+}

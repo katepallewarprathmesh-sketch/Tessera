@@ -1,0 +1,377 @@
+{
+ "generation": 9,
+ "parents": [
+  "g7_burst_g5_stream_gen0_mesh8x8",
+  "g8_wide_g7_burst_g5_stream_gen0_mesh8x8"
+ ],
+ "rows": [
+  {
+   "area_delta_um2": -1462.6527999999817,
+   "cells_delta": 47.0,
+   "cycles_per_tap": 1.0,
+   "klen_build": 16,
+   "mutation": "ladder_stream",
+   "objective": {
+    "area_um2": 337640.0736,
+    "cells": 45340.0,
+    "latency_cycles": 16.0
+   },
+   "parent": "g7_burst_g5_stream_gen0_mesh8x8",
+   "parent_area_um2": 339102.7264,
+   "parent_cells": 45293.0,
+   "parent_digest": "f965ce4f8320",
+   "reached_from": [
+    "g7_burst_g5_stream_gen0_mesh8x8 at klen 16"
+   ],
+   "record": {
+    "arch": {
+     "acc": {
+      "readout": "direct",
+      "style": "per_pe",
+      "width": 32
+     },
+     "cols": 8,
+     "dataflow": "output_stationary",
+     "klen_build": 16,
+     "pe": {
+      "acc_width": 32,
+      "style": "fwd",
+      "width": 8
+     },
+     "port": "stream_burst",
+     "rows": 8,
+     "schedule": "wavefront",
+     "skew": {
+      "style": "ladder"
+     }
+    },
+    "candidate": "g9_ladder_g7_burst_g5_stream_gen0_mesh8x8",
+    "digest": "fae1d22e90d7",
+    "generation": 3,
+    "mutation": "the skew chains cut to the depth each lane reads, composed with the streaming contract: the same interval and the same readout, with less storage at the array edge if the mapper was not already deleting the stages nobody reads",
+    "parents": [
+     "g7_burst_g5_stream_gen0_mesh8x8"
+    ],
+    "synth": {
+     "area_um2": 337640.0736,
+     "array_rows": 8,
+     "cells": 45340,
+     "corner": "tt_025C_1v80",
+     "flops": 3425,
+     "library": "sky130_fd_sc_hd__tt_025C_1v80_nolp.lib",
+     "period_ps": 5000,
+     "simulated_at": "N=4, by chip/tb/tb_systolic_array.v",
+     "status": "ok",
+     "tier": "synth",
+     "top": "systolic_array"
+    },
+    "verify": {
+     "accumulators_checked": 512,
+     "bench": "genesis/emit_bench.py, generated for contract stream_burst",
+     "bench_declared_latency": 16,
+     "bench_kind": "generated",
+     "bench_sha256": "f97951acacdd3a48c1c06ee92fe9e2b0bfbf3d7b8d7b483b860bdf8109855eda",
+     "latency_at_bench_n": 16,
+     "latency_at_spec_n": 16,
+     "latency_check": "agrees",
+     "latency_measured_at_bench_n": 16,
+     "latency_rule": "klen (tile period at one tap per cycle: the drain is gone and the next tile starts at once)",
+     "macs_exercised": 8192,
+     "mismatches": 0,
+     "port_contract": "stream_burst",
+     "status": "pass",
+     "tier": "rtl_sim",
+     "tiles": 8
+    }
+   },
+   "saves_cells": false,
+   "taps_per_tile": 16
+  },
+  {
+   "area_delta_um2": -934.6463999999687,
+   "cells_delta": 233.0,
+   "cycles_per_tap": 1.0,
+   "klen_build": 24,
+   "mutation": "ladder_stream",
+   "objective": {
+    "area_um2": 339504.3616,
+    "cells": 45418.0,
+    "latency_cycles": 24.0
+   },
+   "parent": "g7_burst_g5_stream_gen0_mesh8x8",
+   "parent_area_um2": 340439.008,
+   "parent_cells": 45185.0,
+   "parent_digest": "f34a3ef1b83d",
+   "reached_from": [
+    "g7_burst_g5_stream_gen0_mesh8x8 at klen 24"
+   ],
+   "record": {
+    "arch": {
+     "acc": {
+      "readout": "direct",
+      "style": "per_pe",
+      "width": 32
+     },
+     "cols": 8,
+     "dataflow": "output_stationary",
+     "klen_build": 24,
+     "pe": {
+      "acc_width": 32,
+      "style": "fwd",
+      "width": 8
+     },
+     "port": "stream_burst",
+     "rows": 8,
+     "schedule": "wavefront",
+     "skew": {
+      "style": "ladder"
+     }
+    },
+    "candidate": "g9_ladder_g7_burst_g5_stream_gen0_mesh8x8",
+    "digest": "0b96e3ee085f",
+    "generation": 3,
+    "mutation": "the skew chains cut to the depth each lane reads, composed with the streaming contract: the same interval and the same readout, with less storage at the array edge if the mapper was not already deleting the stages nobody reads",
+    "parents": [
+     "g7_burst_g5_stream_gen0_mesh8x8"
+    ],
+    "synth": {
+     "area_um2": 339504.3616,
+     "array_rows": 8,
+     "cells": 45418,
+     "corner": "tt_025C_1v80",
+     "flops": 3425,
+     "library": "sky130_fd_sc_hd__tt_025C_1v80_nolp.lib",
+     "period_ps": 5000,
+     "simulated_at": "N=4, by chip/tb/tb_systolic_array.v",
+     "status": "ok",
+     "tier": "synth",
+     "top": "systolic_array"
+    },
+    "verify": {
+     "accumulators_checked": 512,
+     "bench": "genesis/emit_bench.py, generated for contract stream_burst",
+     "bench_declared_latency": 24,
+     "bench_kind": "generated",
+     "bench_sha256": "01a5bb5b65e5e41fd27636c0819dbc4e7131cd39695004b1c52a4e939e144a11",
+     "latency_at_bench_n": 24,
+     "latency_at_spec_n": 24,
+     "latency_check": "agrees",
+     "latency_measured_at_bench_n": 24,
+     "latency_rule": "klen (tile period at one tap per cycle: the drain is gone and the next tile starts at once)",
+     "macs_exercised": 12288,
+     "mismatches": 0,
+     "port_contract": "stream_burst",
+     "status": "pass",
+     "tier": "rtl_sim",
+     "tiles": 8
+    }
+   },
+   "saves_cells": false,
+   "taps_per_tile": 24
+  },
+  {
+   "area_delta_um2": 27.526399999973364,
+   "cells_delta": 620.0,
+   "cycles_per_tap": 0.5,
+   "klen_build": 32,
+   "mutation": "ladder_stream",
+   "objective": {
+    "area_um2": 570798.6912,
+    "cells": 78991.0,
+    "latency_cycles": 16.0
+   },
+   "parent": "g8_wide_g7_burst_g5_stream_gen0_mesh8x8",
+   "parent_area_um2": 570771.1648,
+   "parent_cells": 78371.0,
+   "parent_digest": "d82a0cd85242",
+   "reached_from": [
+    "g8_wide_g7_burst_g5_stream_gen0_mesh8x8 at klen 32"
+   ],
+   "record": {
+    "arch": {
+     "acc": {
+      "readout": "direct",
+      "style": "per_pe",
+      "width": 32
+     },
+     "cols": 8,
+     "dataflow": "output_stationary",
+     "klen_build": 32,
+     "pe": {
+      "acc_width": 32,
+      "style": "fwd",
+      "width": 8
+     },
+     "port": "stream_wide",
+     "rows": 8,
+     "schedule": "wavefront",
+     "skew": {
+      "style": "ladder"
+     },
+     "taps_per_cycle": 2
+    },
+    "candidate": "g9_ladder_g8_wide_g7_burst_g5_stream_gen0_mesh8x8",
+    "digest": "e3e708a2cef0",
+    "generation": 4,
+    "mutation": "the skew chains cut to the depth each lane reads, composed with the streaming contract: the same interval and the same readout, with less storage at the array edge if the mapper was not already deleting the stages nobody reads",
+    "parents": [
+     "g8_wide_g7_burst_g5_stream_gen0_mesh8x8"
+    ],
+    "synth": {
+     "area_um2": 570798.6912,
+     "array_rows": 8,
+     "cells": 78991,
+     "corner": "tt_025C_1v80",
+     "flops": 4769,
+     "library": "sky130_fd_sc_hd__tt_025C_1v80_nolp.lib",
+     "period_ps": 5000,
+     "simulated_at": "N=4, by chip/tb/tb_systolic_array.v",
+     "status": "ok",
+     "tier": "synth",
+     "top": "systolic_array"
+    },
+    "verify": {
+     "accumulators_checked": 512,
+     "bench": "genesis/emit_bench.py, generated for contract stream_wide",
+     "bench_declared_latency": 16,
+     "bench_kind": "generated",
+     "bench_sha256": "d0a24c388bf7af97b6aece4fd8cab5e36aa9e9e56f655f4c4c631f17732ae7cd",
+     "latency_at_bench_n": 16,
+     "latency_at_spec_n": 16,
+     "latency_check": "agrees",
+     "latency_measured_at_bench_n": 16,
+     "latency_rule": "klen / 2 (tile period at two taps per cycle: the drain is gone and the port hands over two taps a cycle, so a tile arrives in half the cycles its taps would take one at a time)",
+     "macs_exercised": 16384,
+     "mismatches": 0,
+     "port_contract": "stream_wide",
+     "status": "pass",
+     "tier": "rtl_sim",
+     "tiles": 8
+    }
+   },
+   "saves_cells": false,
+   "taps_per_tile": 32
+  },
+  {
+   "area_delta_um2": 304.04159999999683,
+   "cells_delta": -53.0,
+   "cycles_per_tap": 0.5,
+   "klen_build": 48,
+   "mutation": "ladder_stream",
+   "objective": {
+    "area_um2": 570742.3872,
+    "cells": 78491.0,
+    "latency_cycles": 24.0
+   },
+   "parent": "g8_wide_g7_burst_g5_stream_gen0_mesh8x8",
+   "parent_area_um2": 570438.3456,
+   "parent_cells": 78544.0,
+   "parent_digest": "7a9f55c13851",
+   "reached_from": [
+    "g8_wide_g7_burst_g5_stream_gen0_mesh8x8 at klen 48"
+   ],
+   "record": {
+    "arch": {
+     "acc": {
+      "readout": "direct",
+      "style": "per_pe",
+      "width": 32
+     },
+     "cols": 8,
+     "dataflow": "output_stationary",
+     "klen_build": 48,
+     "pe": {
+      "acc_width": 32,
+      "style": "fwd",
+      "width": 8
+     },
+     "port": "stream_wide",
+     "rows": 8,
+     "schedule": "wavefront",
+     "skew": {
+      "style": "ladder"
+     },
+     "taps_per_cycle": 2
+    },
+    "candidate": "g9_ladder_g8_wide_g7_burst_g5_stream_gen0_mesh8x8",
+    "digest": "df67d5264700",
+    "generation": 4,
+    "mutation": "the skew chains cut to the depth each lane reads, composed with the streaming contract: the same interval and the same readout, with less storage at the array edge if the mapper was not already deleting the stages nobody reads",
+    "parents": [
+     "g8_wide_g7_burst_g5_stream_gen0_mesh8x8"
+    ],
+    "synth": {
+     "area_um2": 570742.3872,
+     "array_rows": 8,
+     "cells": 78491,
+     "corner": "tt_025C_1v80",
+     "flops": 4769,
+     "library": "sky130_fd_sc_hd__tt_025C_1v80_nolp.lib",
+     "period_ps": 5000,
+     "simulated_at": "N=4, by chip/tb/tb_systolic_array.v",
+     "status": "ok",
+     "tier": "synth",
+     "top": "systolic_array"
+    },
+    "verify": {
+     "accumulators_checked": 512,
+     "bench": "genesis/emit_bench.py, generated for contract stream_wide",
+     "bench_declared_latency": 24,
+     "bench_kind": "generated",
+     "bench_sha256": "7ab4e3f3fa70b7929572e06ab44b2080ca281a1b77408a28154795fa307c328c",
+     "latency_at_bench_n": 24,
+     "latency_at_spec_n": 24,
+     "latency_check": "agrees",
+     "latency_measured_at_bench_n": 24,
+     "latency_rule": "klen / 2 (tile period at two taps per cycle: the drain is gone and the port hands over two taps a cycle, so a tile arrives in half the cycles its taps would take one at a time)",
+     "macs_exercised": 24576,
+     "mismatches": 0,
+     "port_contract": "stream_wide",
+     "status": "pass",
+     "tier": "rtl_sim",
+     "tiles": 8
+    }
+   },
+   "saves_cells": true,
+   "taps_per_tile": 48
+  }
+ ],
+ "verdict": {
+  "the_same_rewrite_in_generation2": {
+   "baseline_cells": 42192.0,
+   "baseline_digest": "d85a6738d250",
+   "cells": 43281.0,
+   "cells_delta": 1089.0,
+   "digest": "e6ca9b45257c"
+  },
+  "versus_its_parents": {
+   "any_saving": true,
+   "best": {
+    "area_delta_um2": 304.04159999999683,
+    "cells_delta": -53.0,
+    "digest": "df67d5264700",
+    "klen_build": 48
+   },
+   "candidates": 4,
+   "cells_delta_range": [
+    -53.0,
+    620.0
+   ],
+   "interval_unchanged": true,
+   "worst": {
+    "area_delta_um2": 27.526399999973364,
+    "cells_delta": 620.0,
+    "digest": "e3e708a2cef0",
+    "klen_build": 32
+   }
+  },
+  "where_the_cells_are": {
+   "cells_delta": 33286.0,
+   "cells_per_element_added": 520.09375,
+   "elements_added": 64,
+   "narrow": "e550b3ab99f5",
+   "note": "the wide port adds one multiplier, one adder and one operand path per element; everything else in the array is paid for once and is why the port's cost per unit of throughput is under one",
+   "wide": "d82a0cd85242"
+  }
+ }
+}

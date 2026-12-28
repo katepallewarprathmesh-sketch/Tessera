@@ -258,6 +258,34 @@ def wide_port(parent: ArchSpec) -> ArchSpec:
         port="stream_wide", taps_per_cycle=2, klen_build=kle)
 
 
+def ladder_stream(parent: ArchSpec) -> ArchSpec:
+    """The skew chains cut to the depth each lane uses, on a fabric that never stops.
+
+    Generation 2 cut the ladders on the plain fabric: lane i is read at stage i-1 and nothing
+    else, so lane i needs i stages rather than N, and the rewrite is worth whatever the mapper
+    was not already deleting. It was never composed with the streaming contracts, because
+    every streaming candidate since generation 5 was built from the uncut baseline, and the
+    streaming array changes the question: nothing is gated by a countdown any more, so the
+    chains advance every cycle the array does.
+
+    This candidate composes them and measures the composition rather than assuming it. The
+    schedule, the tile, the interval and the readout are untouched: the only difference is how
+    the operand delays are stored.
+    """
+    f = parent.fabric
+    if f.skew.style == "ladder":
+        raise Illegal("this candidate already cuts its skew chains")
+    if getattr(f, "port", "gen0") not in ("stream_out", "stream_burst", "stream_wide"):
+        raise Illegal("this rewrite composes with a streaming contract: the countdown a windowed "
+                      "fabric gates its chains with is what makes the composition a question")
+    return parent.replace(
+        "g9_ladder_" + parent.name,
+        "the skew chains cut to the depth each lane reads, composed with the streaming "
+        "contract: the same interval and the same readout, with less storage at the array edge "
+        "if the mapper was not already deleting the stages nobody reads",
+        skew={"style": "ladder"})
+
+
 def crossover(a: ArchSpec, b: ArchSpec, name: str) -> ArchSpec:
     """Combine two parents field by field.
 
@@ -291,6 +319,10 @@ MUTATIONS: Dict[str, Tuple[Callable[..., ArchSpec], str]] = {
                                    "pipeline stage, one more cycle of latency"),
     "pipe_pe": (pipe_pe, "the product register inside the element: a shorter multiply to "
                          "accumulate path for one cycle of latency"),
+    "ladder_stream": (ladder_stream,
+                      "the cut skew chains composed with a streaming contract: the same "
+                      "interval and readout with less storage at the array edge, worth what "
+                      "the mapper was not already deleting"),
     "skew_ladder": (skew_ladder, "delay chains cut to the depth each lane is read at: "
                                  "less storage, identical wiring at the edge"),
     "stream_output": (stream_output,

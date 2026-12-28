@@ -334,14 +334,33 @@ energy per inference, verified end to end.
    16, and the ladder was measured at `klen_build` 32, 48 and 64: 78,371, 78,544 and 78,424
    cells, all passing at their own periods.
 
-   **Generation 9, next:** the storage, not the arithmetic. Generations 1 and 2 cut the skew
-   chains to the depth each lane actually uses, and that rewrite has never been composed with
-   the streaming contracts, because every streaming candidate since generation 5 was built from
-   the uncut baseline. A first probe already passes the generated bench at the same interval
-   with 0 mismatches, so what is left is not whether it works but what the mapper says it is
-   worth: if the storage is deleted rather than already optimised away, the fast end gets
-   cheaper without getting slower, which is the one axis this generation cannot help with. It
-   added arithmetic and left the buffers alone.
+1g. ~~**Generation 9: the storage that was not there to reclaim**~~ — **done**,
+   `experiments/genesis_g9.py` and `reports/genesis/generation9.json`. Generation 8 left one
+   hope published: the wide port buys throughput with arithmetic and leaves the buffers alone,
+   so if generation 2's cut skew chains composed with the streaming contracts, the fast end
+   would get cheaper without getting slower. The composition is built on both streaming
+   fabrics and at two tile lengths each, and the answer is that the storage is already gone. A
+   lane reads one stage of its chain, the other N-1 stages have no reader, and the mapper
+   deleted them before the cut ladder was written. The four candidates change the cell count by
+   **53 fewer to 620 more**, with the interval untouched, and the worst of them is the wide
+   fabric at `klen_build` 32: 78,991 cells against its parent's 78,371.
+
+   The reason to have expected it is on the same report: the same rewrite cost **1,089 cells
+   more** on the plain fabric in generation 2 (`e6ca9b45257c` against `d85a6738d250`), which is
+   what a rewrite looks like when there is nothing left to delete. Both halves are published,
+   the four measurements and the four-generation-old precedent.
+
+   What the report puts in its place is where the cells actually are, from two measurements
+   rather than a model: the wide front costs **33,286 more cells than the narrow one for 64
+   more multiplier paths**, which is **520 cells per element**. Everything else in the array,
+   the control, the accumulators, the readout and its comparators, is paid for once, which is
+   exactly why the wide port's cost per unit of throughput is under one.
+
+   **Generation 10, next:** size. Throughput and storage are both measured, so the remaining
+   axis is how much array it takes to deliver a tap per half cycle. A smaller fabric with more
+   taps a cycle holds the same MACs in fewer elements, which changes the skew depth, the
+   control and the number of multiplier paths at once, and the measurement decides whether the
+   front bends or whether 520 cells per element is simply the price of arithmetic.
 2. ~~`mult_share2` mutation~~ — **done**, `reports/genesis/generation3.json`, five
    candidates. It passes the unmodified bench with 0 mismatches at the counted 46 cycles and
    is 12.3 % smaller, 2.09× slower and 1.4 % larger in area. This was the last generation

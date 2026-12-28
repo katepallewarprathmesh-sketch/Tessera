@@ -449,6 +449,48 @@ What this generation added:
   against its timing. The narrow burst bench is untouched, byte for byte, and still signs
   generation 7's bundles.
 
+Generation 9 tests the last cheap hope for the fast end and retires it. Generation 8 bought
+throughput with arithmetic and left the buffers alone, so generation 2's cut skew chains looked
+like storage nobody had claimed. Composed onto both streaming fabrics, at two tile lengths each,
+they save nothing:
+
+`make genesis-g9` writes `reports/genesis/generation9.json` from four parents, four candidates,
+every one decided by the bench generated for its contract:
+
+| candidate | taps per tile | interval | cells | against its parent |
+| --- | --- | --- | --- | --- |
+| `g9_ladder_…` on generation 7 at `klen_build` 16 | 16 | 16 | 45,340 | **+47** |
+| the same at 24 | 24 | 24 | 45,418 | **+233** |
+| `g9_ladder_…` on generation 8 at `klen_build` 32 | 32 | 16 | 78,991 | **+620** |
+| the same at 48 | 48 | 24 | 78,491 | **53 fewer** |
+
+The interval is unchanged on all four, and the cell count moves by tens of cells rather than
+thousands: **53 fewer to 620 more**. The reason is that a lane reads exactly one stage of its
+chain, so the other N-1 stages have no reader and the mapper had already deleted them. The
+report quotes the precedent rather than presenting this as a surprise: the same rewrite cost
+**1,089 cells more** on the plain fabric in generation 2, which is what a rewrite looks like
+when there is nothing left to delete.
+
+What the generation puts in its place is where the fast end's cells are, computed from two
+measurements rather than a model: the wide front costs **33,286 more cells than the narrow one
+for 64 more multiplier paths**, or **520 cells per element**. The control, the accumulators, the
+readout and its comparators are paid for once, which is why the wide port costs 0.87 cells per
+cell of throughput instead of 2.00.
+
+What this generation added:
+
+- **The composition as a mutation with its own refusals.** `ladder_stream` refuses a fabric that
+  is already cut (`this candidate already cuts its skew chains`) and a windowed fabric (`this
+  rewrite composes with a streaming contract`), so the measurement cannot be made against a
+  parent it does not describe.
+- **Parents keyed by contract as well as by name and tile length.** Generation 7 and generation
+  8 share a lineage and a candidate name, so the lookup carries the contract: a report that
+  compared a burst candidate with a wide one would be measuring two ports and calling it one
+  rewrite.
+- **A negative result on the report with its own numbers.** The four candidates are published
+  with the cells beside their parents', so the claim that the rewrite saved nothing is checkable
+  rather than asserted.
+
 ### The claim ledger
 
 `make genesis-verify` signs every candidate's evidence and then verifies it. A bundle holds
@@ -468,7 +510,7 @@ description at verification time**, not hashed from whatever sits in `build/`. U
 generation 3 the check hashed the leftovers, so nine bundles verified against files the
 current emitter no longer produced — a signature that proves a file exists is not a signature
 over a design. Tool output (the logs) is still hashed where it sits, and only re-derived
-under `--rerun`. All forty-nine bundles were re-signed from re-derived artifacts; two ids
+under `--rerun`. All fifty-three bundles were re-signed from re-derived artifacts; two ids
 that predated the field-omission rule (`6c73b908da5c`, `b4fab49f7c05`) could not be
 reproduced from their own records and were retired in favour of `d85a6738d250` and
 `eaac1fa3c8a7`, which carry fuller evidence.

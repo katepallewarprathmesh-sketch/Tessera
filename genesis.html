@@ -640,6 +640,62 @@
     </p>
   </section>
 
+  <section id="generation-9">
+    <h2><span>generation 9</span>The storage that was not there to reclaim</h2>
+    <p>
+      Generation 8 left one hope on the table and published it: the wide port buys throughput
+      with arithmetic and leaves the buffers alone, so if the cut skew chains from generation 2
+      composed with the streaming contracts, the fast end would get cheaper without getting
+      slower. It was a reasonable guess. The streaming array made it plausible, because nothing
+      is gated by a countdown any more, so the chains advance every cycle the array does, and the
+      stages a lane never reads looked like storage nobody had claimed.
+    </p>
+    <p>
+      The composition is built, on both streaming fabrics and at two tile lengths each, and the
+      answer is that the storage is already gone. A lane reads exactly one stage of its chain.
+      The other stages have no reader at all, so the mapper had deleted them long before the cut
+      ladder was written, and the cut version costs what its own generates cost and saves
+      nothing.
+    </p>
+    <div class="tblwrap"><table>
+      <thead><tr><th>candidate</th><th style="text-align:right">taps per tile</th>
+        <th style="text-align:right">interval</th><th style="text-align:right">cells</th>
+        <th style="text-align:right">against its parent</th>
+        <th style="text-align:right">mapped area</th></tr></thead>
+      <tbody>
+        <tr><td>cut chains on the burst readout, 16 tap tile</td><td class="num">16</td>
+          <td class="num">16</td><td class="num">45,340</td><td class="num">+47 cells</td>
+          <td class="num">337,640 µm²</td></tr>
+        <tr><td>the same at a 24 tap tile</td><td class="num">24</td><td class="num">24</td>
+          <td class="num">45,418</td><td class="num">+233 cells</td>
+          <td class="num">339,504 µm²</td></tr>
+        <tr><td>cut chains on the wide port, 32 tap tile</td><td class="num">32</td>
+          <td class="num">16</td><td class="num">78,991</td><td class="num">+620 cells</td>
+          <td class="num">570,799 µm²</td></tr>
+        <tr><td>the same at a 48 tap tile</td><td class="num">48</td><td class="num">24</td>
+          <td class="num">78,491</td><td class="num">53 fewer cells</td>
+          <td class="num">570,742 µm²</td></tr>
+      </tbody>
+    </table></div>
+    <p class="note">
+      Four fabrics, and the cell count moves by tens of cells rather than thousands: <b>53 fewer
+      to 620 more</b>, with the interval unchanged on every one of them. This is a published
+      negative result, and it is published with the same evidence as a win: each candidate's
+      cells sit beside its parent's, and the same rewrite is on the record from generation 2
+      too, where it cost <b>1,089 cells more</b> on the plain fabric. That is what a rewrite
+      looks like when there is nothing left to delete.
+    </p>
+    <p class="note">
+      What the generation puts in its place is where the cells actually are, and it is computed
+      from two measurements rather than from a model. The wide front costs <b>33,286 more cells
+      than the narrow one for 64 more multiplier paths</b>: <b>520 cells per element</b>.
+      Everything else in the array, the control, the accumulators, the readout and its
+      comparators, is paid for once, which is exactly why the wide port costs 0.87 cells per
+      cell of throughput instead of 2.00. The fast end's remaining cost is arithmetic, and it
+      has a price per multiplier path now rather than an adjective.
+    </p>
+  </section>
+
   <section id="the-range">
     <h2><span>the second opinion</span>A bench per interface, not one bench for everything</h2>
     <p>
@@ -760,13 +816,13 @@
           the latency, so the criterion fired, exactly as written. What is sold from here is not
           a better mesh: it is the evidence layer that decided this in three generations instead
           of three tape-outs, and the front of measured trades a customer can choose from.</p></div>
-      <div class="card"><span class="n">generation 9</span><h3>The storage, not the arithmetic</h3>
-        <p>Generation 8 bought its throughput with multipliers and left the buffers alone. The skew
-          chains at the array edge were cut to the depth each lane actually uses back in generation
-          2, and that rewrite has never been composed with the streaming contracts, because every
-          streaming candidate since generation 5 was built from the uncut baseline. Composing them
-          is the next measurement: if it composes, the fast end gets cheaper without getting
-          slower, which is the one axis the wide port cannot help with.</p></div>
+      <div class="card"><span class="n">generation 10</span><h3>The same taps in less array</h3>
+        <p>Throughput and storage are both measured now, so the remaining axis is size: how much
+          array it takes to deliver a tap every half cycle. A smaller fabric with more taps a
+          cycle holds the same multipliers in fewer elements, which changes the skew depth, the
+          control and the number of multiplier paths at once. At 520 cells per element, the
+          measurement decides whether the front bends or whether that is simply the price of
+          arithmetic.</p></div>
       <div class="card"><span class="n">gate 2</span><h3>Verification that fires outside this repository</h3>
         <p>A customer's continuous integration rejects a change because the design stopped
           being equivalent to their reference. That is the moment the ledger is real.</p></div>

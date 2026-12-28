@@ -1176,6 +1176,64 @@ def main() -> int:
         skip("the wide bench is signed with the candidate it decides",
              "no bundle for the wide candidate on this machine")
 
+    print("\n--- genesis generation 9: the cut skew chains, composed and measured ---")
+    _g9 = _apply("ladder_stream", _g7)[0]
+    check("the cut chains compose with a streaming contract without touching its schedule",
+          _g9.fabric.skew.style == "ladder" and _g9.fabric.port == "stream_burst"
+          and _g9.fabric.klen_build == _g7.fabric.klen_build
+          and _g9.fabric.latency(_g9.fabric.klen_build) == 16
+          and _g9.digest() == "fae1d22e90d7"
+          and _raises(_Illegal, _apply, "ladder_stream", _g9),
+          f"{_g9.name} {_g9.digest()}: the same interval and the same readout, with lane i "
+          "storing i stages instead of N")
+    check("the composition is refused where it would measure the wrong thing",
+          _raises(_Illegal, _apply, "ladder_stream", _base)
+          and _raises(_Illegal, _apply, "ladder_stream", _apply("skew_ladder", _base)[0]),
+          "a windowed fabric has a countdown to gate the chains with, and a fabric that is "
+          "already cut has nothing left to cut")
+    _f9 = _emit.emit(_g9)["array.sv"]
+    check("the cut ladder is a shorter chain per lane, not a different delay",
+          "localparam integer DEPTH = gk_a_sk;" in _f9
+          and "assign a_sk[gk_a_sk] = d[DEPTH-1];" in _f9
+          and "for (st = 0; st < N; st = st + 1)" not in _f9.split("g_b_sk")[0].split("g_a_sk")[1],
+          "lane i keeps i stages and reads the last one, so the array edge sees the same "
+          "timing it saw before")
+    _g9rep = json.load(open(os.path.join(root_dir, "reports/genesis/generation9.json")))
+    _g9rows = _g9rep["rows"]
+    check("the composition is reported next to its own parents, not in the abstract",
+          len(_g9rows) >= 4 and all(r["parent_cells"] and r["objective"]
+                                    for r in _g9rows),
+          f"{len(_g9rows)} candidates, every row carrying its parent's cells beside its own")
+    _g9v = _g9rep["verdict"]["versus_its_parents"]
+    check("the generation 9 result is published as the negative result it is",
+          _g9v["interval_unchanged"] is True
+          and _g9v["cells_delta_range"][1] > 0
+          and abs(_g9v["cells_delta_range"][0]) < 1000
+          and abs(_g9v["cells_delta_range"][1]) < 1000,
+          f"the interval unchanged and the cells moving {_g9v['cells_delta_range'][0]:+.0f} to "
+          f"{_g9v['cells_delta_range'][1]:+.0f}: storage that the mapper had already deleted is "
+          "not a lever")
+    _g9p = _g9rep["verdict"]["the_same_rewrite_in_generation2"]
+    check("the negative result comes with the four generation old precedent",
+          _g9p["cells_delta"] > 0,
+          f"the same rewrite cost {_g9p['cells_delta']:+.0f} cells on the plain fabric in "
+          "generation 2, so the answer has not changed")
+    _g9w = _g9rep["verdict"]["where_the_cells_are"]
+    check("the report prices what the fast end actually costs",
+          _g9w["elements_added"] == 64
+          and abs(_g9w["cells_per_element_added"]
+                  - _g9w["cells_delta"] / _g9w["elements_added"]) < 1e-9,
+          f"{_g9w['cells_delta']:+.0f} cells for {_g9w['elements_added']} more multiplier "
+          f"paths: {_g9w['cells_per_element_added']:.0f} cells each")
+    _g9bund = os.path.join(root_dir, "reports/genesis/bundles", _g9.digest() + ".json")
+    if os.path.isfile(_g9bund):
+        check("the negative result is signed like everything else",
+              "bench_gen.sv" in json.load(open(_g9bund))["artifacts"],
+              "a result that says no is evidence too, and it is signed with its bench")
+    else:
+        skip("the negative result is signed like everything else",
+             "no bundle for the cut ladder candidate on this machine")
+
     print("\n--- genesis ledger: a signature must survive a change of emitter ---")
     from genesis import emit as _ledger_emit, ledger as _ledger
     _bundle_path = os.path.join(root_dir, "reports/genesis/bundles", _rec["digest"] + ".json")
