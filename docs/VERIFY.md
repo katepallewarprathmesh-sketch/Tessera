@@ -406,6 +406,49 @@ What this generation added:
   so the diagonal order is part of what is proved, not an assumption the bench shares with the
   emitter. It counts the interval between burst ends, which is the number the record claims.
 
+Generation 8 widens the port, because generation 7 measured the port as the floor. Two taps
+arrive a cycle, so every element forms two products and adds the pair into the accumulator its
+window already had: the window is still klen taps, it is klen/2 cycles long, and the burst
+readout, the tile and the refusals are unchanged. The bench drives a second operand pair and
+sums the pair into the same window, so the tile data is proved as well as the interval:
+
+`make genesis-g8` writes `reports/genesis/generation8.json` from three parents, three
+candidates, every one decided by the bench generated for the wide contract:
+
+| candidate | taps per tile | interval | cycles/tap | cells | mapped area |
+| --- | --- | --- | --- | --- | --- |
+| `gen0_mesh8x8` (baseline, reference bench) | 8 | 22 | 2.75 | 42,192 | 326,910 µm² |
+| `g7_burst_…` (generation 7, one tap a cycle) | 16 | 16 | 1.00 | 45,293 | 339,103 µm² |
+| **`g8_wide_…` at `klen_build` 32** | 32 | 16 | **0.50** | 78,371 | 570,771 µm² |
+| the same at 48 / 64 | 48 / 64 | 24 / 32 | **0.50** | 78,544 / 78,424 | ~570,500 µm² |
+
+Measured against the same work: **2.00x generation 7's throughput for 1.73x its cells**, which
+is **0.87 cells per cell of throughput**; two of generation 7 side by side would be exactly
+2.00 and would move the front nowhere. Against the baseline it is **5.50x the throughput for
+1.86x the cells**. At the same tap count the interval halves, 32 cycles to 16, and every rung
+of the ladder passes at its own period with the interval counted equal to the declared one.
+
+What this generation added:
+
+- **A fourth port contract, and a field rather than only a name.** `stream_wide` needs
+  `taps_per_cycle = 2`, and `Fabric.taps_per_cycle` is a typed field because it changes the
+  array, not only the pin list. It refuses four things before the emitter is reached: the same
+  pins at one tap a cycle (`that is the burst contract`), a shared-multiplier fabric, a
+  broadcast element with no second operand path, an odd tile length, and a tile period in
+  cycles shorter than `2N`.
+- **The interval is now klen/2, and the renderer says so.** `latency_at` divides by
+  `taps_per_cycle` for the streaming contracts, and `latency_rule()` prints `klen / 2 (tile
+  period at two taps per cycle ...)`, so the number on a report is derived from the fields
+  rather than typed.
+- **The wide element, and nothing else.** `pair = a_in*b_in + a_in2*b_in2` on a 2W+1 bit sum
+  into the accumulator the narrow element already had; the operands forward in both streams;
+  the second skew ladder is built by the same emitter with the same depth rule as the first.
+  Every earlier candidate's artifacts re-derive byte for byte, which the suite asserts.
+- **A bench that drives the pair.** The golden model sums both taps of every step into the
+  window, so a wide tile is checked against the arithmetic the description claims, not only
+  against its timing. The narrow burst bench is untouched, byte for byte, and still signs
+  generation 7's bundles.
+
 ### The claim ledger
 
 `make genesis-verify` signs every candidate's evidence and then verifies it. A bundle holds
@@ -425,7 +468,7 @@ description at verification time**, not hashed from whatever sits in `build/`. U
 generation 3 the check hashed the leftovers, so nine bundles verified against files the
 current emitter no longer produced — a signature that proves a file exists is not a signature
 over a design. Tool output (the logs) is still hashed where it sits, and only re-derived
-under `--rerun`. All forty-six bundles were re-signed from re-derived artifacts; two ids
+under `--rerun`. All forty-nine bundles were re-signed from re-derived artifacts; two ids
 that predated the field-omission rule (`6c73b908da5c`, `b4fab49f7c05`) could not be
 reproduced from their own records and were retired in favour of `d85a6738d250` and
 `eaac1fa3c8a7`, which carry fuller evidence.

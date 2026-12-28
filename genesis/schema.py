@@ -31,7 +31,7 @@ SCHEMA_VERSION = 1
 # Fields the representation gained after Generation 0 was measured, and the value each of
 # them has for Gen 0's machine. A field at this value is not part of a candidate's id.
 GEN0_FIELD_VALUES = {("pe", "pipe"): "none", ("multiplex",): "none", ("port",): "gen0",
-                     ("klen_build",): 0}
+                     ("klen_build",): 0, ("taps_per_cycle",): 1}
 
 # The closed vocabularies. A value outside these is not "unusual", it is invalid:
 # the emitters have code paths for exactly these and no others.
@@ -46,7 +46,7 @@ MULTIPLEX = ("none", "share2")
 # one bench that decides it. A structure that needs different pins needs a different
 # contract, and a contract with no bench emitter cannot decide anything, so it is refused
 # rather than emitted. Gen 0's contract is the reference bench in chip/tb/, unmodified.
-PORT_CONTRACTS = ("gen0", "half_rate", "stream_out", "stream_burst")
+PORT_CONTRACTS = ("gen0", "half_rate", "stream_out", "stream_burst", "stream_wide")
 ACC_STYLES = ("per_pe",)
 READOUTS = ("direct", "registered")
 DATAFLOWS = ("output_stationary",)
@@ -186,6 +186,13 @@ class Fabric:
     # streaming contract fixes the tile length when the RTL is generated, and pays for the
     # throughput with a build-time parameter instead of a runtime one.
     klen_build: int = 0
+    # taps_per_cycle: how many taps the port hands the array in one cycle. One is the
+    # reference contract and every fabric built before generation 8. Two is the wide port:
+    # each element forms two products a cycle, so the array needs two multipliers per
+    # element and two operand paths through it, and a tile's taps arrive in half the cycles.
+    # It is a field rather than a second port name because it changes the array, not only
+    # the pin list.
+    taps_per_cycle: int = 1
 
     def validate(self) -> None:
         if self.rows < 1 or self.cols < 1:
@@ -234,6 +241,44 @@ class Fabric:
                 raise Illegal(f"the burst readout needs klen_build >= 2N = {spread} on this "
                               f"fabric: its burst is 2N-1 cycles long and has to fit inside "
                               f"one tile period (klen_build = {self.klen_build})")
+        if self.taps_per_cycle not in (1, 2):
+            raise Illegal(f"taps_per_cycle {self.taps_per_cycle} is not 1 or 2: the wide port "
+                          "is emitted for two taps a cycle, and no other width has an emitter")
+        if self.taps_per_cycle != 1 and self.port != "stream_wide":
+            raise Illegal(f"two taps a cycle needs its own contract, not port "
+                          f"{self.port!r}: the reference, half rate and streaming benches all "
+                          "drive one tap per cycle, so the fabric would be decided by a bench "
+                          "that does not describe it")
+        if self.port == "stream_wide":
+            # The wide port hands the array two taps a cycle, so a tile's klen taps arrive in
+            # klen/2 cycles and the readout burst still has to fit inside one of those tiles.
+            if self.taps_per_cycle != 2:
+                raise Illegal("the wide port contract is two taps per cycle, and this fabric "
+                              "declares taps_per_cycle = 1: the same pins at one tap a cycle "
+                              "is the burst contract")
+            if self.multiplex == "share2":
+                raise Illegal("the wide port is emitted for the full rate fabric only: the "
+                              "pair structure already shares one multiplier between two "
+                              "elements, and a second product a cycle would need it twice")
+            if self.pe.style != "fwd" or self.pe.pipe != "none":
+                raise Illegal("the wide port is emitted for the forwarded, unpipelined "
+                              "element only: it carries a second operand path through the "
+                              "element, and the broadcast styles do not have one")
+            if self.klen_build < 1:
+                raise Illegal("the wide port needs a build time klen, like every streaming "
+                              "contract: its tile counter wraps")
+            if self.klen_build % 2:
+                raise Illegal(f"the wide port's tile length is an even number of taps: two "
+                              f"taps arrive a cycle, so half of {self.klen_build} is not a "
+                              "number of cycles")
+            steps = self.klen_build // 2
+            spread = 2 * max(self.rows, self.cols)
+            if steps < spread:
+                raise Illegal(
+                    f"the wide port needs klen_build >= 4N = {2 * spread} on this fabric (two "
+                    f"taps a cycle): its tile period is klen/2 = {steps} cycles and the burst "
+                    "readout is 2N-1 cycles long, so the readout has to fit inside the tile "
+                    f"it belongs to (klen_build = {self.klen_build})")
         if self.port == "stream_out":
             if self.schedule not in ("wavefront", "mult2"):
                 raise Illegal(
@@ -263,7 +308,8 @@ class Fabric:
                     f"before a single output pulse can carry a consistent tile. Below that "
                     f"the fix is an output queue, not a shorter period (klen_build = "
                     f"{self.klen_build})")
-        elif self.port not in ("stream_out", "stream_burst") and self.klen_build:
+        elif self.port not in ("stream_out", "stream_burst", "stream_wide") \
+                and self.klen_build:
             raise Illegal("klen_build is only meaningful for the streaming contracts")
         if self.port == "half_rate" and self.multiplex != "share2":
             # A half rate contract on a full rate fabric is a slower interface for nothing:
@@ -285,13 +331,19 @@ class Fabric:
         """
         extra = (1 if self.pe.pipe == "prod" else 0) + \
                 (1 if self.acc.readout == "registered" else 0)
-        if getattr(self, "port", "gen0") in ("stream_out", "stream_burst"):
+        if getattr(self, "port", "gen0") in ("stream_out", "stream_burst", "stream_wide"):
             # Streaming changes the question: a tile does not have to finish before the next
             # one starts, so the tile's own latency no longer sets throughput. The number the
             # contract promises -- and the number to compare between generations -- is the
             # interval between finished tiles, which is the tap period and nothing else. On a
             # fabric that consumes a tap every cycle that period is one cycle, so the same
             # contract is worth twice as much there; the port speed is the whole difference.
+            if self.taps_per_cycle > 1:
+                # A wide port hands over two taps a cycle, so a tile of klen taps takes
+                # klen/2 cycles to arrive and the interval is klen/2. The readout burst is
+                # unchanged: it is one anti-diagonal per cycle, and the tile still has the
+                # 2N-1 cycles it needs to hand the tile out.
+                return klen // self.taps_per_cycle
             return (2 if self.multiplex == "share2" else 1) * klen
         if self.multiplex == "share2":
             # Every hop costs two cycles, so the fill and the drain double along with the
@@ -324,11 +376,16 @@ class Fabric:
 
     def latency_rule(self) -> str:
         """The rule as it is written on a report, derived from the fields, not copied."""
-        if getattr(self, "port", "gen0") in ("stream_out", "stream_burst"):
-            base = ("2 x klen (tile period on a half rate port: the drain is gone and the next "
-                    "tile starts at once)" if self.multiplex == "share2" else
-                    "klen (tile period at one tap per cycle: the drain is gone and the next "
-                    "tile starts at once)")
+        if getattr(self, "port", "gen0") in ("stream_out", "stream_burst", "stream_wide"):
+            if self.taps_per_cycle > 1:
+                base = ("klen / 2 (tile period at two taps per cycle: the drain is gone and "
+                        "the port hands over two taps a cycle, so a tile arrives in half the "
+                        "cycles its taps would take one at a time)")
+            else:
+                base = ("2 x klen (tile period on a half rate port: the drain is gone and the "
+                        "next tile starts at once)" if self.multiplex == "share2" else
+                        "klen (tile period at one tap per cycle: the drain is gone and the "
+                        "next tile starts at once)")
         elif self.multiplex == "share2":
             base = ("2 x (2N + klen - 2) + 2 tap register"
                     if getattr(self, "port", "gen0") == "half_rate"
@@ -438,6 +495,7 @@ class ArchSpec:
             multiplex=f.get("multiplex", "none"),
             port=f.get("port", "gen0"),
             klen_build=int(f.get("klen_build", 0)),
+            taps_per_cycle=int(f.get("taps_per_cycle", 1)),
         )
         spec = ArchSpec(name=str(d["name"]), fabric=fabric,
                         generation=int(d.get("generation", 0)),

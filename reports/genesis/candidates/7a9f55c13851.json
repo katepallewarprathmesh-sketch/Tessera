@@ -1,0 +1,62 @@
+{
+ "arch": {
+  "acc": {
+   "readout": "direct",
+   "style": "per_pe",
+   "width": 32
+  },
+  "cols": 8,
+  "dataflow": "output_stationary",
+  "klen_build": 48,
+  "pe": {
+   "acc_width": 32,
+   "style": "fwd",
+   "width": 8
+  },
+  "port": "stream_wide",
+  "rows": 8,
+  "schedule": "wavefront",
+  "skew": {
+   "style": "shift"
+  },
+  "taps_per_cycle": 2
+ },
+ "candidate": "g8_wide_g7_burst_g5_stream_gen0_mesh8x8",
+ "digest": "7a9f55c13851",
+ "generation": 3,
+ "mutation": "the wide port: two taps and two operand pairs a cycle, so every element forms two products and adds the pair into the accumulator its window already had, and a tile arrives in half the cycles -- paid for by a second multiplier per element and a second operand path through the array",
+ "parents": [
+  "g7_burst_g5_stream_gen0_mesh8x8"
+ ],
+ "synth": {
+  "area_um2": 570438.3456,
+  "array_rows": 8,
+  "cells": 78544,
+  "corner": "tt_025C_1v80",
+  "flops": 4769,
+  "library": "sky130_fd_sc_hd__tt_025C_1v80_nolp.lib",
+  "period_ps": 5000,
+  "simulated_at": "N=4, by chip/tb/tb_systolic_array.v",
+  "status": "ok",
+  "tier": "synth",
+  "top": "systolic_array"
+ },
+ "verify": {
+  "accumulators_checked": 512,
+  "bench": "genesis/emit_bench.py, generated for contract stream_wide",
+  "bench_declared_latency": 24,
+  "bench_kind": "generated",
+  "bench_sha256": "f8282db603821686d29532a7af3ec521b3060b71b4de9718b420d12ed901c98b",
+  "latency_at_bench_n": 24,
+  "latency_at_spec_n": 24,
+  "latency_check": "agrees",
+  "latency_measured_at_bench_n": 24,
+  "latency_rule": "klen / 2 (tile period at two taps per cycle: the drain is gone and the port hands over two taps a cycle, so a tile arrives in half the cycles its taps would take one at a time)",
+  "macs_exercised": 24576,
+  "mismatches": 0,
+  "port_contract": "stream_wide",
+  "status": "pass",
+  "tier": "rtl_sim",
+  "tiles": 8
+ }
+}

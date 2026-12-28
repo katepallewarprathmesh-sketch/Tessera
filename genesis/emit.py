@@ -47,6 +47,8 @@ def emit_pe(spec: ArchSpec) -> str:
     f = spec.fabric
     w, a = f.pe.width, f.pe.acc_width
     fa, fb, pipe = f.pe.forwards_a(), f.pe.forwards_b(), f.pe.pipe == "prod"
+    if int(getattr(f, "taps_per_cycle", 1)) > 1:
+        return _emit_pe_wide(spec)
     out = [_header(spec, "processing element"),
            "module g_pe #(\n"
            f"    parameter integer W    = {w},\n"
@@ -120,6 +122,68 @@ def emit_pe(spec: ArchSpec) -> str:
                "    end\n")
     out.append("endmodule\n")
     return "".join(out)
+
+
+def _emit_pe_wide(spec: ArchSpec) -> str:
+    """The two product element: the port hands the array two taps a cycle.
+
+    A wide port is not a wider wire, it is more arithmetic in every element. The element
+    receives two activations and two weights, forms both products, and accumulates the pair
+    into the one accumulator its window has always had: the window is klen taps either way,
+    it is just klen/2 cycles long now. Operands forward exactly as they did, in both streams,
+    because the two streams take the same wavefront path through the mesh.
+
+    What it costs is the second multiplier and the three input add. What it does not cost is
+    a second accumulator, a second readout or a second control path: the tile, its period
+    and the burst that hands it out are unchanged, so the cells scale with the arithmetic and
+    not with the machinery around it. That is the number this generation measures.
+    """
+    f = spec.fabric
+    w, a = f.pe.width, f.pe.acc_width
+    return "".join([_header(spec, "processing element"), f"""module g_pe #(
+    parameter integer W    = {w},
+    parameter integer ACCW = {a}
+) (
+    input  wire                clk,
+    input  wire                rst_n,
+    input  wire                en,
+    input  wire                acc_en,
+    input  wire                clear,
+    input  wire signed [W-1:0] a_in,
+    input  wire signed [W-1:0] b_in,
+    input  wire signed [W-1:0] a_in2,
+    input  wire signed [W-1:0] b_in2,
+    output reg  signed [W-1:0] a_out,
+    output reg  signed [W-1:0] b_out,
+    output reg  signed [W-1:0] a_out2,
+    output reg  signed [W-1:0] b_out2,
+    output reg  signed [ACCW-1:0] acc
+);
+    // The pair of products for one step. Two W by W signed products sum into 2W+1 bits, so
+    // the pair is one bit wider than a single product and still narrower than the
+    // accumulator: nothing is truncated on the way in.
+    wire signed [2*W:0] pair = $signed(a_in) * $signed(b_in) + $signed(a_in2) * $signed(b_in2);
+
+    always @(posedge clk or negedge rst_n) begin
+        if (!rst_n) begin
+            a_out  <= {{W{{1'b0}}}};
+            b_out  <= {{W{{1'b0}}}};
+            a_out2 <= {{W{{1'b0}}}};
+            b_out2 <= {{W{{1'b0}}}};
+            acc    <= {{ACCW{{1'b0}}}};
+        end else if (en) begin
+            a_out  <= a_in;
+            b_out  <= b_in;
+            a_out2 <= a_in2;
+            b_out2 <= b_in2;
+            if (acc_en)
+                // clear seeds a window with the pair that arrives on its first step, so the
+                // wide window begins the same way the narrow one does
+                acc <= clear ? pair : (acc + pair);
+        end
+    end
+endmodule
+"""])
 
 
 def _pair_capture(f) -> Dict[str, str]:
@@ -709,7 +773,11 @@ def _streaming_full(spec: ArchSpec, text: str) -> str:
     the tap period is the whole number.
     """
     f = spec.fabric
-    kle = int(f.klen_build)
+    # The tile counter counts steps, not taps: a wide port hands over two taps a cycle, so a
+    # tile of klen_build taps arrives in klen_build/2 steps and the counter wraps there. The
+    # readout burst is one anti-diagonal per step either way.
+    tpc = int(getattr(f, "taps_per_cycle", 1)) or 1
+    kle = int(f.klen_build) // tpc
 
     subs = []
     subs.append((
@@ -1065,17 +1133,120 @@ endmodule
 endmodule
 """)
     text = "".join(out)
-    if getattr(f, "port", "gen0") in ("stream_out", "stream_burst"):
+    if int(getattr(f, "taps_per_cycle", 1)) > 1:
+        text = _wide_port(spec, text)
+    if getattr(f, "port", "gen0") in ("stream_out", "stream_burst", "stream_wide"):
         text = _streaming_full(spec, text)
-    if getattr(f, "port", "gen0") == "stream_burst":
+    if getattr(f, "port", "gen0") in ("stream_burst", "stream_wide"):
         text = _burst_readout(spec, text)
     return text
+
+
+def _wide_port(spec: ArchSpec, text: str) -> str:
+    """Two operand paths through the array, one per tap of the cycle.
+
+    The second stream is the first stream: same lanes, same skew depths, same wavefront, a
+    second copy of the wiring and of the ladder behind it. Nothing in the control changes,
+    because both streams belong to the same window -- the element adds both products into the
+    same accumulator, so a tile is still one period and the readout still walks one diagonal
+    a cycle.
+    """
+    f = spec.fabric
+    if int(getattr(f, "taps_per_cycle", 1)) < 2:
+        return text
+    if f.pe.style != "fwd" or f.pe.pipe != "none":
+        raise Illegal("the wide port is emitted for the forwarded, unpipelined element only")
+
+    # the pins
+    old = "    input  wire [N*W-1:0]        b_row,\n"
+    if old not in text:
+        raise Illegal("wide port: the b_row pin is not where it was")
+    text = text.replace(old, old +
+                        "    input  wire [N*W-1:0]        a_col2,\n"
+                        "    input  wire [N*W-1:0]        b_row2,\n", 1)
+
+    # the second unpack, and the nets the second stream needs
+    old = "    wire signed [W-1:0] b_el [0:N-1];\n"
+    if old not in text:
+        raise Illegal("wide port: the b_el unpack is not where it was")
+    text = text.replace(old, old + "    wire signed [W-1:0] a_el2[0:N-1];\n"
+                                   "    wire signed [W-1:0] b_el2[0:N-1];\n", 1)
+    old = """        for (gj = 0; gj < N; gj = gj + 1) begin : g_unpack_b
+            assign b_el[gj] = b_row[gj*W +: W];
+        end
+    endgenerate
+"""
+    if old not in text:
+        raise Illegal("wide port: the unpack generate block moved")
+    text = text.replace(old, old + """
+    generate
+        for (gi = 0; gi < N; gi = gi + 1) begin : g_unpack_a2
+            assign a_el2[gi] = a_col2[gi*W +: W];
+        end
+        for (gj = 0; gj < N; gj = gj + 1) begin : g_unpack_b2
+            assign b_el2[gj] = b_row2[gj*W +: W];
+        end
+    endgenerate
+""", 1)
+
+    # the second ladder, built by the same emitter as the first
+    a2_text, a2_read = _skew(spec, "a_sk2", "a_col2")
+    b2_text, b2_read = _skew(spec, "b_sk2", "b_row2")
+    anchor = "    // ---------------------------------------------------------------- mesh nets"
+    if anchor not in text:
+        raise Illegal("wide port: the mesh section moved")
+    text = text.replace(anchor, a2_text + b2_text + anchor, 1)
+
+    old = "    wire signed [W-1:0]    pe_a[0:N*N-1];\n"
+    if old not in text:
+        raise Illegal("wide port: the pe_a net is not where it was")
+    text = text.replace(old, old + """    wire signed [W-1:0]    a_h2 [0:N*N-1];
+    wire signed [W-1:0]    b_v2 [0:N*N-1];
+    wire signed [W-1:0]    pe_a2[0:N*N-1];
+    wire signed [W-1:0]    pe_b2[0:N*N-1];
+""", 1)
+
+    # the second stream takes the same path through the mesh, one hop behind nothing: both
+    # streams are skewed identically, so every element sees its two taps on the same step
+    pairs = [
+        ("                        assign a_h[IDX] = a_el[gi];\n",
+         "                        assign a_h2[IDX] = a_el2[gi];\n"),
+        (f"                        assign a_h[IDX] = {_skew(spec, 'a_sk', 'a_col')[1]('gi')};\n",
+         f"                        assign a_h2[IDX] = {a2_read('gi')};\n"),
+        ("                    assign a_h[IDX] = pe_a[IDX-1];\n",
+         "                    assign a_h2[IDX] = pe_a2[IDX-1];\n"),
+        ("                        assign b_v[IDX] = b_el[gj];\n",
+         "                        assign b_v2[IDX] = b_el2[gj];\n"),
+        (f"                        assign b_v[IDX] = {_skew(spec, 'b_sk', 'b_row')[1]('gj')};\n",
+         f"                        assign b_v2[IDX] = {b2_read('gj')};\n"),
+        ("                    assign b_v[IDX] = pe_b[IDX-N];\n",
+         "                    assign b_v2[IDX] = pe_b2[IDX-N];\n"),
+    ]
+    for old, extra in pairs:
+        if old not in text:
+            raise Illegal(f"wide port: no edge assignment {old.strip()!r} to copy")
+        text = text.replace(old, old + extra, 1)
+
+    # and the element takes both streams
+    old = ".a_in(a_h[IDX]), .b_in(b_v[IDX]),\n"
+    if old not in text:
+        raise Illegal("wide port: the element's operand pins moved")
+    text = text.replace(old, old +
+                        "                    .a_in2(a_h2[IDX]), .b_in2(b_v2[IDX]),\n", 1)
+    old = ".a_out(pe_a[IDX]), .b_out(pe_b[IDX]),"
+    if old not in text:
+        raise Illegal("wide port: the element's operand outputs moved")
+    text = text.replace(old, old +
+                        "\n                    .a_out2(pe_a2[IDX]), .b_out2(pe_b2[IDX]),", 1)
+    return text
+
 
 
 # ------------------------------------------------------------------------- shim
 def emit_shim(spec: ArchSpec) -> str:
     f = spec.fabric
     w, a = f.pe.width, f.pe.acc_width
+    wide = int(getattr(f, "taps_per_cycle", 1)) > 1
     return _header(spec, "shim: the generated array under the hand written module name") + f"""
 // The Generation 0 testbench instantiates module `systolic_array` with this port list.
 // Rather than edit the bench, the generated design is renamed into it: one unmodified
@@ -1092,13 +1263,17 @@ module systolic_array #(
     input  wire [15:0]           klen,
     input  wire                  in_valid,
     input  wire [N*W-1:0]        a_col,
-    input  wire [N*W-1:0]        b_row,
-    output wire [N*N*ACCW-1:0]   c_flat,
+    input  wire [N*W-1:0]        b_row,""" + ("""
+    // the wide port: a second operand pair, so two taps arrive a cycle""" if wide else "") + f"""
+""" + ("""    input  wire [N*W-1:0]        a_col2,
+    input  wire [N*W-1:0]        b_row2,
+""" if wide else "") + """    output wire [N*N*ACCW-1:0]   c_flat,
     output wire                  out_valid
 );
     g_ary #(.N(N), .W(W), .ACCW(ACCW)) u_ary (
         .clk(clk), .rst_n(rst_n), .start(start), .klen(klen), .in_valid(in_valid),
-        .a_col(a_col), .b_row(b_row), .c_flat(c_flat), .out_valid(out_valid)
+        .a_col(a_col), .b_row(b_row),""" + ("""
+        .a_col2(a_col2), .b_row2(b_row2),""" if wide else " ") + """.c_flat(c_flat), .out_valid(out_valid)
     );
 endmodule
 """

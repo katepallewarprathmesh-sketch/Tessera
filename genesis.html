@@ -584,6 +584,62 @@
     </p>
   </section>
 
+  <section id="generation-8">
+    <h2><span>generation 8</span>The port, widened</h2>
+    <p>
+      Generation 7 lands exactly on a floor and says so: one cycle per tap is the rate the input
+      port hands taps over, so nothing in the schedule, nothing in the readout and nothing in
+      the tile can go faster than the wire feeding it. One lever is left on the fast end, and it
+      is not a clever one: hand over more than one tap at a time.
+    </p>
+    <p>
+      Every element now takes two activations and two weights, forms both products, and adds the
+      pair into the accumulator its window already had. The window is still
+      <code>klen</code> taps, so the tile is still <code>klen</code> taps: it is
+      <code>klen/2</code> cycles long, and the same burst hands the same tile out inside the
+      same period. The control, the accumulator, the readout and every refusal carry over
+      untouched, which is the point of the measurement. What the second port costs is
+      arithmetic, and what it does not cost is machinery.
+    </p>
+    <div class="tblwrap"><table>
+      <thead><tr><th>candidate</th><th style="text-align:right">taps per tile</th>
+        <th style="text-align:right">interval</th><th style="text-align:right">cycles per tap</th>
+        <th style="text-align:right">cells</th><th style="text-align:right">mapped area</th></tr></thead>
+      <tbody>
+        <tr><td>the transcribed baseline</td><td class="num">8</td><td class="num">22</td>
+          <td class="num">2.75</td><td class="num">42,192</td><td class="num">326,910 µm²</td></tr>
+        <tr><td>burst readout, one tap a cycle (gen 7)</td><td class="num">16</td>
+          <td class="num">16</td><td class="num">1.00</td><td class="num">45,293</td>
+          <td class="num">339,103 µm²</td></tr>
+        <tr><td><b>wide port, two taps a cycle</b></td><td class="num">32</td>
+          <td class="num">16</td><td class="num"><b>0.50</b></td><td class="num"><b>78,371</b></td>
+          <td class="num"><b>570,771 µm²</b></td></tr>
+        <tr><td>the same at a 48 tap tile</td><td class="num">48</td><td class="num">24</td>
+          <td class="num">0.50</td><td class="num">78,544</td><td class="num">570,438 µm²</td></tr>
+        <tr><td>the same at a 64 tap tile</td><td class="num">64</td><td class="num">32</td>
+          <td class="num">0.50</td><td class="num">78,424</td><td class="num">570,717 µm²</td></tr>
+      </tbody>
+    </table></div>
+    <p class="note">
+      <b>Twice the throughput of generation 7 for 1.73 times its cells</b>, which is the number
+      the generation turns on. Two of generation 7 side by side would cost exactly twice the
+      cells for exactly twice the throughput and would move the front nowhere; this costs
+      <b>0.87 cells per cell of throughput</b>, because the control, the accumulator and the
+      readout are paid for once. Against the baseline it is <b>5.50× the throughput for 1.86×
+      the cells</b>. At the same tap count the interval halves, 32 cycles to 16, so the second
+      port shows up as time alone.
+    </p>
+    <p class="note">
+      The refusals are where the arithmetic stops being free. A wide port on a fabric with
+      shared multipliers is refused, because the pair structure already has two elements on one
+      multiplier. A tile length that is not an even number of taps is refused, because two taps
+      arrive a cycle and half of an odd number is not a number of cycles. And the period still
+      has to hold the readout: <code>klen_build</code> of at least <code>4N</code> taps, so the
+      <code>2N&nbsp;−&nbsp;1</code> cycle burst fits inside the tile it hands out. The ladder is
+      measured at 32, 48 and 64 taps rather than assumed from the shortest one.
+    </p>
+  </section>
+
   <section id="the-range">
     <h2><span>the second opinion</span>A bench per interface, not one bench for everything</h2>
     <p>
@@ -704,13 +760,13 @@
           the latency, so the criterion fired, exactly as written. What is sold from here is not
           a better mesh: it is the evidence layer that decided this in three generations instead
           of three tape-outs, and the front of measured trades a customer can choose from.</p></div>
-      <div class="card"><span class="n">generation 8</span><h3>The port, wider</h3>
-        <p>The burst readout lands at one cycle per tap, which is the input port's rate, so no
-          schedule and no readout can go faster on this interface: the port is the floor. The only
-          remaining lever on the fast end is to deliver more than one tap per cycle. That is a wider
-          input contract, two taps per cycle into a fabric whose columns are already independent, and
-          the measurement decides whether the wiring or the multipliers are what stops it. It will be
-          published whichever way it goes.</p></div>
+      <div class="card"><span class="n">generation 9</span><h3>The storage, not the arithmetic</h3>
+        <p>Generation 8 bought its throughput with multipliers and left the buffers alone. The skew
+          chains at the array edge were cut to the depth each lane actually uses back in generation
+          2, and that rewrite has never been composed with the streaming contracts, because every
+          streaming candidate since generation 5 was built from the uncut baseline. Composing them
+          is the next measurement: if it composes, the fast end gets cheaper without getting
+          slower, which is the one axis the wide port cannot help with.</p></div>
       <div class="card"><span class="n">gate 2</span><h3>Verification that fires outside this repository</h3>
         <p>A customer's continuous integration rejects a change because the design stopped
           being equivalent to their reference. That is the moment the ledger is real.</p></div>

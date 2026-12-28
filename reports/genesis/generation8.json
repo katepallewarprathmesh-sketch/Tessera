@@ -1,0 +1,335 @@
+{
+ "generation": 8,
+ "parents": [
+  "g7_burst_g5_stream_gen0_mesh8x8"
+ ],
+ "rows": [
+  {
+   "cycles_per_tap": 0.5,
+   "klen_build": 32,
+   "mutation": "wide_port",
+   "objective": {
+    "area_um2": 570771.1648,
+    "cells": 78371.0,
+    "latency_cycles": 16.0
+   },
+   "parent": "g7_burst_g5_stream_gen0_mesh8x8",
+   "parent_digest": "f965ce4f8320",
+   "reached_from": [
+    "g7_burst_g5_stream_gen0_mesh8x8 at klen 16"
+   ],
+   "record": {
+    "arch": {
+     "acc": {
+      "readout": "direct",
+      "style": "per_pe",
+      "width": 32
+     },
+     "cols": 8,
+     "dataflow": "output_stationary",
+     "klen_build": 32,
+     "pe": {
+      "acc_width": 32,
+      "style": "fwd",
+      "width": 8
+     },
+     "port": "stream_wide",
+     "rows": 8,
+     "schedule": "wavefront",
+     "skew": {
+      "style": "shift"
+     },
+     "taps_per_cycle": 2
+    },
+    "candidate": "g8_wide_g7_burst_g5_stream_gen0_mesh8x8",
+    "digest": "d82a0cd85242",
+    "generation": 3,
+    "mutation": "the wide port: two taps and two operand pairs a cycle, so every element forms two products and adds the pair into the accumulator its window already had, and a tile arrives in half the cycles -- paid for by a second multiplier per element and a second operand path through the array",
+    "parents": [
+     "g7_burst_g5_stream_gen0_mesh8x8"
+    ],
+    "synth": {
+     "area_um2": 570771.1648,
+     "array_rows": 8,
+     "cells": 78371,
+     "corner": "tt_025C_1v80",
+     "flops": 4769,
+     "library": "sky130_fd_sc_hd__tt_025C_1v80_nolp.lib",
+     "period_ps": 5000,
+     "simulated_at": "N=4, by chip/tb/tb_systolic_array.v",
+     "status": "ok",
+     "tier": "synth",
+     "top": "systolic_array"
+    },
+    "verify": {
+     "accumulators_checked": 512,
+     "bench": "genesis/emit_bench.py, generated for contract stream_wide",
+     "bench_declared_latency": 16,
+     "bench_kind": "generated",
+     "bench_sha256": "3af1b1b7c49122eed059511e6e7d2c405bd53298a959fa8afafb64b9f57a224e",
+     "latency_at_bench_n": 16,
+     "latency_at_spec_n": 16,
+     "latency_check": "agrees",
+     "latency_measured_at_bench_n": 16,
+     "latency_rule": "klen / 2 (tile period at two taps per cycle: the drain is gone and the port hands over two taps a cycle, so a tile arrives in half the cycles its taps would take one at a time)",
+     "macs_exercised": 16384,
+     "mismatches": 0,
+     "port_contract": "stream_wide",
+     "status": "pass",
+     "tier": "rtl_sim",
+     "tiles": 8
+    }
+   },
+   "taps_per_cycle": 2,
+   "taps_per_tile": 32
+  },
+  {
+   "cycles_per_tap": 0.5,
+   "klen_build": 48,
+   "mutation": "wide_port",
+   "objective": {
+    "area_um2": 570438.3456,
+    "cells": 78544.0,
+    "latency_cycles": 24.0
+   },
+   "parent": "g7_burst_g5_stream_gen0_mesh8x8",
+   "parent_digest": "f34a3ef1b83d",
+   "reached_from": [
+    "g7_burst_g5_stream_gen0_mesh8x8 at klen 24"
+   ],
+   "record": {
+    "arch": {
+     "acc": {
+      "readout": "direct",
+      "style": "per_pe",
+      "width": 32
+     },
+     "cols": 8,
+     "dataflow": "output_stationary",
+     "klen_build": 48,
+     "pe": {
+      "acc_width": 32,
+      "style": "fwd",
+      "width": 8
+     },
+     "port": "stream_wide",
+     "rows": 8,
+     "schedule": "wavefront",
+     "skew": {
+      "style": "shift"
+     },
+     "taps_per_cycle": 2
+    },
+    "candidate": "g8_wide_g7_burst_g5_stream_gen0_mesh8x8",
+    "digest": "7a9f55c13851",
+    "generation": 3,
+    "mutation": "the wide port: two taps and two operand pairs a cycle, so every element forms two products and adds the pair into the accumulator its window already had, and a tile arrives in half the cycles -- paid for by a second multiplier per element and a second operand path through the array",
+    "parents": [
+     "g7_burst_g5_stream_gen0_mesh8x8"
+    ],
+    "synth": {
+     "area_um2": 570438.3456,
+     "array_rows": 8,
+     "cells": 78544,
+     "corner": "tt_025C_1v80",
+     "flops": 4769,
+     "library": "sky130_fd_sc_hd__tt_025C_1v80_nolp.lib",
+     "period_ps": 5000,
+     "simulated_at": "N=4, by chip/tb/tb_systolic_array.v",
+     "status": "ok",
+     "tier": "synth",
+     "top": "systolic_array"
+    },
+    "verify": {
+     "accumulators_checked": 512,
+     "bench": "genesis/emit_bench.py, generated for contract stream_wide",
+     "bench_declared_latency": 24,
+     "bench_kind": "generated",
+     "bench_sha256": "f8282db603821686d29532a7af3ec521b3060b71b4de9718b420d12ed901c98b",
+     "latency_at_bench_n": 24,
+     "latency_at_spec_n": 24,
+     "latency_check": "agrees",
+     "latency_measured_at_bench_n": 24,
+     "latency_rule": "klen / 2 (tile period at two taps per cycle: the drain is gone and the port hands over two taps a cycle, so a tile arrives in half the cycles its taps would take one at a time)",
+     "macs_exercised": 24576,
+     "mismatches": 0,
+     "port_contract": "stream_wide",
+     "status": "pass",
+     "tier": "rtl_sim",
+     "tiles": 8
+    }
+   },
+   "taps_per_cycle": 2,
+   "taps_per_tile": 48
+  },
+  {
+   "cycles_per_tap": 0.5,
+   "klen_build": 64,
+   "mutation": "wide_port",
+   "objective": {
+    "area_um2": 570717.3632,
+    "cells": 78424.0,
+    "latency_cycles": 32.0
+   },
+   "parent": "g7_burst_g5_stream_gen0_mesh8x8",
+   "parent_digest": "e550b3ab99f5",
+   "reached_from": [
+    "g7_burst_g5_stream_gen0_mesh8x8 at klen 32"
+   ],
+   "record": {
+    "arch": {
+     "acc": {
+      "readout": "direct",
+      "style": "per_pe",
+      "width": 32
+     },
+     "cols": 8,
+     "dataflow": "output_stationary",
+     "klen_build": 64,
+     "pe": {
+      "acc_width": 32,
+      "style": "fwd",
+      "width": 8
+     },
+     "port": "stream_wide",
+     "rows": 8,
+     "schedule": "wavefront",
+     "skew": {
+      "style": "shift"
+     },
+     "taps_per_cycle": 2
+    },
+    "candidate": "g8_wide_g7_burst_g5_stream_gen0_mesh8x8",
+    "digest": "b0d7171327cd",
+    "generation": 3,
+    "mutation": "the wide port: two taps and two operand pairs a cycle, so every element forms two products and adds the pair into the accumulator its window already had, and a tile arrives in half the cycles -- paid for by a second multiplier per element and a second operand path through the array",
+    "parents": [
+     "g7_burst_g5_stream_gen0_mesh8x8"
+    ],
+    "synth": {
+     "area_um2": 570717.3632,
+     "array_rows": 8,
+     "cells": 78424,
+     "corner": "tt_025C_1v80",
+     "flops": 4769,
+     "library": "sky130_fd_sc_hd__tt_025C_1v80_nolp.lib",
+     "period_ps": 5000,
+     "simulated_at": "N=4, by chip/tb/tb_systolic_array.v",
+     "status": "ok",
+     "tier": "synth",
+     "top": "systolic_array"
+    },
+    "verify": {
+     "accumulators_checked": 512,
+     "bench": "genesis/emit_bench.py, generated for contract stream_wide",
+     "bench_declared_latency": 32,
+     "bench_kind": "generated",
+     "bench_sha256": "89733ab5150f241f6419218c1689352861a624da893abd53a8fe6005b4390877",
+     "latency_at_bench_n": 32,
+     "latency_at_spec_n": 32,
+     "latency_check": "agrees",
+     "latency_measured_at_bench_n": 32,
+     "latency_rule": "klen / 2 (tile period at two taps per cycle: the drain is gone and the port hands over two taps a cycle, so a tile arrives in half the cycles its taps would take one at a time)",
+     "macs_exercised": 32768,
+     "mismatches": 0,
+     "port_contract": "stream_wide",
+     "status": "pass",
+     "tier": "rtl_sim",
+     "tiles": 8
+    }
+   },
+   "taps_per_cycle": 2,
+   "taps_per_tile": 64
+  }
+ ],
+ "verdict": {
+  "baseline": {
+   "area_um2": 326909.7824,
+   "candidate": "gen0_mesh8x8",
+   "cells": 42192.0,
+   "digest": "d85a6738d250",
+   "latency_cycles": 22.0
+  },
+  "ladder": {
+   "32": {
+    "cells": 78371.0,
+    "digest": "d82a0cd85242",
+    "held": true,
+    "interval": 16,
+    "latency_check": "agrees",
+    "measured_interval": 16,
+    "taps_per_tile": 32,
+    "verify": "pass"
+   },
+   "48": {
+    "cells": 78544.0,
+    "digest": "7a9f55c13851",
+    "held": true,
+    "interval": 24,
+    "latency_check": "agrees",
+    "measured_interval": 24,
+    "taps_per_tile": 48,
+    "verify": "pass"
+   },
+   "64": {
+    "cells": 78424.0,
+    "digest": "b0d7171327cd",
+    "held": true,
+    "interval": 32,
+    "latency_check": "agrees",
+    "measured_interval": 32,
+    "taps_per_tile": 64,
+    "verify": "pass"
+   }
+  },
+  "versus_baseline": {
+   "area_delta_um2": 243861.3824,
+   "candidate": "gen0_mesh8x8",
+   "cell_ratio": 1.85748483124763,
+   "cells_delta": 36179.0,
+   "compared": "g8_wide_g7_burst_g5_stream_gen0_mesh8x8",
+   "compared_cycles_per_tap": 0.5,
+   "cycles_per_tap": 2.75,
+   "digest": "d85a6738d250",
+   "faster": true,
+   "latency_cycles": 22.0,
+   "smaller": false,
+   "taps_per_tile": 8,
+   "throughput_gain": 5.5
+  },
+  "versus_generation7_same_period": {
+   "area_delta_um2": 231668.43840000004,
+   "area_um2": 339102.7264,
+   "candidate": "g7_burst_g5_stream_gen0_mesh8x8",
+   "cell_ratio": 1.7303115271675535,
+   "cells": 45293.0,
+   "cells_delta": 33078.0,
+   "cells_per_throughput": 0.8651557635837768,
+   "compared": "g8_wide_g7_burst_g5_stream_gen0_mesh8x8",
+   "compared_area_um2": 570771.1648,
+   "compared_cells": 78371.0,
+   "compared_cycles_per_tap": 0.5,
+   "compared_digest": "d82a0cd85242",
+   "compared_klen": 32,
+   "compared_latency_cycles": 16.0,
+   "cycles_per_tap": 1.0,
+   "digest": "f965ce4f8320",
+   "latency_cycles": 16.0,
+   "sublinear": true,
+   "taps_per_tile": 16,
+   "throughput_gain": 2.0
+  },
+  "versus_generation7_same_taps": {
+   "area_delta_um2": 232013.7696,
+   "candidate": "g7_burst_g5_stream_gen0_mesh8x8",
+   "cells_delta": 33286.0,
+   "compared": "g8_wide_g7_burst_g5_stream_gen0_mesh8x8",
+   "compared_digest": "d82a0cd85242",
+   "compared_latency_cycles": 16.0,
+   "digest": "e550b3ab99f5",
+   "interval_halved": true,
+   "latency_cycles": 32.0,
+   "taps_per_tile": 32
+  }
+ }
+}

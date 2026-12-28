@@ -1,0 +1,159 @@
+{
+ "artifacts": {
+  "array.sv": {
+   "present": true,
+   "sha256": "eefea22f03007041ff0bb5da97773d4dbd3f285a36bffeb8bb9bd0867afd414d",
+   "why": "the emitted compute array"
+  },
+  "bench_gen.sv": {
+   "present": true,
+   "sha256": "3af1b1b7c49122eed059511e6e7d2c405bd53298a959fa8afafb64b9f57a224e",
+   "why": "the generated bench for this candidate's port contract: the thing that decided it, so it is part of the claim"
+  },
+  "netlist.v": {
+   "present": true,
+   "sha256": "43d0ee30fc24ca73c97bc17a2cc43867fc603b7a3ab0665e371b61fb094294c4",
+   "why": "the mapped netlist"
+  },
+  "pe.sv": {
+   "present": true,
+   "sha256": "0467caede90fa101e42999b03c9cd8e7e92f8af0080e6d0274f36c7aa87f36a5",
+   "why": "the emitted processing element"
+  },
+  "shim.sv": {
+   "present": true,
+   "sha256": "f864c1ba1c986bc679d55513e6fcc0237f1f09d6650a51bc3b9e4f749d779f52",
+   "why": "the generated design under the hand written module name"
+  },
+  "sim.log": {
+   "present": true,
+   "sha256": "04c93efbf03964929a891c0557c9c33fc97a509f13c7cc147c247552060cb22d",
+   "why": "the unmodified Generation 0 bench's output for this design"
+  },
+  "spec.json": {
+   "present": true,
+   "sha256": "9bc6e992d191fdb7d26c3b17bcf5edb0f0cd13400186ec593b6be07103cd692f",
+   "why": "the architecture description the candidate was built from"
+  },
+  "synth.log": {
+   "present": true,
+   "sha256": "c3152387e99d68754617340bd09e93cc1cbe653d366da0930e3f70bdcbea4bd1",
+   "why": "the mapper's output for this design"
+  }
+ },
+ "candidate": "g8_wide_g7_burst_g5_stream_gen0_mesh8x8",
+ "claims": [
+  {
+   "claim": "tiles",
+   "derived_from": "sim.log",
+   "produced_by": "chip/tb/tb_systolic_array.v",
+   "tier": "rtl_sim",
+   "value": 8.0
+  },
+  {
+   "claim": "accumulators_checked",
+   "derived_from": "sim.log",
+   "produced_by": "chip/tb/tb_systolic_array.v",
+   "tier": "rtl_sim",
+   "value": 512.0
+  },
+  {
+   "claim": "macs_exercised",
+   "derived_from": "sim.log",
+   "produced_by": "chip/tb/tb_systolic_array.v",
+   "tier": "rtl_sim",
+   "value": 16384.0
+  },
+  {
+   "claim": "mismatches",
+   "derived_from": "sim.log",
+   "produced_by": "chip/tb/tb_systolic_array.v",
+   "tier": "rtl_sim",
+   "value": 0.0
+  },
+  {
+   "claim": "bench_passed",
+   "derived_from": "sim.log",
+   "produced_by": "chip/tb/tb_systolic_array.v",
+   "tier": "rtl_sim",
+   "value": 1.0
+  },
+  {
+   "claim": "area_um2",
+   "derived_from": "synth.log",
+   "produced_by": "physical/synth.tcl + standard cell liberty",
+   "tier": "synth",
+   "value": 570771.1648
+  },
+  {
+   "claim": "cells",
+   "derived_from": "synth.log",
+   "produced_by": "physical/synth.tcl + standard cell liberty",
+   "tier": "synth",
+   "value": 78371.0
+  },
+  {
+   "claim": "flops",
+   "derived_from": "synth.log",
+   "produced_by": "physical/synth.tcl + standard cell liberty",
+   "tier": "synth",
+   "value": 4769.0
+  }
+ ],
+ "declared": {
+  "latency_at_spec_n": 16,
+  "latency_rule": "klen / 2 (tile period at two taps per cycle: the drain is gone and the port hands over two taps a cycle, so a tile arrives in half the cycles its taps would take one at a time)"
+ },
+ "digest": "d82a0cd85242",
+ "environment": {
+  "bench": "chip/tb/tb_systolic_array.v",
+  "bench_sha256": "77e330a2df3d617b74d17d90219ad6e94bd6ec74d0f7fe60b946232d3de8d3f7",
+  "dont_use_sha256": "88cd93a6c2feb1fb6f5bf0b2e38d965f1d25bcccf59bce366eecd5379183c68c",
+  "library_sha256": "41109b3f17709fe3808cde48b2588b6568b5ef8f489547a57dd998aaf1db4204",
+  "python": "Python 3.13.18",
+  "race": "sky130_fd_sc_hd__tt_025C_1v80_nolp.lib",
+  "simulator": "Icarus Verilog version 14.0 (devel) (s20260301-1737-g2ddf78877-dirty)",
+  "synth_script_sha256": "eb818fc406ab3babe0fb8fc5eaf26ee2cdf563a33674edefdb87f28574d77d0c",
+  "synthesis": "Yosys 0.72+120 (git sha1 792a22c39, Release, Clang /usr/bin/clang++ 21.1.8)"
+ },
+ "format": "tessera-genesis-bundle/1",
+ "mutation": "the wide port: two taps and two operand pairs a cycle, so every element forms two products and adds the pair into the accumulator its window already had, and a tile arrives in half the cycles -- paid for by a second multiplier per element and a second operand path through the array",
+ "note": "claims are re-derived from the artifacts at verification time; this file is a summary and a signature, not the source",
+ "parents": [
+  "g7_burst_g5_stream_gen0_mesh8x8"
+ ],
+ "signature": "221fa1909b4c770a809b5ffb0b36be25d73f98c198cb636ae8f5d915b25afd93",
+ "spec": {
+  "digest": "d82a0cd85242",
+  "fabric": {
+   "acc": {
+    "readout": "direct",
+    "style": "per_pe",
+    "width": 32
+   },
+   "cols": 8,
+   "dataflow": "output_stationary",
+   "klen_build": 32,
+   "pe": {
+    "acc_width": 32,
+    "style": "fwd",
+    "width": 8
+   },
+   "port": "stream_wide",
+   "rows": 8,
+   "schedule": "wavefront",
+   "skew": {
+    "style": "shift"
+   },
+   "taps_per_cycle": 2
+  },
+  "generation": 3,
+  "mutation": "the wide port: two taps and two operand pairs a cycle, so every element forms two products and adds the pair into the accumulator its window already had, and a tile arrives in half the cycles -- paid for by a second multiplier per element and a second operand path through the array",
+  "name": "g8_wide_g7_burst_g5_stream_gen0_mesh8x8",
+  "parents": [
+   "g7_burst_g5_stream_gen0_mesh8x8"
+  ],
+  "schema_version": 1
+ },
+ "structure_digest": "d82a0cd85242"
+}

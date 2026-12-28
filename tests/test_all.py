@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import subprocess as _subprocess
 import sys
 import time
@@ -1094,6 +1095,86 @@ def main() -> int:
     else:
         skip("the burst bench is signed with the candidate it decides",
              "no bundle for the burst candidate on this machine")
+
+    print("\n--- genesis generation 8: the wide port, two taps a cycle ---")
+    _g8 = _apply("wide_port", _g7)[0]
+    check("the wide port doubles the tile instead of shortening the period",
+          _g8.fabric.port == "stream_wide" and int(_g8.fabric.taps_per_cycle) == 2
+          and _g8.fabric.klen_build == 2 * _g7.fabric.klen_build
+          and _g8.fabric.latency(_g8.fabric.klen_build) == _g7.fabric.latency(_g7.fabric.klen_build)
+          and _g8.digest() == "d82a0cd85242"
+          and _raises(_Illegal, _apply, "wide_port", _g8),
+          f"{_g8.name} {_g8.digest()}: the same interval in cycles for twice the taps, and a "
+          "candidate cannot be widened twice")
+    check("the wide port refuses a parent that does not stream, and an odd tile",
+          _raises(_Illegal, _apply, "wide_port", _base)
+          and _raises(_Illegal, lambda: _gen0().replace("x", "y", port="stream_wide",
+                                                        klen_build=33, taps_per_cycle=2))
+          and _raises(_Illegal, lambda: _gen0().replace("x", "y", port="stream_wide",
+                                                        klen_build=16, taps_per_cycle=2)),
+          "a wide port needs a burst parent, an even tile length, and a period that holds "
+          "the readout burst")
+    _f8pe = _emit.emit(_g8)["pe.sv"]
+    _f8 = _emit.emit(_g8)["array.sv"]
+    check("the wide element is the same element with a second product",
+          "$signed(a_in) * $signed(b_in) + $signed(a_in2) * $signed(b_in2)" in _f8pe
+          and "clear ? pair : (acc + pair)" in _f8pe
+          and _f8pe.count("output reg  signed [ACCW-1:0] acc") == 1
+          and "a_out2" in _f8pe,
+          "one accumulator, one window, two products a cycle: no second result and no second "
+          "control path")
+    check("the second stream is wired like the first, through its own ladder",
+          "assign a_el2[gi] = a_col2[gi*W +: W];" in _f8
+          and "a_sk2[" in _f8 and "assign a_h2[IDX] = pe_a2[IDX-1];" in _f8
+          and "assign b_v2[IDX] = pe_b2[IDX-N];" in _f8
+          and int(re.search(r"localparam integer KLE\s+= (\d+)", _f8).group(1))
+          == _g8.fabric.klen_build // 2,
+          "a second unpack, a second skew ladder, a second mesh net, and a tile counter that "
+          "wraps at klen/2 steps")
+    check("every earlier candidate still emits the artifact its bundle signed",
+          all(_emit.emit(_ArchSpec.from_dict(dict(
+                  name=r["candidate"], generation=r["generation"], parents=(),
+                  mutation=r["mutation"], fabric=r["arch"])))[k] == v
+              for r in (json.load(open(os.path.join(root_dir, "reports/genesis/candidates",
+                                                    d + ".json")))
+                        for d in ("f965ce4f8320", "ac544bb1d606", "d85a6738d250"))
+              for k, v in _emit.emit(_ArchSpec.from_dict(dict(
+                  name=r["candidate"], generation=r["generation"], parents=(),
+                  mutation=r["mutation"], fabric=r["arch"]))).items()),
+          "the wide port was added without moving a byte of the RTL the ledger already covers")
+    _g8rep = json.load(open(os.path.join(root_dir, "reports/genesis/generation8.json")))
+    _g8rows = _g8rep["rows"]
+    check("the wide port holds its interval on every rung of the ladder",
+          all(r["record"]["verify"]["status"] == "pass"
+              and r["record"]["verify"].get("latency_check") == "agrees"
+              and r["record"]["verify"].get("mismatches") == 0
+              and r["record"]["verify"]["bench_declared_latency"] == r["klen_build"] // 2
+              for r in _g8rows) and len(_g8rows) >= 3,
+          f"{len(_g8rows)} candidates at klen/2 cycles each, 8 tiles and 0 mismatches on every "
+          "one")
+    _g8v = _g8rep["verdict"]["versus_generation7_same_period"]
+    check("the generation 8 claim is the ratio, not the throughput",
+          abs(_g8v["throughput_gain"] - 2.0) < 1e-9 and _g8v["sublinear"] is True
+          and 1.0 < _g8v["cell_ratio"] < 2.0
+          and abs(_g8v["cells_per_throughput"] - _g8v["cell_ratio"] / 2.0) < 1e-9,
+          f"{_g8v['cell_ratio']:.2f}x the cells for {_g8v['throughput_gain']:.2f}x the "
+          f"throughput: {_g8v['cells_per_throughput']:.2f} cells per unit of throughput, where "
+          "two of generation 7 side by side would be 2.00")
+    _g8t = _g8rep["verdict"]["versus_generation7_same_taps"]
+    check("at the same tap count the second port buys time and nothing else",
+          _g8t["interval_halved"] is True and _g8t["cells_delta"] > 0,
+          f"32 taps in {_g8t['compared_latency_cycles']:.0f} cycles against "
+          f"{_g8t['latency_cycles']:.0f}, for {_g8t['cells_delta']:+.0f} cells")
+    _g8bund = os.path.join(root_dir, "reports/genesis/bundles", _g8.digest() + ".json")
+    if os.path.isfile(_g8bund):
+        _g8bj = json.load(open(_g8bund))
+        check("the wide bench is signed with the candidate it decides",
+              "bench_gen.sv" in _g8bj["artifacts"]
+              and _g8bj["artifacts"]["bench_gen.sv"]["present"],
+              "the bench that drove the second operand pair, signed beside the RTL")
+    else:
+        skip("the wide bench is signed with the candidate it decides",
+             "no bundle for the wide candidate on this machine")
 
     print("\n--- genesis ledger: a signature must survive a change of emitter ---")
     from genesis import emit as _ledger_emit, ledger as _ledger

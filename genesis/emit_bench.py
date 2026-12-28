@@ -48,6 +48,9 @@ CONTRACTS: Dict[str, str] = {
     "stream_burst": "one start pulse and a tap stream that never stops, with the tile handed "
                     "back one anti-diagonal per cycle straight from the accumulators: no result "
                     "registers, and the consumer assembles the tile from 2N-1 cycles",
+    "stream_wide": "the burst contract on a wide port: two taps arrive a cycle, so the tile "
+                   "period is klen/2 cycles and the same 2N-1 cycle burst hands out klen taps "
+                   "worth of results",
     "stream_out": "one start pulse and then a tap stream that never stops: tile t's k-th "
                   "tap at step t*KLE + k, one tap every two cycles, out_valid pulsing once "
                   "per tile. The tile length is a build time parameter, so the tile counter "
@@ -329,7 +332,7 @@ def write_bench(spec: ArchSpec, outdir: str, **kw) -> str:
     if port == "stream_out":
         text = emit_stream_bench(spec, tiles=kw.get("tiles", 8),
                                  seed=kw.get("seed", 0x1234_5678))
-    elif port == "stream_burst":
+    elif port in ("stream_burst", "stream_wide"):
         text = emit_burst_bench(spec, tiles=kw.get("tiles", 8),
                                 seed=kw.get("seed", 0x1234_5678))
     else:
@@ -523,7 +526,7 @@ def emit_stream_bench(spec: ArchSpec, tiles: int = 8, seed: int = 0x1234_5678) -
 # ------------------------------------------------------- burst contract
 BURST_BENCH = """`timescale 1ns/1ps
 // ---------------------------------------------------------------------------------------
-// Generated burst bench for {name} [{digest}] -- contract stream_burst
+// Generated burst bench for {name} [{digest}] -- contract {contract}
 //
 // The contract: one start pulse, then a tap stream that never stops, and a tile handed back
 // one anti-diagonal per cycle. Cycle d of each burst carries the elements whose row plus
@@ -540,7 +543,7 @@ module tb_genesis_burst;
     localparam int TILES  = {tiles};
     localparam int SEED0  = 32'h{seed:08x};
     localparam int BURST  = 2*N - 1;
-
+{tpc_params}
     logic                 clk = 0;
     logic                 rst_n = 0;
     logic                 start = 0;
@@ -548,14 +551,14 @@ module tb_genesis_burst;
     logic [15:0]          klen_q = KLE;
     logic [N*W-1:0]       a_col = '0;
     logic [N*W-1:0]       b_row = '0;
-    logic [N*N*ACCW-1:0]  c_flat;
+{port2}    logic [N*N*ACCW-1:0]  c_flat;
     logic                 out_valid;
 
-    logic signed [W-1:0]  A [0:TILES*N*KLE-1];
-    logic signed [W-1:0]  B [0:TILES*KLE*N-1];
+    logic signed [W-1:0]  A [0:TILES*N*{taps}-1];
+    logic signed [W-1:0]  B [0:TILES*{taps}*N-1];
     longint signed        G [0:TILES*N*N-1];
 
-    int seed, t, k, i, j, idx, e, d;
+    int seed, t, k, i, j, idx, e, d{extra_int};
     int errors, checked, macs;
     int cyc, pulses, lat_first, last_pulse, first_end, interval;
     logic counting;
@@ -566,7 +569,7 @@ module tb_genesis_burst;
     systolic_array #(.N(N), .W(W), .ACCW(ACCW)) dut (
         .clk(clk), .rst_n(rst_n), .start(start), .in_valid(in_valid),
         .klen(klen_q[15:0]), .a_col(a_col), .b_row(b_row),
-        .c_flat(c_flat), .out_valid(out_valid)
+{conn2}        .c_flat(c_flat), .out_valid(out_valid)
     );
 
     function automatic longint signed elem_c(input int tt, input int ii, input int jj);
@@ -575,7 +578,7 @@ module tb_genesis_burst;
         begin
             acc = 0;
             for (kk = 0; kk < KLE; kk = kk + 1)
-                acc = acc + longint'(A[(tt*N + ii)*KLE + kk]) * longint'(B[(tt*KLE + kk)*N + jj]);
+{golden}
             elem_c = acc;
         end
     endfunction
@@ -609,7 +612,7 @@ module tb_genesis_burst;
                         errors = errors + 1;
                     end
                 end
-            macs = macs + N*N*KLE;
+            macs = macs + {macs};
         end
     endtask
 
@@ -618,11 +621,11 @@ module tb_genesis_burst;
         errors = 0; checked = 0; macs = 0; pulses = 0; counting = 1'b0;
         last_pulse = -1; first_end = -1; lat_first = -1; interval = -1; d = 0;
 
-        for (e = 0; e < TILES*N*KLE; e = e + 1) A[e] = $random(seed) % 9;
-        for (e = 0; e < TILES*KLE*N; e = e + 1) B[e] = $random(seed) % 9;
+        for (e = 0; e < TILES*N*{taps}; e = e + 1) A[e] = $random(seed) % 9;
+        for (e = 0; e < TILES*{taps}*N; e = e + 1) B[e] = $random(seed) % 9;
         // tile 0 is the corner case: every entry at an INT8 extreme
-        for (e = 0; e < N*KLE; e = e + 1) A[e] = (e[0]) ? 8'sd127 : -8'sd128;
-        for (e = 0; e < KLE*N; e = e + 1) B[e] = (e[1]) ? 8'sd127 : -8'sd128;
+        for (e = 0; e < N*{taps}; e = e + 1) A[e] = (e[0]) ? 8'sd127 : -8'sd128;
+        for (e = 0; e < {taps}*N; e = e + 1) B[e] = (e[1]) ? 8'sd127 : -8'sd128;
         for (t = 0; t < TILES; t = t + 1)
             for (i = 0; i < N; i = i + 1)
                 for (j = 0; j < N; j = j + 1)
@@ -640,9 +643,9 @@ module tb_genesis_burst;
         for (e = 0; e < TILES*KLE; e = e + 1) begin
             in_valid = 1;
             t = e / KLE; k = e % KLE;
-            for (i = 0; i < N; i = i + 1) a_col[i*W +: W] = A[(t*N + i)*KLE + k];
-            for (j = 0; j < N; j = j + 1) b_row[j*W +: W] = B[(t*KLE + k)*N + j];
-            @(negedge clk);
+            for (i = 0; i < N; i = i + 1) a_col[i*W +: W] = A[(t*N + i)*{taps} + {tapoff}];
+            for (j = 0; j < N; j = j + 1) b_row[j*W +: W] = B[(t*{taps} + {tapoff})*N + j];
+{drive2}            @(negedge clk);
             if (out_valid === 1'b1) begin
                 if (lat_first < 0) lat_first = cyc - d - 1;
                 take_diagonal(d, pulses);
@@ -656,7 +659,7 @@ module tb_genesis_burst;
                     d = d + 1;
             end
         end
-        in_valid = 0; a_col = '0; b_row = '0;
+        in_valid = 0; a_col = '0; b_row = '0;{clear2}
         while (pulses < TILES && cyc < 6000) begin
             @(negedge clk);
             if (out_valid === 1'b1) begin
@@ -679,7 +682,7 @@ module tb_genesis_burst;
                  pulses, checked, macs);
         $display("latency %0d cycles per tile", (interval < 0) ? 0 : interval);
         $display("burst %0d cycles of %0d taps per tile, one diagonal per cycle",
-                 BURST, KLE);
+                 BURST, {taps});
         $display("fill only: the first finished tile appeared at %0d cycles",
                  (lat_first < 0) ? 0 : lat_first);
         if (pulses != TILES)
@@ -701,12 +704,48 @@ endmodule
 
 
 def emit_burst_bench(spec: ArchSpec, tiles: int = 8, seed: int = 0x1234_5678) -> str:
-    """The bench for the burst contract: a tile assembled from 2N-1 cycles of the bus."""
+    """The bench for the burst contracts, one tap a cycle and two.
+
+    `stream_burst` hands over one tap a cycle and this is exactly the tile assembler
+    generation 7 signed. `stream_wide` hands over two, so the bench drives a second operand
+    pair, the golden model sums the pair into the same window, and the tile still arrives
+    after KLE cycles with a 2N-1 cycle burst in it -- the interval is the same number of
+    cycles for twice the taps, and that is the claim being measured rather than assumed.
+    """
     refuse_unknown(spec)
     f = spec.fabric
-    if getattr(f, "port", "gen0") != "stream_burst":
-        raise Illegal("emit_burst_bench is for the burst contract only")
+    port = getattr(f, "port", "gen0")
+    if port not in ("stream_burst", "stream_wide"):
+        raise Illegal("emit_burst_bench is for the burst contracts only")
+    tpc = int(getattr(f, "taps_per_cycle", 1)) or 1
+    wide = tpc > 1
+    if wide and port != "stream_wide":
+        raise Illegal("two taps a cycle needs the wide contract")
+    if wide:
+        golden = ("                for (tk = 0; tk < TPC; tk = tk + 1)\n"
+                  "                    acc = acc + longint'(A[(tt*N + ii)*KLE*TPC + kk*TPC + tk])\n"
+                  "                              * longint'(B[(tt*KLE*TPC + kk*TPC + tk)*N + jj]);")
+        drive2 = ("            for (i = 0; i < N; i = i + 1) a_col2[i*W +: W] = "
+                  "A[(t*N + i)*KLE*2 + k*2 + 1];\n"
+                  "            for (j = 0; j < N; j = j + 1) b_row2[j*W +: W] = "
+                  "B[(t*KLE*2 + k*2 + 1)*N + j];\n")
+    else:
+        golden = ("                acc = acc + longint'(A[(tt*N + ii)*KLE + kk]) "
+                  "* longint'(B[(tt*KLE + kk)*N + jj]);")
+        drive2 = ""
     return BURST_BENCH.format(
-        name=spec.name, digest=spec.digest(), n=max(f.rows, f.cols), w=f.pe.width,
-        a=f.pe.acc_width, kle=int(f.klen_build), tiles=int(tiles),
-        seed=int(seed) & 0xFFFFFFFF)
+        name=spec.name, digest=spec.digest(), contract=port,
+        n=max(f.rows, f.cols), w=f.pe.width,
+        a=f.pe.acc_width, kle=int(f.klen_build) // tpc, tiles=int(tiles),
+        seed=int(seed) & 0xFFFFFFFF,
+        tpc_params=("    localparam int TPC    = 2;   // taps the port hands over a cycle\n"
+                    "    localparam int TAPS   = KLE*TPC;   // taps per tile\n" if wide else ""),
+        port2=("    logic [N*W-1:0]       a_col2 = '0;\n"
+               "    logic [N*W-1:0]       b_row2 = '0;\n" if wide else ""),
+        conn2=("        .a_col2(a_col2), .b_row2(b_row2),\n" if wide else ""),
+        extra_int=(", tk" if wide else ""),
+        golden=golden, macs=("N*N*KLE*TPC" if wide else "N*N*KLE"),
+        taps=("KLE*TPC" if wide else "KLE"),
+        tapoff=("k*TPC" if wide else "k"),
+        drive2=drive2,
+        clear2=(" a_col2 = '0; b_row2 = '0;" if wide else ""))

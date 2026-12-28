@@ -225,6 +225,39 @@ def burst_readout(parent: ArchSpec) -> ArchSpec:
         port="stream_burst", klen_build=kle)
 
 
+def wide_port(parent: ArchSpec) -> ArchSpec:
+    """The wide port: two taps a cycle, so a tile arrives in half the cycles.
+
+    Generation 7 landed on the port's own rate. One tap a cycle is what the reference
+    contract hands over, and no schedule or readout can go faster than the thing feeding it,
+    so the only lever left on the fast end is to hand over more than one tap at a time.
+
+    This candidate does exactly that and nothing else. Two taps arrive each cycle, so every
+    element forms two products and adds the pair into the accumulator its window already had.
+    The window is still klen taps: it is just klen/2 cycles long. The tile, its period in
+    steps, the burst readout and the contract's refusals are all unchanged, which is why the
+    cells this costs are arithmetic rather than machinery.
+
+    The tile length doubles with the port, so that the period in cycles does not change: the
+    readout burst is 2N-1 cycles long and still has to fit inside the tile it hands out.
+    """
+    f = parent.fabric
+    if int(getattr(f, "taps_per_cycle", 1)) > 1 or f.port == "stream_wide":
+        raise Illegal("this candidate already has a wide port")
+    if f.port != "stream_burst":
+        raise Illegal("the wide port is built on the burst readout: it repeats generation 7's "
+                      "readout with two taps a cycle, so it needs a burst parent")
+    n = max(f.rows, f.cols)
+    kle = 2 * int(f.klen_build or 2 * n)
+    return parent.replace(
+        "g8_wide_" + parent.name,
+        "the wide port: two taps and two operand pairs a cycle, so every element forms two "
+        "products and adds the pair into the accumulator its window already had, and a tile "
+        "arrives in half the cycles -- paid for by a second multiplier per element and a "
+        "second operand path through the array",
+        port="stream_wide", taps_per_cycle=2, klen_build=kle)
+
+
 def crossover(a: ArchSpec, b: ArchSpec, name: str) -> ArchSpec:
     """Combine two parents field by field.
 
@@ -264,6 +297,10 @@ MUTATIONS: Dict[str, Tuple[Callable[..., ArchSpec], str]] = {
                       "nothing stops between tiles: each element captures its own finished "
                       "sum into a result register and the drain phase disappears, so a tile "
                       "costs the tap period rather than the full latency"),
+    "wide_port": (wide_port,
+                  "two taps a cycle instead of one: a second multiplier and a second operand "
+                  "path in every element, buying twice the taps per tile period at the same "
+                  "period in cycles"),
     "half_rate_port": (half_rate_port,
                        "the port contract holds each tap for two cycles, which deletes the "
                        "elastic input buffer a half rate fabric would otherwise need, and "

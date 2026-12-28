@@ -315,12 +315,33 @@ energy per inference, verified end to end.
    2N-1 cycle burst instead of a single pulse. The first period is still suppressed: it is the
    fill, and it carries no whole tile.
 
-   **Generation 8, next:** the port. Generation 7 is at one tap per cycle, which is the port's
-   rate, so no readout or schedule change can go faster; the only remaining lever on the fast
-   end is to deliver more than one tap per cycle. That is a wider input contract, two taps per
-   cycle on a fabric that already has the wiring for independent columns, and the measurement
-   will say whether the wiring or the multipliers are what stops it. It will be published
-   whichever way it goes.
+1f. ~~**Generation 8: the port, widened**~~ — **done**, `experiments/genesis_g8.py` and
+   `reports/genesis/generation8.json`. Generation 7 sits exactly on the port's own rate: one
+   tap a cycle is what the reference contract hands over, so no schedule and no readout can go
+   faster than the wire feeding it. The only lever left on the fast end is to hand over more
+   than one tap at a time. Two taps arrive each cycle, so every element forms two products and
+   adds the pair into the accumulator its window already had: the window is still klen taps,
+   and it is klen/2 cycles long. The tile, its period in steps, the burst readout and every
+   refusal are unchanged.
+
+   `g8_wide_g7_burst_g5_stream_gen0_mesh8x8 d82a0cd85242` at `klen_build` 32 — **78,371
+   cells, 16 cycles per 32 taps = 0.50 cycles/tap**, pass on the generated bench with the
+   interval counted and equal to the declared period, 8 tiles, 0 mismatches. That is **2.00x
+   generation 7's throughput for 1.73x its cells**: 33,078 more cells for twice the taps, or
+   **0.87 cells per cell of throughput**, where two of generation 7 side by side would be
+   exactly 2.00 and would move the front nowhere. Against the baseline it is **5.50x the
+   throughput for 1.86x the cells**. At the same tap count the interval halves, 32 cycles to
+   16, and the ladder was measured at `klen_build` 32, 48 and 64: 78,371, 78,544 and 78,424
+   cells, all passing at their own periods.
+
+   **Generation 9, next:** the storage, not the arithmetic. Generations 1 and 2 cut the skew
+   chains to the depth each lane actually uses, and that rewrite has never been composed with
+   the streaming contracts, because every streaming candidate since generation 5 was built from
+   the uncut baseline. A first probe already passes the generated bench at the same interval
+   with 0 mismatches, so what is left is not whether it works but what the mapper says it is
+   worth: if the storage is deleted rather than already optimised away, the fast end gets
+   cheaper without getting slower, which is the one axis this generation cannot help with. It
+   added arithmetic and left the buffers alone.
 2. ~~`mult_share2` mutation~~ — **done**, `reports/genesis/generation3.json`, five
    candidates. It passes the unmodified bench with 0 mismatches at the counted 46 cycles and
    is 12.3 % smaller, 2.09× slower and 1.4 % larger in area. This was the last generation
