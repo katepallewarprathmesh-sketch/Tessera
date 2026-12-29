@@ -98,8 +98,20 @@ def render(seconds: float, out_mp4: str) -> None:
     # JPEG q95 for transport, not for the master: a 1920 by 1080 PNG is about 3 MB of base64
     # per frame over the protocol, and that is where a render stalls. The encode is crf 27,
     # so the transport is not the lossy step that counts.
-    grab = ("(t) => { __frame(t); return document.getElementById('c')"
-            ".toDataURL('image/jpeg', 0.95).split(',').slice(1).join(','); }")
+    # The grab returns the frame twice: once as a JPEG to encode, and once as the frame's mean
+    # brightness, measured on a 480 by 270 reduction with the same weights ffmpeg's `gray` uses.
+    # That second number is the film's own record of what it drew, written beside the cut as
+    # media/launch.frames.json. It exists so the strobe check has a tier that works on a machine
+    # with no decoder: CI has no ffmpeg, and a check that silently cannot run is worse than no
+    # check (this is exactly how the cut flash got into a release -- see docs/research/cut-flash.md).
+    grab = ("(t) => { __frame(t); const c = document.getElementById('c');"
+            " if (!window.__small) { const s = document.createElement('canvas');"
+            "   s.width = 480; s.height = 270; window.__small = s; }"
+            " const g = window.__small.getContext('2d');"
+            " g.clearRect(0, 0, 480, 270); g.drawImage(c, 0, 0, 480, 270);"
+            " const d = g.getImageData(0, 0, 480, 270).data; let sum = 0;"
+            " for (let i = 0; i < d.length; i += 4) { sum += .299 * d[i] + .587 * d[i+1] + .114 * d[i+2]; }"
+            " return [c.toDataURL('image/jpeg', 0.95).split(',').slice(1).join(','), sum / (d.length / 4)]; }")
 
     with sync_playwright() as p:
         browser = p.chromium.launch()
@@ -110,8 +122,10 @@ def render(seconds: float, out_mp4: str) -> None:
         page.evaluate("document.fonts.ready")
         if not page.evaluate("document.fonts.check('500 96px Inter')"):
             sys.exit("Inter did not load in the render browser: the film would be set in Arial")
+        luma = []
         for i in range(frames):
-            b64 = page.evaluate(grab, i / FPS)
+            b64, bright = page.evaluate(grab, i / FPS)
+            luma.append(round(float(bright), 3))
             with open(os.path.join(seq, f"f{i:05d}.jpg"), "wb") as fh:
                 fh.write(base64.b64decode(b64))
             if i % 60 == 0:
@@ -130,6 +144,13 @@ def render(seconds: float, out_mp4: str) -> None:
     shutil.rmtree(tmp, ignore_errors=True)
     print(f"  wrote {os.path.relpath(out_mp4, ROOT)} "
           f"{os.path.getsize(out_mp4) / 1024:.0f} KB, {seconds:g} s at {FPS} fps")
+
+    # the render's own record: what each frame averaged, and which source drew it
+    with open(os.path.join(MEDIA, "launch.frames.json"), "w", encoding="utf-8") as fh:
+        json.dump({"fps": FPS, "frames": len(luma), "w": W, "h": H,
+                   "source": hashlib.sha256(open(MOTION, "rb").read()).hexdigest()[:16],
+                   "tier": "render", "luma": luma}, fh, indent=1)
+    print(f"  wrote media/launch.frames.json {len(luma)} frames, one brightness per frame")
 
 
 def poster() -> None:

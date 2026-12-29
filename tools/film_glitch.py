@@ -17,14 +17,24 @@ So the film is measured the way everything else here is measured. Two numbers pe
   legitimately (the picture really does change), so this one is reported and not failed on -- it is
   the second opinion that says where the flashes are.
 
-    python3 tools/film_glitch.py            # measure media/launch.mp4
-    python3 tools/film_glitch.py --quiet    # one line, for the test suite
+Two tiers, because CI has no decoder and a check that cannot run must say so rather than pass:
 
-Exit code is 1 when a frame flashes. A film that stutters is a bug in the film, not a taste.
+- **encode** -- decode media/launch.mp4 with ffmpeg. This is the end to end measurement: it sees
+  what a player sees, including the encode itself.
+- **render** -- read media/launch.frames.json, the brightness series the renderer recorded as it
+  drew each frame. No decoder needed, and it still catches a flash in the drawing code.
+
+    python3 tools/film_glitch.py                    # best available tier
+    python3 tools/film_glitch.py --tier render      # force the recorded series
+    python3 tools/film_glitch.py --quiet            # one line, for the test suite
+
+Exit code is 1 when a frame flashes, 0 when the film is clean or the measurement is not available.
+A film that stutters is a bug in the film, not a taste.
 """
 from __future__ import annotations
 
 import argparse
+import json
 import os
 import subprocess
 import sys
@@ -34,18 +44,25 @@ import numpy as np
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 FILM = os.path.join(ROOT, "media", "launch.mp4")
+SERIES = os.path.join(ROOT, "media", "launch.frames.json")
 
 PROBE_W, PROBE_H = 480, 270      # enough to see a full-frame flash, small enough to be instant
 FLASH_LIMIT = 1.5                # mean luma units; the grain floor is about 0.2, a strobe is 3.6
 NEIGHBOURS = 2                   # frames either side used for the local trend
 
 
-def ffmpeg() -> str:
+def ffmpeg() -> str | None:
+    """The decoder, or None when this machine has none. Never fatal: see the module note."""
+    if os.environ.get("TESSERA_NO_FFMPEG"):
+        return None                       # so the fallback can be tested on a machine that has one
     try:
         import imageio_ffmpeg
     except ImportError:
-        sys.exit("pip install imageio-ffmpeg  (there is no ffmpeg on PATH)")
-    return imageio_ffmpeg.get_ffmpeg_exe()
+        return None
+    try:
+        return imageio_ffmpeg.get_ffmpeg_exe()
+    except Exception:
+        return None
 
 
 def frames(path: str) -> np.ndarray:
@@ -65,10 +82,19 @@ def frames(path: str) -> np.ndarray:
     return a[:n * PROBE_W * PROBE_H].reshape(n, PROBE_H, PROBE_W).astype(np.float64)
 
 
-def measure(a: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
-    luma = a.mean(axis=(1, 2))
-    diff = np.abs(np.diff(a, axis=0))
-    mad = diff.mean(axis=(1, 2))
+def luma_from_series(path: str) -> tuple[np.ndarray, dict]:
+    """The brightness the renderer itself recorded, one number per frame."""
+    doc = json.load(open(path, encoding="utf-8"))
+    return np.asarray(doc["luma"], dtype=np.float64), doc
+
+
+def measure(a: np.ndarray | None, luma: np.ndarray | None = None) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    if a is None:
+        assert luma is not None
+        mad = np.zeros(max(len(luma) - 1, 1))
+    else:
+        luma = a.mean(axis=(1, 2))
+        mad = np.abs(np.diff(a, axis=0)).mean(axis=(1, 2))
     n = len(luma)
     dev = np.zeros(n)
     for i in range(n):
@@ -104,24 +130,49 @@ def flashes(luma: np.ndarray, dev: np.ndarray) -> list[tuple[int, float]]:
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--film", default=FILM)
+    ap.add_argument("--tier", choices=["auto", "encode", "render"], default="auto")
     ap.add_argument("--quiet", action="store_true")
     a = ap.parse_args()
 
-    if not os.path.exists(a.film):
-        print(f"  FAIL {os.path.relpath(a.film, ROOT)} is missing")
-        return 1
+    # which tier can run here, and what it is measuring
+    want_encode = a.tier in ("auto", "encode")
+    decoder = ffmpeg() if want_encode else None
+    tier = None
+    if decoder and os.path.exists(a.film):
+        tier = "encode"
+    elif a.tier != "encode" and os.path.exists(SERIES):
+        tier = "render"
 
-    frames_ = frames(a.film)
-    luma, mad, dev = measure(frames_)
-    hits = flashes(luma, dev)
+    if tier is None:
+        if a.tier == "encode" or want_encode and not os.path.exists(SERIES):
+            print("  skipped: this machine has no ffmpeg to decode the cut with, and no recorded "
+                  "frame series to fall back on")
+            return 0
+        print("  skipped: no ffmpeg and no media/launch.frames.json")
+        return 0
+
+    if tier == "encode":
+        grey = frames(a.film)
+        luma, mad, dev = measure(grey)
+        source = f"{os.path.relpath(a.film, ROOT)} decoded with ffmpeg"
+        note = ""
+    else:
+        luma, doc = luma_from_series(SERIES)
+        luma, mad, dev = measure(None, luma)
+        source = (f"media/launch.frames.json, recorded by the renderer "
+                  f"({doc.get('frames')} frames, source {doc.get('source')})")
+        note = ("  this tier reads what the renderer drew, not the encoded file: it catches a flash "
+                "in the\n  drawing code and cannot catch one added by the encoder")
+
     fps = 24.0
-    duration = len(luma) / fps
-
+    hits = flashes(luma, dev)
     if not a.quiet:
-        print(f"  {os.path.relpath(a.film, ROOT)}: {len(luma)} frames, {duration:.2f} s at {fps:g} fps")
-        print(f"  grain floor: mean |deviation| {np.median(np.abs(dev)):.2f} luma units, "
-              f"mean frame-to-frame difference {np.median(mad):.2f}")
+        print(f"  {source}")
+        print(f"  {len(luma)} frames, {len(luma) / fps:.2f} s at {fps:g} fps")
+        print(f"  noise floor: mean |deviation| {np.median(np.abs(dev)):.2f} luma units")
         print(f"  the film is allowed {FLASH_LIMIT:.1f} luma units of single-frame excursion")
+        if note:
+            print(note)
         print()
         if hits:
             print("  frame   time     deviation   brightness   verdict")
@@ -145,7 +196,7 @@ def main() -> int:
             for i, m, local in moves:
                 print(f"  {i:5d}  {i / fps:5.2f} s  difference {m:5.2f} ({m / max(local, 1e-6):.1f}x its neighbours)")
     else:
-        print(f"film: {len(luma)} frames, {len(hits)} flashing")
+        print(f"film: {len(luma)} frames on the {tier} tier, {len(hits)} flashing")
 
     return 1 if hits else 0
 

@@ -61,6 +61,9 @@ touched.
 | R4 | 2026-12-29 11:56 UTC | the hairline the note always described: 2 px line, ±24 px glow, `sin(pi*p)` envelope, `.34` s wall | probe render at 24 fps | the excursion collapses, the line stays visible | worst deviation **1.20 units**, and it is the trough of a beat fading out, not a flash; the line is plainly visible in a still | 0 | supports |
 | R5 | 2026-12-29 12:04 UTC | full render, 288 frames plus poster, then measure the encode | `python3 tools/make_video.py film` then `python3 tools/film_glitch.py` | 0 flagged frames; budget and length unchanged | **0 strobes**; 1 305 KB; 12.00 s; the one large deviation left (1.59 at 10.71 s) is a V eight frames wide, so the check calls it a transition and not a strobe | 0 | the film is clean and the check is in the suite |
 
+| R6 | 2026-12-29 12:20 UTC | the check ran on CI, which has no ffmpeg | GitHub Actions run #58 on `5b48395` | the check passes everywhere the film does | **the suite failed**: `FAIL the cut does not strobe when the shot changes  pi` — `film_glitch.py` exited with `SystemExit("pip install imageio-ffmpeg")`, because the decoder is a local install and not in `requirements.txt` | 1 | a guardrail that only works on the machine that wrote it is not a guardrail |
+| R7 | 2026-12-29 12:40 UTC | two tiers: decode the cut when a decoder exists, otherwise read the brightness series the renderer records as it draws | `TESSERA_NO_FFMPEG=1 python3 tools/film_glitch.py` | the fallback agrees with the decode and still catches the bug | recorded series vs decoded film: **correlation 0.9994**, mean difference 0.25 luma units; the old artefact put back into the recorded series (+3.7 at frame 90) is **flagged at 90**, and the real series is clean | 0 | the check now runs on a machine with no decoder, and says which tier it ran |
+
 **What the first fix taught.** The obvious repair — "the same sweep, slower" — measured at 1.48
 against a 1.5 limit. That is not a fix, that is a fix that happens to pass. The reason the second
 version is comfortable is that it changes what the transition *is*: a line of light adds almost no
@@ -69,13 +72,15 @@ exposure to the frame, so there is nothing to sample badly, at any frame rate.
 ## Decision
 
 - **Tradeoffs:** the transition is now a hairline rather than a soft band, so it is quieter than it
-  was. If it ever reads as too quiet, the lever is the glow width (±24 px), not the duration — the
+  was. The check also has two tiers, and the weaker one (the renderer's record) cannot see an
+  artefact the *encoder* introduces; the report says which tier ran so the reader can weigh it. If it ever reads as too quiet, the lever is the glow width (±24 px), not the duration — the
   duration and the brightness are what made it flash.
 - **Limitations:** the check measures the *encoded* film's frame-average brightness. A localised
   flash confined to a small element (a 100 px rectangle) would not raise the frame average much; that
   class of artefact is caught by the difference column, which is reported but not failed on.
 - **Next step:** `tools/film_glitch.py --quiet` is a check in `tools/check_site.py`, so `make site`
-  and `make tests` both fail on a film that strobes.
+  and `make tests` both fail on a film that strobes — on the encode tier where ffmpeg exists and on
+  the render tier where it does not, which is what CI is.
 - **Reconsider if:** the film gains a beat with a deliberately strobing effect (a flicker as a
   motif), which would need an explicit allow-list — with the frame numbers written down, and the
   three-per-second photosensitivity limit stated next to them.

@@ -258,17 +258,20 @@ def static_checks() -> None:
             borrowed.append(f"{p_}: {m.group(0)[:40]}")
     check("no page fetches a font from somebody else's server", not borrowed,
           "; ".join(borrowed[:2]) if borrowed else "a page that borrows a font reports its readers")
-    for f, budget, what in (("media/launch.mp4", 1_500_000, "the cut as a file"),
-                            ("media/motion.js", 60_000, "the drawing code")):
+    for f, floor, budget, what in (("media/launch.mp4", 100_000, 1_500_000, "the cut as a file"),
+                                   ("media/motion.js", 4_000, 60_000, "the drawing code"),
+                                   ("media/launch.frames.json", 1_000, 40_000, "the render's own frame record")):
         path = os.path.join(ROOT, f)
         check(f"{what} is on disk and inside its budget",
-              os.path.exists(path) and 4_000 < os.path.getsize(path) <= budget,
+              os.path.exists(path) and floor < os.path.getsize(path) <= budget,
               f"{os.path.getsize(path) / 1024:.0f} KB" if os.path.exists(path) else "missing")
     check("the downloadable cut ships a poster frame",
           os.path.exists(os.path.join(ROOT, "media/launch-poster.jpg")),
           f"{os.path.getsize(os.path.join(ROOT, 'media/launch-poster.jpg')) / 1024:.0f} KB")
     # a cut may read as an edit; it may not read as a strobe. Five cuts used to mean five one-frame
     # flashes -- see docs/research/cut-flash.md -- and this is the check that would have caught it.
+    # two tiers, because this check runs on machines with no decoder: the encoded file when ffmpeg
+    # is here, the renderer's own brightness series when it is not. A tier that cannot run says so.
     glitch = subprocess.run([sys.executable, os.path.join(ROOT, "tools", "film_glitch.py"), "--quiet"],
                             cwd=ROOT, capture_output=True, text=True)
     check("the cut does not strobe when the shot changes", glitch.returncode == 0,

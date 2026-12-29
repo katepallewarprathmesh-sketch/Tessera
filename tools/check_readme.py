@@ -53,6 +53,15 @@ def corner(name: str, corner_name: str) -> float:
     raise SystemExit(f"routed_sta.json has no block called {name}")
 
 
+def tiles(which: str) -> dict:
+    """One tile plan out of bl_probe_tiles.json, keyed by the array it was sized for."""
+    want = {"n2": 2, "n4": 4, "n8": 8}[which]
+    for c in report("bl_probe_tiles.json")["configurations"]:
+        if c["n"] == want:
+            return c
+    raise SystemExit(f"bl_probe_tiles.json has no plan for N={want}")
+
+
 def drawings() -> list[str]:
     return sorted(glob.glob(os.path.join(ROOT, "docs", "plan_*.svg")))
 
@@ -173,6 +182,21 @@ CLAIMS = [
     ("tap cells in the power grid",
      lambda: "{:,.0f} tap cells".format(report("pdn_grid.json")["grid"]["tap_cells"]),
      "pdn_grid.json grid.tap_cells"),
+    ("lines swept lane by lane in the store's bench",
+     lambda: "{:,.0f} lines swept".format(report("phase14_act_sram.json")["equivalence"]["lines_swept"]),
+     "phase14_act_sram.json equivalence.lines_swept"),
+    ("nets the antenna check looked at",
+     lambda: "{:,.0f} nets".format(block("probe_n2")["antenna"]["nets_checked"]),
+     "phase16_pnr.json probe_n2.antenna.nets_checked"),
+    ("antenna diodes the router inserted",
+     lambda: "{} diodes".format(block("probe_n2")["antenna"]["diodes_inserted"]),
+     "phase16_pnr.json probe_n2.antenna.diodes_inserted"),
+    ("tiles the probe would need",
+     lambda: "{} tiles".format(tiles("n2")["tiles"]),
+     "bl_probe_tiles.json configurations[n2].tiles"),
+    ("the cheapest tile plan",
+     lambda: "€{}".format(tiles("n2")["tiles_cost_eur"][0]),
+     "bl_probe_tiles.json configurations[n2].tiles_cost_eur"),
     ("routing plans on the page",
      lambda: "{} plans".format(len(drawings())),
      "docs/plan_*.svg"),

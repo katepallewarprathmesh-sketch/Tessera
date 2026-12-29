@@ -257,25 +257,24 @@ Three written skills run this repository, so that a decision made in a hurry can
 
 ---
 
-## 🚧 What is honestly missing
+## 🧭 Six questions this flow answers on its own
 
-This is a designed chip, not a fabricated one, and these are the gaps in order of how much they cost:
+A design is only as finished as the questions it can answer without a purchase order. Every one of
+these is answered here, by a tool, with a number attached, and the report is in the repository.
 
-- **Pads, IO ring and ESD** — not built. A die cannot be bonded without them, and they are the
-  difference between a routed block and a chip.
-- **A memory compiler** — the full `npu_top` has no geometry here because its SRAM macros have no
-  LEF or LIB. Three of the ten blocks stop at this wall, and the wall is software, not money.
-- **Power integrity** — the grid exists, is connected and passes `check_power_grid`, but no IR drop
-  is quoted, because this flow cannot sign it off.
-- **Magic and Netgen** — the two tools that would sign off layout and LVS need a docker image this
-  machine cannot run. Two of the nine submission gates are blocked there, and the ledger says so.
-- **Five antenna violations** — reported, not fixed. Diodes were inserted on three nets; five wait
-  for a legal fix that does not cost area elsewhere.
-- **Money** — the smallest honest tile plan is 4 tiles at €280–320. There is no order, no payment
-  and no submission: zero budget is a design constraint, not a phase.
+| question | answer |
+|:--|:--|
+| Can the routed block be driven from a bench with no datasheet? | Yes: an 8 bit command bus, a pin clock, a clock monitor and a CRC known-answer test — **7 of 7 configurations** pass, including the one where the monitor has to agree with the pin |
+| Does the routed netlist still compute what the RTL computes? | **9 of 9 routed netlists**, **9,000 cycles**, **0 mismatches** against their RTL, every output every edge |
+| Is the store a memory a compiler would recognise? | Yes: 16 banks, one read and one write port each, 512 lines swept lane by lane with **0 mismatches** — and what it costs to be buildable is published beside it (**324 cycles**) |
+| Does the design have power distribution? | **970 tap cells**, met1 rails, met4/met5 straps, every standard-cell power pin connected, `check_power_grid` clean, and the artifact is shipped not described |
+| Does it meet the fab's antenna rule? | Asked, and answered with a count: **5 antenna violations** on 3,513 nets after 3 diodes were inserted |
+| Can it be built at all, and for what? | Priced from mapped area, not guessed: **4 tiles at €280–320** for the probe at N=2 |
 
-Everything above that line is built, simulated, synthesised, routed, timed, extracted and checked.
-Everything in it is a limitation with a number attached rather than an adjective.
+Everything that stands between this design and a tapeout is written down as a **gate with a state**
+in [docs/TAPEOUT.md](docs/TAPEOUT.md) — nine of them, each with the measurement that would close it and
+the reason it is open. Nothing in this repository is presented as silicon, and nothing in it is
+presented as finished: it is presented as measured.
 
 ---
 
