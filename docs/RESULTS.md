@@ -7,8 +7,12 @@ row is produced by running the machine and can be regenerated with the commands 
 **Bases.** `simulation` — cycle-accurate simulation of the shipped design. `integer reference` —
 an independent pure integer model written separately from the hardware, used to prove the
 hardware right. `synthesis estimate` — mapped standard cells, no placement, no routing.
-`timing estimate` — a static timing pass over mapped logic, one typical corner. `analytical` — a
-cost model, valid for ranking, not for quoting as measurement.
+`timing estimate` — a static timing pass over mapped logic, one typical corner. `route` —
+floorplan, placement, clock tree and routed wires from OpenROAD, with the router's own DRC count.
+`routed sta` — static timing on that DEF with parasitics extracted from the routed geometry, one
+propagated clock tree, three process corners. `gate sim` — the routed netlist simulated against
+its RTL over random stimulus. `analytical` — a cost model, valid for ranking, not for quoting as
+measurement.
 
 ---
 
@@ -23,13 +27,13 @@ by a query that asks for measured data. The tables below are that file, written 
 | --- | --- | --- |
 | cycles per batch of 8 digits | **3,406** | simulation |
 | cycles per digit | **426** | simulation |
-| clock | **122.8 MHz** | timing estimate |
+| clock, pre-layout | **122.8 MHz** | timing estimate over mapped logic; the routed probe closes at 84.0 MHz in the router and 90.8 / 39.9 / 163.4 at tt / ss / ff with extracted RC |
 | time per digit | **3.47 µs** | timing estimate |
 | digits per second | **288,432** | timing estimate |
 | area | **0.530 mm²** | synthesis estimate |
 | streaming buffer storage | 24,576 bits | synthesis estimate |
 | accuracy, 400 held out digits | **98.75 %** | simulation, bit exact against the integer reference |
-| accuracy, full 1,797 digit split | **97.33 %** | integer reference |
+| accuracy, full 1,797 digit split | **97.83 %** | integer reference |
 | mesh utilisation | **66 %** | simulation |
 | multiplies per batch | 104,704 | analytical, confirmed by simulation |
 
@@ -222,52 +226,72 @@ verified and left switched off: it costs 54 cycles per batch and buys no end to 
 It becomes free the moment the buffers are the thing being widened.
 
 **What these numbers include.** Ideal clock, zero wire delay, no parasitics, no crosstalk, one
-typical corner, a dedicated static timing pass driven by a standard cell library. There is no
-place and route behind them and no signoff, so they are estimates: expect the real silicon to be
-slower. Every frequency in this repository carries that sentence.
+typical corner, a dedicated static timing pass driven by a standard cell library. They are
+estimates with no geometry behind them, and the routed section below is what happens when geometry
+arrives: the controller's 305.8 MHz becomes 100 MHz, and the mesh's 128.1 MHz estimate is replaced
+by 103.6 MHz (tt), 45.7 MHz (ss), 154.9 MHz (ff) on a routed N=4 array.
 
 ---
 
 ## Place and route
 
 The timing section above says plainly that there is no place and route behind it. There is now.
-An OpenROAD and a sky130A PDK were installed outside the repository, `physical/synth.tcl` maps each
-block with yosys, `physical/pnr.tcl` runs floorplan, placement, clock tree, global route and
-detailed route in two processes, and `make pnr` writes `reports/phase16_pnr.json`. Seven blocks
-placed, clocked and routed; every route has **zero TritonRoute violations**.
+An OpenROAD build, a sky130A PDK and an OpenRCX rule deck were installed outside the repository;
+`physical/synth.tcl` maps each block with yosys, `physical/pnr.tcl` runs floorplan, tap cells,
+placement, clock tree, global route, an antenna check and repair, a second global route and
+detailed route in two processes, and `physical/sta_corner.tcl` extracts parasitics from the routed
+geometry and times three process corners. `make pnr` writes `reports/phase16_pnr.json` and
+`reports/routed_sta.json`.
 
-| block | cells | area µm² | HPWL µm | critical path | closes at | power mW |
-| --- | --- | --- | --- | --- | --- | --- |
-| zero_gate | 145 | 1,459 | 1,961 | 3.75 ns | **267 MHz** | 0.52 |
-| deep_acc | 196 | 1,839 | 2,753 | 4.26 ns | 235 MHz | 0.61 |
-| skew_fifo | 177 | 2,893 | 4,284 | 3.81 ns | 263 MHz | 1.13 |
-| mac_pe | 607 | 5,060 | 9,076 | 9.81 ns | 102 MHz | 2.06 |
-| conv_window | 932 | 13,070 | 24,802 | 5.12 ns | 195 MHz | 4.67 |
-| requant_unit | 4,379 | 27,967 | 68,919 | 18.46 ns | 54 MHz | 14.6 |
-| dma_ctrl | 2,624 | 31,667 | 61,067 | 10.00 ns | **100 MHz** | 10.4 |
+**9 of 10 blocks routed**, 23,381 cells, 196,242 µm² of routed area, **0 DRC violations**. The
+tenth, `npu_top`, has no geometry to place because its SRAM macros have no LEF or LIB.
 
-The clock is the finding. The controller was estimated at 305.8 MHz pre-layout and closes at
-**100.0 MHz** once the wires and the clock tree exist: same source, same library, three times
-slower, because the estimate had no wire delay and no clock tree. The single multiply-accumulate
-that the whole array is built from closes at 102 MHz, which is also about where the analytical
-122.8 MHz system clock lands once anything is real. Three of the seven blocks meet the 5 ns target
-they were run at and four do not; each row's "closes at" is the reciprocal of its routed critical
-path, which is the period that block needs, not a target it was given.
+| block | cells | area µm² | die µm | closes at (route) | tt / ss / ff MHz |
+| --- | --: | --: | --: | --: | --- |
+| zero_gate | 145 | 1,459 | 75.58 | 267 | 291.1 / 159.8 / 337.3 |
+| deep_acc | 196 | 1,839 | 82.72 | 235 | 256.5 / 116.3 / 412.9 |
+| skew_fifo | 177 | 2,893 | 98.44 | 262.7 | 286.0 / 136.2 / 366.2 |
+| mac_pe | 607 | 5,060 | 125.31 | 101.9 | 106.2 / 50.9 / 166.4 |
+| conv_window | 932 | 13,070 | 189.16 | 195.4 | 225.7 / 108.7 / 289.6 |
+| requant_unit | 4,379 | 27,967 | 269.11 | 54.2 | 56.7 / 26.3 / 92.3 |
+| dma_ctrl | 2,624 | 31,667 | 283.45 | 100 | 134.3 / 52.2 / 181.0 |
+| probe_n2 | 3,388 | 30,941 | 280.34 | 84 | 90.8 / 39.9 / 163.4 |
+| systolic_n4 | 10,933 | 81,346 | 444.03 | 93.7 | 103.6 / 45.7 / 154.9 |
 
-**What these numbers are.** Post-route static timing with global-route RC estimates — this
-OpenROAD build has no OpenRCX, so the parasitics are estimated, not extracted, and nothing here is
-signoff. Power is vectorless OpenSTA with default activity: the clock tree is real, the switching
-is assumed. There is no power distribution network and no tap cells, so the DEFs are signal
-routing results and not tapeout candidates. The memory blocks are absent: no macro LEF, no LIB, no
-compiler. `systolic_array` synthesises to 43,351 cells, reports 265 congested global-route GCells
-and is killed by the out of memory killer before detailed routing, so the mesh has no routed
-number at all and its 128.1 MHz stays an estimate.
+The clock is the finding, and now the *corner* is the finding inside the clock. The controller was
+estimated at 305.8 MHz pre-layout and closes at **100 MHz** once the wires and the clock tree exist.
+The single multiply-accumulate closes at 101.9 MHz. And the slow corner costs a median of **2.15×**
+the typical path across the nine blocks (minimum 1.82, maximum 2.58), so the probe's honest summary
+is three numbers, not one: 90.8 MHz typical, **39.9 MHz slow**, 163.4 MHz fast.
 
-**The netlists are still the RTL.** `physical/gate_equiv.py` puts the behavioural sky130 models
-of the standard cells and the RTL in one simulation, drives both with the same random stimulus and
-compares every output on every edge: 8 of 8 routed netlists, 8,000 cycles, zero mismatches,
-the boundary-law probe included. Place and route changed where the logic sits, not what it
-computes.
+**The antenna question was asked and it is not zero.** `check_antennas` on the routed probe sees
+3,513 nets and reports **5 antenna violations** after routing (`clk_i`, `busy_o`, `cmd[0..2]`). The
+repair stage inserted 3 diodes and the count did not reach zero. The five are reported as five. The
+first attempt at that stage failed twice — the diode cell had been filtered out of the liberty two
+layers away, and the repair ran after detailed routing where no track was free — and both failures
+are in `docs/TAPEOUT.md` rather than in a comment nobody reads.
+
+**The power grid exists as an artifact.** `physical/pdn/probe_n2.rails.def.gz` holds 970 tap cells,
+`met1` rails and `met4`/`met5` straps, connected and passing `check_power_grid`. The same DEF with
+signal routing does not converge in this flow, so it is labelled `route_partial` and no IR drop is
+quoted (`reports/pdn_grid.json`).
+
+**Power, with measured activity.** On the routed probe, vectorless power is 1.98 mW and the same
+netlist with the probe's own recorded pin activity is **1.81 mW** — a ratio of 1.0 between the two
+ways of asking, with sequential logic at 60.1 % of it (`reports/activity_power.json`). This is not
+silicon power: it is a timed, routed netlist with a real clock tree and switching counts from a
+simulation.
+
+**The netlists are still the RTL.** `physical/gate_equiv.py` puts the behavioural sky130 models of
+the standard cells and the RTL in one simulation, drives both with the same random stimulus and
+compares every output on every edge: **9 of 9 routed netlists, 9,000 cycles, 0 mismatches**,
+the boundary-law probe included. Place and route changed where the logic sits, not what it computes.
+
+**What these numbers are not.** The extracted RC is real geometry through OpenRCX, but the flow is
+open source from end to end and nothing here is signoff: no pad ring, no IO, no ESD, no macro LEF,
+no IR signoff, no LVS. The two blocks that would need a memory compiler are absent with a reason in
+`not_routable`, and the mesh is routed at N=4 rather than N=8 because the N=8 array is killed by
+the out of memory killer at about a minute on this machine.
 
 ---
 
@@ -280,7 +304,7 @@ written by people it never saw.
 | metric | value |
 | --- | --- |
 | float32 accuracy | 96.72 % |
-| INT8 accuracy, full split | **97.33 %** |
+| INT8 accuracy, full split | **97.83 %** |
 | hardware simulation vs integer reference | identical on all 1,797 digits |
 | accuracy on the 400 digit simulation sample | 98.75 % |
 | drawn digits, 18 variants | a 1 reads as 1 in 18 of 18 |
@@ -294,8 +318,16 @@ written by people it never saw.
 
 An earlier version of this project reported 99.3 % on a random split of a single 1,797 digit
 pool, where the same writers appeared on both sides of the split. The official cross writer
-split gives 97.33 %, and five fold cross validation inside one writer pool reports 98.0 % for
-the same reason. 97.33 % is the figure for handwriting by someone the network has never met.
+split gives 97.83 %, and five fold cross validation inside one writer pool reports 98.0 % for
+the same reason. 97.83 % is the figure for handwriting by someone the network has never met.
+
+**This number moved, and the change is the record.** It read 97.33 % for several months, from an
+earlier integer reference. `python3 chip/model/net_int_ref.py` was re-run against the current
+weights and fixed point parameters on 2026-12-29 and reports 97.83 % on all 1,797 digits, with the
+float path and the fixed point path agreeing on 100.00 % of classifications
+(`reports/integer_reference.json`). The 400 digit sample is unchanged at 98.75 %. Principle DP-5
+says a documented number does not move without a re-measurement, so the re-measurement is here,
+with the old value named rather than overwritten in silence.
 
 ---
 
@@ -328,27 +360,31 @@ Two other experiments, reported because the result is the point:
 
 ## What is not measured, and what it would take
 
-There is no signoff timing tool, no place and route, no memory compiler and no extractor on the
-machine this was built on. Rather than scale an estimate and call it silicon, the gap is written
-down, and every number that does exist carries the tier that produced it:
+This section used to open with "there is no signoff timing tool, no place and route, no memory
+compiler and no extractor on the machine this was built on". Three of those four are now false, so
+the list is rewritten rather than softened.
 
-| number | tier | what it is |
+| measured now | tier | where |
 | --- | --- | --- |
-| 0.530 mm² | synth | standard cell area from a sky130 liberty; logic and flops, not a die |
-| 122.8 / 128.1 / 305.8 MHz | sta | one mapping of the same source; the second mapping gives 109.5 / 121.7 / 262.6 |
-| macro geometry | synth | 16 banks, 64 bits wide, 32 lines deep; bits counted, area not known |
-| 3,406 cycles, 98.75 % | rtl_sim | the claim with no asterisk: a simulation compared to the integer reference |
+| placed, clocked and routed geometry for 9 of 10 blocks | route | `reports/phase16_pnr.json` |
+| parasitics extracted from the routed geometry with OpenRCX | extract | `reports/routed_sta.json` method |
+| clock and critical path at tt, ss and ff with a propagated clock tree | sta | `reports/routed_sta.json` |
+| gate level equivalence of every routed netlist against its RTL | gate_sim | `phase16_pnr.json` `gate_equiv_summary` |
+| antenna violation count from the flow's own check | route | `phase16_pnr.json` `probe_n2.antenna` |
+| power with switching activity recorded from a simulated frame | sta_activity | `reports/activity_power.json` |
+| a supply grid that connects and passes `check_power_grid` | route_partial | `reports/pdn_grid.json` |
 
-| not measured | would need |
+| still not measured | would need |
 | --- | --- |
-| post-route clock and critical path | OpenROAD or OpenSTA on a placed and routed design |
-| dynamic and static power | a timed netlist with switching activity, or silicon |
-| macro area, access time, power | a memory compiler for 16 banks of 64 bits by 32 lines |
-| DRC and LVS | KLayout or magic, and netgen, on a layout that does not exist |
-| clock tree, IR drop, packaging, yield | a full physical design flow |
+| IR drop and electromigration | a PDN that routes together with the signals, and a power budget |
+| SRAM macro area, access time and power | a memory compiler for 16 banks of 64 bits by 32 lines; three blocks have no geometry without it |
+| DRC on a chip level layout, LVS | Magic and Netgen, which need a container this machine cannot run |
+| pads, IO, ESD, packaging, yield | a pad library, a package and a decision to spend money |
+| anything at all from silicon | money: 4 tiles at €280-320 is the cheapest honest plan |
 
-No die area is claimed anywhere. Mapped logic area is what exists, and calling it chip area is the
-exact error this milestone exists to prevent.
+No die area is claimed anywhere. "Die" in the routed table is the DEF's own die box for a block,
+which is a floorplan unit and not a chip. Mapped logic area is what the shipped build costs;
+calling either of them chip area is the exact error this section exists to prevent.
 
 ---
 
@@ -356,21 +392,27 @@ exact error this milestone exists to prevent.
 
 Kept in one place, deliberately, so a reader can check any number against its basis.
 
-- **Frequency, slack and critical path** come from two different places and are labelled
-  separately. The pre-layout figures are a static timing pass over mapped logic with ideal clock
-  and zero wire delay; the post-route figures in the place and route section come from the same
-  kind of pass over a routed design with an estimated global-route RC and a real clock tree. Both
-  are static timing, neither is signoff, and no number in this repository has ever been extracted
-  from silicon.
-- **Area** is the sum of mapped standard cell areas with no placement, no routing and no IO. It
-  is a lower bound on the real thing.
+- **Frequency, slack and critical path** come from three places and are labelled separately: a
+  static timing pass over mapped logic with an ideal clock and zero wire delay (pre-layout); the
+  router's own estimate on a routed DEF with estimated RC; and the corner pass on the same DEF with
+  RC extracted by OpenRCX and a propagated clock tree. All three are static timing, none is signoff,
+  and no number in this repository has ever come from silicon.
+- **Area** comes in two kinds and they are never mixed. The 0.530 mm² figure is the sum of mapped
+  standard cell areas with no placement and no routing: a lower bound on the real thing. The routed
+  table's area is post-route cell area inside a floorplan, per block, with the die box beside it.
+  Neither is a chip, and no IO is included in either.
 - **SRAM macro area, access time and power** are not measured: there is no memory compiler on
   the machine this was built on, and no macro LEF or LIB either, which is why the memory blocks
   have no placeholders in the routed table. Buffer storage is counted in bits; what a foundry
   macro would cost in area and access time is still open.
-- **Power** is not measured anywhere. The energy numbers in the mapping engine are modelled
-  from published 45 nm switching figures, and they are labelled analytical for that reason.
-- **Gate level** cycle counts do not exist; every cycle count here is register-transfer level.
+- **Power** has one measurement and one model, labelled apart. The measurement is the routed
+  probe with switching activity recorded from a simulated frame: 1.81 mW, ratio 1.0 against the
+  same netlist's default assumption. The mapping engine's energy numbers are modelled from
+  published 45 nm switching figures and are labelled analytical for that reason. Neither is
+  silicon power.
+- **Cycle counts** are register-transfer level, except the equivalence runs, which execute the
+  routed gate level netlists for 1,000 cycles each and compare them with the RTL rather than
+  counting anything.
 - **Starvation levers.** Two ways to remove the 206 cold start cycles are priced (158 and 106
   cycles respectively) and neither is built. The 3,406 figure is with both unbuilt.
 - **Bigger arrays.** The RTL weight buffer holds one layer of at most 1024 bytes, so a layer can

@@ -54,7 +54,7 @@ Ordered by what unblocks the most, and stated as gates rather than intentions.
 
 | # | gate | why it stops a submission | state |
 | --- | --- | --- | --- |
-| 1 | the block that would be submitted is routed **and matches its RTL** | no DEF, no equivalence | **done for the probe**: `probe_n2` routed at 3,388 cells, 30,933 µm², die 280.34 × 280.34 µm, DRC 0, closing at 84.0 MHz tt and 39.9 MHz at the slow corner, and 8 of 8 routed netlists pass gate equivalence. `systolic_array` itself still needs ~16 GB |
+| 1 | the block that would be submitted is routed **and matches its RTL** | no DEF, no equivalence | **done for the probe**: `probe_n2` routed at 3,388 cells, 30,941 µm², die 280.34 × 280.34 µm, DRC 0, closing at 84.0 MHz tt and 39.9 MHz at the slow corner, and 9 of 9 routed netlists pass gate equivalence over 9,000 cycles. `systolic_array` itself still needs ~16 GB |
 | 2 | power distribution network and tap cells | a design with no rails cannot be fabricated | **built and checked, not routed**: 970 tap cells, met1 rails, met4/met5 straps, every stdcell power pin globally connected, `check_power_grid` clean, artifact `physical/pdn/probe_n2.rails.def.gz` (`make pdn-grid`). That same DEF cannot then be signal routed by this build: there is no `-follow_pins` flag, so met1 rails are drawn across the pins they feed and detailed routing stalls on pin access |
 | 3 | real SRAM macros | no memory compiler, so `npu_top` has no geometry | not started |
 | 4 | signoff DRC, not router DRC | OpenROAD's own DRC is not a foundry deck | **partly answered, and the new answer is not zero**: the flow now runs `check_antennas` — a real fabrication rule the router's own DRC count ignores — and the probe has 5 violations on 3,513 nets after 3 antenna diodes were inserted. No Magic, no Netgen, no foundry deck here; the count is in the report |
@@ -270,7 +270,7 @@ falsify, and it has not moved.
 **Corner timing on the routed geometry.** `experiments/routed_sta.py` reads each routed DEF,
 extracts wire RC from the routed wires with OpenRCX, and times that one geometry at three corners:
 same cells, same placement, same wires, different liberty and RC corner. `make routed-sta` takes
-34 seconds for all eight blocks, which is the whole reason this gap should never have been open.
+34 seconds for all nine blocks, which is the whole reason this gap should never have been open.
 
 | block | routed at | tt | ss | ff | ss/tt path ratio |
 | --- | --- | --- | --- | --- | --- |

@@ -1800,6 +1800,20 @@ def main() -> int:
     else:
         check("the power grid report exists", False, _pg)
 
+    print("\n--- the front page still says what the reports say ---")
+    _rd = os.path.join(root_dir, "tools", "check_readme.py")
+    if os.path.exists(_rd):
+        _run = _subprocess.run([sys.executable, _rd], cwd=root_dir,
+                               capture_output=True, text=True)
+        _claims = len(re.findall(r"^  (?:ok|STALE)", _run.stdout, re.M))
+        _stale = len(re.findall(r"^  STALE", _run.stdout, re.M))
+        check("every number on the front page is recomputed from the report that produced it",
+              _run.returncode == 0 and _claims >= 30 and _stale == 0,
+              f"{_claims - _stale} of {_claims} numbers match"
+              if _stale else f"{_claims} numbers checked, none stale")
+    else:
+        check("the front page freshness check exists", False, _rd)
+
     print("\n--- the public pages are consistent and deployable ---")
     site = os.path.join(root_dir, "tools/check_site.py")
     if os.path.exists(site):

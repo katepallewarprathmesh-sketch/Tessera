@@ -44,8 +44,16 @@ VERIFIED = {
     "206": "cold start cycles the next phase goes after",
     "162.0": "the pipelined mesh's estimated clock",
     "305.8": "the controller's pre-layout clock, the figure the routed one is compared against",
-    "100.0": "the controller's post-route clock",
-    "43,351": "the mesh tile's cell count, the block still without a routed number",
+    "100&nbsp;MHz": "the controller's post-route clock",
+    "23,381": "standard cells across the nine routed blocks",
+    "0.1962": "routed area across those blocks",
+    "3,388": "the probe's cell count, the block a die would be bought for",
+    "39.9": "the probe's slow corner clock, the one a clock target comes from",
+    "2.15&times;": "the median slow corner penalty across the routed blocks",
+    "1.81&nbsp;mW": "the probe's power with recorded activity, not an assumption",
+    "970 tap cells": "the supply grid that exists as an artifact and cannot be routed here",
+    "9,000": "cycles of gate equivalence across the routed netlists",
+    "five antenna": "violations the router's own DRC count ignores, reported as five",
 }
 
 # The pages sell the machine, so they carry the basis of every number rather than a list of

@@ -8,6 +8,7 @@ PY   ?= python3
 
 .PHONY: help sim net netbanked netsram membuf memequiv mem synth p7 p7-cal p7-synth \
         p7-policy svg-check video p71 p8 p9 p10 p11 p12 p13 p14 p14net p15 hil actstore actbench repro genesis genesis-g2 genesis-g3 genesis-g4 genesis-g5 genesis-g6 genesis-g7 genesis-g8 genesis-g9 self-learner learn-from-mistakes extropic-probe spike-probe genesis-g10 genesis-contracts genesis-verify bl-probe corners routed-sta activity-power pdn-grid bl-probe-ctrl tiles \
+        readme-check \
         space \
         site \
         sitebrowser \
@@ -51,6 +52,7 @@ help:
 	@echo "make extropic-probe  a thermodynamic sampler, validated and priced against our front"
 	@echo "make spike-probe  whether the product's own activations are sparse enough for events"
 	@echo "make svg-check    that the plan drawings are minified and under budget"
+	@echo "make readme-check that every number on the front page still matches its report"
 	@echo "make routed-sta   the routed DEF timed at tt, ss and ff, wire RC from OpenRCX"
 	@echo "make activity-power  power from a recorded frame instead of an assumption"
 	@echo "make pdn-grid     the probe's tap cells, rails and straps, and their check"
@@ -198,6 +200,10 @@ tiles:
 # check that the plan drawings are still the minified ones, and that none is over budget
 svg-check:
 	$(PY) tools/svg_minify.py --check "docs/plan_*.svg"
+
+# the front page is the one document read without a report beside it, so its numbers are recomputed
+readme-check:
+	$(PY) tools/check_readme.py
 
 # the launch film, drawn from the page's own animation code and encoded at 1920x1080
 video:

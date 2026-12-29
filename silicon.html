@@ -909,50 +909,65 @@
   <section>
     <h2 class="sec"><span>phase 16</span>Placed, routed, and timed on the wires</h2>
     <p class="sub">
-      The design now exists as geometry. Seven of its blocks were placed, routed and timed on real
-      wires with <b>zero design-rule violations</b>, and each block's clock comes from the delay of
-      the wires that were actually drawn instead of from a zero-delay clock. The 8 by 8 mesh tile is
-      still unrouted, so this is a block-by-block result rather than a full-chip one.
+      The design now exists as geometry. <b>Nine of its ten blocks</b> were placed, clocked, routed
+      and re-timed on real wires with <b>zero design-rule violations</b>: the mesh tile at 4 by 4,
+      the probe that carries the command interface, and the seven leaves the machine is assembled
+      from. The 8 by 8 tile and the full chip still have no geometry, and the page says which of
+      those is a memory limit and which is a machine limit.
     </p>
     <div class="card" style="overflow-x:auto">
       <div class="tblwrap"><table>
         <thead>
-          <tr><th>block</th><th>logic cells</th><th>routed area</th><th>longest path</th>
-            <th>closes at</th><th>power</th></tr>
+          <tr><th>block</th><th>logic cells</th><th>routed area</th><th>closes at (router)</th>
+            <th>tt / ss / ff &nbsp;MHz</th></tr>
         </thead>
         <tbody>
-          <tr><td>the zero gate</td><td>145</td><td>0.0015&nbsp;mm²</td><td>3.75&nbsp;ns</td><td>267&nbsp;MHz</td><td>0.5&nbsp;mW</td></tr>
-          <tr><td>the accumulator</td><td>196</td><td>0.0018&nbsp;mm²</td><td>4.26&nbsp;ns</td><td>235&nbsp;MHz</td><td>0.6&nbsp;mW</td></tr>
-          <tr><td>the stream buffer</td><td>177</td><td>0.0029&nbsp;mm²</td><td>3.81&nbsp;ns</td><td>263&nbsp;MHz</td><td>1.1&nbsp;mW</td></tr>
-          <tr><td>a multiply-accumulate element</td><td>607</td><td>0.0051&nbsp;mm²</td><td>9.81&nbsp;ns</td><td>102&nbsp;MHz</td><td>2.1&nbsp;mW</td></tr>
-          <tr><td>the window buffer</td><td>932</td><td>0.0131&nbsp;mm²</td><td>5.12&nbsp;ns</td><td>195&nbsp;MHz</td><td>4.7&nbsp;mW</td></tr>
-          <tr><td>the requantiser</td><td>4,379</td><td>0.0280&nbsp;mm²</td><td>18.46&nbsp;ns</td><td>54&nbsp;MHz</td><td>14.6&nbsp;mW</td></tr>
-          <tr><td>the memory controller</td><td>2,624</td><td>0.0317&nbsp;mm²</td><td>10.00&nbsp;ns</td><td><b>100&nbsp;MHz</b></td><td>10.4&nbsp;mW</td></tr>
-          <tr><td><b>seven blocks</b></td><td><b>9,060</b></td><td><b>0.0840&nbsp;mm²</b></td><td>n/a</td><td>0 design-rule violations</td><td>34.0&nbsp;mW</td></tr>
+          <tr><td>the zero gate</td><td>145</td><td>0.0015&nbsp;mm²</td><td><b>267&nbsp;MHz</b></td><td>291.1 / <b>159.8</b> / 337.3</td></tr>
+          <tr><td>the accumulator</td><td>196</td><td>0.0018&nbsp;mm²</td><td><b>235&nbsp;MHz</b></td><td>256.5 / <b>116.3</b> / 412.9</td></tr>
+          <tr><td>the stream buffer</td><td>177</td><td>0.0029&nbsp;mm²</td><td>262.7&nbsp;MHz</td><td>286.0 / <b>136.2</b> / 366.2</td></tr>
+          <tr><td>a multiply-accumulate element</td><td>607</td><td>0.0051&nbsp;mm²</td><td>101.9&nbsp;MHz</td><td>106.2 / <b>50.9</b> / 166.4</td></tr>
+          <tr><td>the window buffer</td><td>932</td><td>0.0131&nbsp;mm²</td><td>195.4&nbsp;MHz</td><td>225.7 / <b>108.7</b> / 289.6</td></tr>
+          <tr><td>the requantiser</td><td>4,379</td><td>0.0280&nbsp;mm²</td><td><b>54&nbsp;MHz</b></td><td>56.7 / <b>26.3</b> / 92.3</td></tr>
+          <tr><td>the memory controller</td><td>2,624</td><td>0.0317&nbsp;mm²</td><td><b>100&nbsp;MHz</b></td><td>134.3 / <b>52.2</b> / 181.0</td></tr>
+          <tr><td>the probe, mesh and command interface</td><td>3,388</td><td>0.0309&nbsp;mm²</td><td><b>84&nbsp;MHz</b></td><td>90.8 / <b>39.9</b> / 163.4</td></tr>
+          <tr><td>the 4 by 4 mesh tile</td><td>10,933</td><td>0.0813&nbsp;mm²</td><td><b>94&nbsp;MHz</b></td><td>103.6 / <b>45.7</b> / 154.9</td></tr>
+          <tr><td><b>nine blocks</b></td><td><b>23,381</b></td><td><b>0.1962&nbsp;mm²</b></td>
+            <td><b>0 design-rule violations</b></td><td>median slow corner <b>2.15&times;</b></td></tr>
         </tbody>
       </table></div>
       <p class="sub" style="margin:12px 0 0;font-size:12.5px">
-        One standard-cell library, typical corner, a 5&nbsp;ns target with a tenth of a cycle of
-        skew allowance. Power is post-route switching power for every routed block. Wire delay is
-        estimated from the routed geometry at that single corner; a full extraction over corners is
-        a later phase, so these are post-route estimates and are not presented as final numbers.
+        One standard-cell library, one propagated clock tree per block, and two timing passes:
+        the router's own estimate on estimated wire delay, and a corner pass with the parasitics
+        <b>extracted from the wires that were drawn</b>. The second column of corners is the slow
+        corner and it is the one a clock target comes from. The spread between the typical and slow
+        corner is 1.82&times; to 2.58&times; across the nine blocks, so a single frequency for this
+        design would be a choice about which reader it is for.
       </p>
     </div>
 
     <div class="card" style="margin-top:14px">
       <h3><span class="ph">the lesson</span>The wires take back what the arithmetic gave</h3>
       <p>The memory controller closed at <b>305.8&nbsp;MHz</b> before layout and closes at
-        <b>100.0&nbsp;MHz</b> routed, a factor of 3.1 that no amount of pipeline work inside the
+        <b>100&nbsp;MHz</b> routed, a factor of 3.1 that no amount of pipeline work inside the
         datapath would have revealed, because the paths that broke it are the ones through the
         routed wires rather than through the logic. The pre-layout estimate could not have flagged
         it, because before layout those wires had no delay at all.</p>
+      <p>The second lesson is quieter. The router reported zero design-rule violations and the
+        design was called clean; then it was asked the fab's own question and <b>five antenna
+        violations</b> appeared on 3,513 nets, because a long wire over a small gate charges up
+        during etch. Three diodes were inserted automatically. Five nets still need a fix, and the
+        number on this page is five.</p>
       <p class="m">every routed block re-simulated against the register-transfer source it was built
-        from: seven mapped designs, 1,000 cycles each, <b>7,000 cycles, 0 mismatches</b> · routed
-        layouts drawn to scale for all seven</p>
+        from: nine mapped designs, 1,000 cycles each, <b>9,000 cycles, 0 mismatches</b> &middot;
+        routed layouts drawn to scale for all nine &middot; the probe's power from its own recorded
+        pin activity: <b>1.81&nbsp;mW</b> &middot; a supply grid of <b>970 tap cells</b> that
+        connects and passes its own check, kept as an artifact because this flow cannot route
+        through it</p>
       <p><span class="badge b-route">post-route timing</span>
-        <span class="badge b-route">post-route power</span>
+        <span class="badge b-route">extracted RC</span>
         <span class="badge b-route">design-rule clean</span>
-        <span class="badge b-sim">simulation</span></p>
+        <span class="badge b-route">antenna checked</span>
+        <span class="badge b-sim">gate equivalence</span></p>
     </div>
   </section>
 
@@ -976,11 +991,12 @@
       </div>
       <div class="roadCard">
         <h3>Phase 18 &middot; the whole mesh</h3>
-        <div class="goal">target: a routed number for the 8 by 8 tile</div>
+        <div class="goal">target: a routed number for the 8 by 8 tile, not the 4 by 4 one</div>
         <ul>
-          <li>at 43,351 cells the tile is nine times the largest block routed so far</li>
-          <li>it is the block the pipelining in phase 12 was for, so its routed clock is the one that
-            decides the machine's</li>
+          <li>the 4 by 4 tile is routed: 10,933 cells, 0.0813&nbsp;mm², 103.6&nbsp;MHz typical and
+            45.7&nbsp;MHz at the slow corner</li>
+          <li>the 8 by 8 tile needs about 16&nbsp;GB to place and is killed by the out-of-memory
+            killer on this machine, which is a hardware limit and not a design one</li>
           <li>hierarchy if flat placement keeps running out of room, and the same zero-violation bar</li>
         </ul>
         <div class="judge">judged by: placed and routed with no design-rule violations &middot; clock
@@ -990,9 +1006,10 @@
         <h3>Phase 19 &middot; clock tree, grid, package</h3>
         <div class="goal">target: distribution instead of an ideal clock</div>
         <ul>
-          <li>a clock tree with measured skew, and a power grid with measured drop</li>
-          <li>extraction over corners, so the single-corner estimates become a real timing picture</li>
-          <li>pad ring, package and pin-out, and a floorplan for the full chip</li>
+          <li>done: a propagated clock tree per block, and extraction over three corners</li>
+          <li>open: a grid that routes with the signals, so a drop can be measured instead of a
+            grid checked, and then a pad ring, package and pin-out</li>
+          <li>open: a floorplan for the full chip, which waits on the memory macros in phase 17</li>
         </ul>
         <div class="judge">judged by: skew, drop and corner timing measured and labelled &middot; the
           headline clock replaced by the extracted one</div>
@@ -1009,9 +1026,11 @@
         accuracy come from that simulation. Area comes from mapping the design onto a standard-cell
         library; frequency comes from an analytical timing analysis with an ideal clock, no wire
         delay and one typical corner, which makes both of them estimates of the same design. Phase 16
-        then placed and routed seven blocks and re-timed them on the wires that were drawn, so those
-        blocks carry a post-route clock and post-route power as well; memory macro behaviour still
-        waits on a compiler.
+        then placed, clocked and routed nine blocks, extracted the parasitics from the wires that
+        were actually drawn and re-timed each of them at the typical, slow and fast corners, so those
+        blocks carry a corner triple, a gate-level equivalence run and a power number taken from
+        recorded activity. Memory macro behaviour still waits on a compiler, and no pad ring, IO or
+        IR signoff exists.
       </p>
       <p class="sub" style="margin:0;font-size:12.5px">
         Where a claim is a prediction it is labelled as one, and where a prediction and a measurement

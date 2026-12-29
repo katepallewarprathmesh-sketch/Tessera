@@ -135,6 +135,48 @@ unmodified testbench
 - **Enforcement:** `make site`, `make sitebrowser`.
 - **Exceptions:** none.
 
+## DP-9: One clock, and no block ever makes one
+
+- **Status:** confirmed
+- **Scope:** `chip/rtl/`, `chip/probe/`, any testbench that instantiates them
+- **Rule:** when a block needs a slower or differently phased clock, give it an enable derived from
+  the one clock it receives, and put the fact in a status bit; never divide, generate, gate or
+  select a clock inside a block.
+- **Reject:** a divider inside `bl_probe_ctrl.v` "because the tester may drive a slow clock"; a
+  ripple counter used as a clock; a generated clock defined on an output pin of a leaf block.
+- **Why:** a derived clock is invisible to every tool that matters at once. The divider made the
+  CRC answer arrive a frame late (caught by equivalence simulation), produced a clock tree the CTS
+  refused to build, and left the block with no `clk` port that the routed timing run could
+  constrain. One bug, three tools, three different symptoms.
+- **Evidence:** `chip/probe/bl_probe_ctrl.v` — the divider was removed and the enable path is
+  clocked by `clk`; the status bit `mode` (`0x09`, reads `0x00`) is what a bench compares against
+  the pin clock (`reports/bl_probe_ctrl.json`, 7 of 7 configurations including the monitor check).
+- **Enforcement:** the probe's routed netlist has exactly one clock port; equivalence and routed
+  STA both require a clock, so a block that hides its clock cannot be signed.
+- **Exceptions:** none. A testbench may generate a clock, because a testbench is not silicon.
+
+## DP-10: Ask the tool that owns the rule, then report its number
+
+- **Status:** confirmed
+- **Scope:** every "clean", "closed", "passing" or "verified" in a report or a document
+- **Rule:** when a claim is of the form "nothing is wrong", run the check that owns that rule and
+  quote its count — including when the count is not zero — rather than quoting a neighbouring
+  check that happens to be green.
+- **Reject:** "0 DRC violations, therefore the layout is manufacturable" (routing DRC ignores
+  antenna rules, well spacing, density and LVS); "the placement is legal, therefore the design has
+  power" (the PDN is a separate artifact, `check_power_grid` is the check that exists); "the flow
+  finished, therefore the DEF is complete".
+- **Why:** the checks that pass are the ones the flow was built to run. The rules it does not
+  implement are exactly where a design that looks finished is not: the routed probe was "DRC 0"
+  and carried 5 antenna violations, found only when the flow was asked the fab's question.
+- **Evidence:** `check_antennas` on `probe_n2` — 3,513 nets, **5 violations** after 3 diodes were
+  inserted (`reports/phase16_pnr.json` `probe_n2.antenna`); `check_power_grid` on the PDN artifact
+  (`reports/pdn_grid.json`); both reported as counts, not as adjectives.
+- **Enforcement:** `tests/test_all.py` asserts the antenna record exists and carries a number for
+  the routed probe; `docs/TAPEOUT.md` gate 4 stays "partly answered" until the count reaches zero.
+- **Exceptions:** a rule whose check needs a tool this machine cannot run (Magic, Netgen) — then the
+  absence of the tool is the reported result, with the gate left open.
+
 ## Reference cases
 
 | ID | Task | Expected decision | Evidence |
@@ -145,8 +187,17 @@ unmodified testbench
 | RC-4 | A tidy refactor of a measured multiplier path | keep the netlist identical, record why in the file | DP-5; `chip/rtl/mac_pe.v` |
 | RC-5 | A routed DEF exists and someone asks for the chip's area | refuse the word "die": quote mapped logic area with its tier, and list what is missing | DP-1; `reports/phase15_physical.json` |
 
+| RC-6 | A block answers a tester a frame late | find the derived clock, replace it with an enable, and report the status bit a bench can compare | DP-9; `chip/probe/bl_probe_ctrl.v`, `reports/bl_probe_ctrl.json` |
+| RC-7 | The router says "DRC 0" and the design is called manufacturable | run `check_antennas`, insert diodes, publish the remaining count | DP-10; `reports/phase16_pnr.json` `probe_n2.antenna` |
+| RC-8 | A routed DEF exists and the number is flattering | quote tt beside ss and the ratio, never tt alone | DP-6, DP-1; `reports/routed_sta.json` |
+| RC-9 | A front page number is a few months old | recompute it from its report and fail the suite when they disagree, rather than editing the prose by hand | DP-1, DP-5; `tools/check_readme.py`, `docs/research/readme-freshness.md` |
+| RC-10 | The docked fill lever saves cycles on paper | build it, measure 254 fill cycles and 0 net cycles, ship it as a measurement and retire the lever | DP-2; `reports/phase13_wider_fill.json` |
+| RC-11 | An antenna diode cell is filtered out of the liberty "to keep the library clean" | keep the cell; the filter is two layers away from the router that needs it | DP-5, DP-10; `physical/filter_liberty.py` |
+
 ## Changes
 
 | Date | Change | Reason |
 | --- | --- | --- |
 | 2026-12-29 | created DP-1 … DP-8, RC-1 … RC-5 | first version, drawn from the repository's own history at `8291774` |
+| 2026-12-29 | added DP-9 (one clock), DP-10 (ask the tool that owns the rule), RC-6 … RC-11 | phase 16 produced three failures that were not about numeric honesty: a derived clock, a "DRC 0" that hid five antenna violations, and a liberty filter that silently disabled a repair stage |
+| 2026-12-29 | DP-5 exercised, not just written | the full-split accuracy was re-measured (97.33 → 97.83 %) and the old value is named in `RESULTS.md` rather than overwritten |
