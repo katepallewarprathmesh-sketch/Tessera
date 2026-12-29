@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Tessera · the silicon after phase 16</title>
-<meta name="description" content="Tessera's hardware after phase 12: a whole network running end to end in 3,406 cycles, streaming buffers a memory compiler could build, double buffering, and a joint area and timing table, with the basis of every number stated.">
+<meta name="description" content="Tessera's hardware after phase 16: a whole network running end to end in 3,406 cycles, nine blocks placed, clocked and routed with zero design-rule violations, re-timed at three process corners on extracted parasitics, gate-equivalent to their RTL, and with the basis of every number stated.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23070a0e'/%3E%3Cg fill='%23ffb454'%3E%3Crect x='7' y='7' width='7' height='7' rx='1.6'/%3E%3Crect x='18' y='7' width='7' height='7' rx='1.6' opacity='.5'/%3E%3Crect x='7' y='18' width='7' height='7' rx='1.6' opacity='.5'/%3E%3Crect x='18' y='18' width='7' height='7' rx='1.6'/%3E%3C/g%3E%3C/svg%3E">
 <style>
   :root{
@@ -197,7 +197,7 @@
   :root{
     --bg:#100a07; --panel:#160e09; --panel2:#1b120c;
     --line:rgba(246,241,232,.14); --line2:rgba(246,241,232,.08);
-    --ink:#f7f2e9; --dim:#b6a89a; --dim2:#82756a;
+    --ink:#f7f2e9; --dim:#b6a89a; --dim2:#8d8074;
     --acc:#e39443; --gold:#d97706; --conv:#93b9ea; --w:#5cc9e8; --a:#e39443;
     --out:#bda6f2; --ok:#93d9a8; --bad:#e57366;
     --serif:"Instrument Serif","Serif fallback","Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;
@@ -222,8 +222,33 @@
   }
   .wrap{max-width:1120px;margin:0 auto}
 
+  /* Figures are read against each other on every page here -- cycles against cycles, MHz
+     against MHz -- so they are set in tabular figures. Proportional digits make a column of
+     numbers look hand-set: this is the cheapest premium detail on the site and the one a
+     reader feels without being able to name. */
+  body{font-variant-numeric:tabular-nums;font-feature-settings:"tnum" 1,"ss01" 1}
+  b,strong,table,.m,.mono,.stat,.num,.sn,.sv,.badge{font-variant-numeric:tabular-nums}
+
+  /* inline links: one accent, a hairline underline that sits close to the baseline, and a
+     hover that thickens the rule instead of changing the colour twice */
+  a{text-underline-offset:2.5px;text-decoration-thickness:1px}
+  a:hover{text-underline-offset:2.5px;text-decoration-thickness:1px}
+  ::selection{background:rgba(227,148,67,.28);color:var(--ink)}
+
+  /* Small text is where this site keeps its evidence -- the note under a table, the caption
+     under a drawing, the basis line under a number. At 12 to 13 px it needs a reading leading:
+     1.45 is a caption, 1.68 is a paragraph, and these are paragraphs. */
+  .m,.sub,.note,.s,figcaption,.basis,footer{line-height:1.68}
+  /* and a paragraph that runs wider than about 68 characters stops being read: the measure is
+     capped rather than left to the container, which is a detail nobody names and everybody feels */
+  .sub,.m,p{max-width:68ch}
+
   /* navigation: small uppercase mono, no pills, one accent for the page you are on */
   .pageNav{
+    /* its own layer, above the hero band: the band is a canvas with a negative inset and an
+       isolated header, so without this it paints over the navigation and a bus line through a
+       nav item reads as a strikethrough. Caught in a screenshot, then by a pixel check. */
+    position:relative;z-index:3;
     display:flex;gap:22px;align-items:baseline;flex-wrap:wrap;
     font-family:var(--mono);font-size:13px;letter-spacing:-.01em;text-transform:uppercase;
     padding:20px 0 16px;margin:0;border-bottom:1px solid var(--line);background:none;
@@ -238,7 +263,9 @@
     transition:color .15s;
   }
   .pageNav a:hover{color:var(--ink)}
-  .pageNav a[aria-current]{color:var(--acc)}
+  /* no pills, on any viewport: the older page sheets gave the current item a filled box, which
+     only became visible once the links grew a 44 px padding on a phone */
+  .pageNav a[aria-current]{color:var(--acc);background:none;border:0}
   .pageNav .tail{margin-left:auto;color:var(--dim2);letter-spacing:-.01em}
 
   /* the one accent, on the small label above a heading */
@@ -315,6 +342,26 @@
     a,button,summary,[tabindex]{transition:none}
     *{animation-duration:.001ms!important;animation-iteration-count:1!important}
   }
+  /* A phone is not a small desktop: the route list is the only navigation on the site, so on a
+     coarse pointer each link gets a 44 px target instead of the 20 px line box it has when the
+     type alone is the box. Measured before and after (20 px tall, 31 px wide on "demo"). */
+  @media (max-width:760px),(pointer:coarse){
+    .pageNav{gap:2px 10px;row-gap:0}
+    .pageNav a{display:inline-flex;align-items:center;justify-content:center;
+               min-width:44px;min-height:44px;padding:0 6px;margin:-6px 0}
+    .pageNav .mark2{margin-right:2px}
+    button,.btn,[role="button"].pill{min-height:40px}
+  }
+  /* A four column table on a 390 px phone has columns narrower than its longest word, and a
+     word that will not break spills into the cell beside it: measured on design.html, where
+     "utilisation" needed 81 px in a 60 px box, so the label overlapped its neighbour. Hyphens
+     and a last-resort break keep every glyph inside its own cell, and the scan for cells wider
+     than their box now reports zero at both widths. */
+  @media (max-width:760px){
+    table{font-size:11px}
+    th,td{hyphens:auto;overflow-wrap:anywhere;white-space:normal}
+    .k,.n,.panelHead span,.panelHead b{hyphens:auto;overflow-wrap:break-word}
+  }
   @media (max-width:600px){
     table{font-size:11.5px}
     th,td{padding:7px 6px}
@@ -357,7 +404,7 @@
 <body>
 <div class="wrap">
 
-                                                                                                          <div class="pageNav">
+                                                                                                                      <div class="pageNav">
     <span class="mark2">Tessera</span>
     <a href="index.html">demo</a>
     <a href="design.html">hardware</a>
@@ -388,7 +435,7 @@
   </header>
 
   <section>
-    <h2 class="sec"><span>headline</span>Where the design stands after phase 12</h2>
+    <h2 class="sec"><span>headline</span>Where the design stands after phase 16</h2>
     <div class="grid g4">
       <div class="stat">
         <span class="v">3,406</span>
@@ -403,10 +450,11 @@
           <span class="badge b-sim">simulation</span></div>
       </div>
       <div class="stat b">
-        <span class="v">122.8<small> MHz</small></span>
-        <div class="k">estimated clock</div>
-        <div class="n">Ideal clock, zero wire delay, one typical corner.
-          <span class="badge b-sta">timing estimate</span></div>
+        <span class="v">84.0<small> MHz</small></span>
+        <div class="k">the probe's clock, routed</div>
+        <div class="n">Placement, a clock tree and the wires themselves: 90.8 MHz typical,
+          39.9 MHz at the slow corner.
+          <span class="badge b-route">post-route timing</span></div>
       </div>
       <div class="stat o">
         <span class="v">0.530<small> mm²</small></span>

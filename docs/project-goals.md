@@ -14,7 +14,7 @@ Agreement: draft — proposed against the owner for confirmation.
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | G-1 | guardrail | Every published number has a tier behind it | unlabelled claims on the five pages and in `docs/` | 0 unlabelled; 21 verified numbers on the hardware page, 41 on the front page | 0, maintained | `make sitebrowser` | any unlabelled claim blocks the next commit | met |
 | G-3 | guardrail | Nothing in the project depends on spending money | paid tools, services or licenses in the flow | 0: yosys, iverilog, OpenROAD, OpenSTA, the sky130A and GF180 PDKs, and the site's hosting tier all at zero | 0, maintained | `git grep` for paid hosts, plus the tool list in `docs/TAPEOUT.md` | a paid dependency blocks the next commit | met |
-| G-2 | improve | The repository's own checks stay green | passing checks | 258 in `tests/test_all.py`, 95 in `tools/check_site.py` | no regression, and one new guard per bug that cost a session | `make tests`, `make sitebrowser` | a check deleted or weakened needs the owner's approval | met |
+| G-2 | improve | The repository's own checks stay green | passing checks | 258 in `tests/test_all.py`, 103 in `tools/check_site.py` (143 with `--browser`) | no regression, and one new guard per bug that cost a session | `make tests`, `make sitebrowser` | a check deleted or weakened needs the owner's approval | met |
 
 ## RTL and the reference model
 
@@ -80,7 +80,7 @@ Agreement: draft — proposed against the owner for confirmation.
 | DOC-1 | guardrail | The front page cannot go stale | numbers on the page that do not match their report | 41 numbers checked, 41 matching (it was 20 of 25 before this pass) | 0 stale, enforced by the suite | `make readme-check` | a number on the page without a report behind it | met |
 | DOC-2 | guardrail | The architecture document describes the machine that exists | sections that predate the physical flow | 0: the clock rule, the PnR flow, the probe contract and the "outside" table are sections 5 to 8 | maintained when a phase lands | review against `reports/` | a document that describes a phase that is over | met |
 | DOC-3 | guardrail | Two documents never disagree about one number | contradictions between `README`, `RESULTS`, `ARCHITECTURE`, `TAPEOUT` | 2 found and fixed this pass (97.33 → 97.83; 30,933 → 30,941 µm²) | 0 known | `make readme-check`, plus a grep at each phase close | shipping two versions of one measurement | met |
-| DOC-4 | guardrail | Every new ask is researched before it is built | decision briefs in `docs/research/` | 3 briefs, each with a hypothesis registered before the run | every new ask | `.claude/skills/empirical-research` | implementing an idea whose brief has not been read | met |
+| DOC-4 | guardrail | Every new ask is researched before it is built | decision briefs in `docs/research/` | 4 briefs, each with a hypothesis registered before the run | every new ask | `.claude/skills/empirical-research` | implementing an idea whose brief has not been read | met |
 
 ## The site
 
@@ -102,7 +102,7 @@ Agreement: draft — proposed against the owner for confirmation.
   every verified number (`tests/test_all.py` enforces `>= 8`), and `python3 tools/check_readme.py`
   recomputes the front page's 41 numbers from the reports.
 - **G-2:** `make tests` (Python 3.13, iverilog from the OSS CAD suite), and `make sitebrowser`
-  (headless Chromium at 390/768/1440). Counts are of `  ok` lines: 258 and 95 as of this pass.
+  (headless Chromium at 390/768/1440). Counts are of `  ok` lines: 258, 103 and 143 as of this pass.
 - **RTL-1 / RTL-2:** `make net`, `make sim`; 400 held-out `optdigits` images, the same fixture
   every run, no resampling.
 - **PHY-1 … PHY-4:** `python3 experiments/phase16_pnr.py`; OpenROAD and the sky130A PDK from
@@ -134,11 +134,11 @@ Agreement: draft — proposed against the owner for confirmation.
 | ID | Value | Date | Commit | Result |
 | --- | --- | --- | --- | --- |
 | G-1 | 13 verified numbers, 0 unlabelled | 2026-12-29 | `8291774` | met |
-| G-2 | 258 + 95 checks passing | 2026-12-29 | working tree | met |
+| G-2 | 258 + 103 checks passing | 2026-12-29 | working tree | met |
 | G-1 | 21 verified numbers on the hardware page, 41 on the front page, 0 stale | 2026-12-29 | working tree | met |
 | DOC-1 | 41 of 41 front page numbers match their reports (was 20 of 25 stale) | 2026-12-29 | working tree | met |
 | DOC-3 | 97.33 → 97.83 % re-measured and published; 30,933 → 30,941 µm² corrected | 2026-12-29 | working tree | met |
-| DOC-4 | 3 decision briefs: `corner-ratios.md`, `readme-freshness.md`, `cut-flash.md` | 2026-12-29 | working tree | met |
+| DOC-4 | 4 decision briefs: `corner-ratios.md`, `readme-freshness.md`, `cut-flash.md`, `site-premium.md` | 2026-12-29 | working tree | met |
 | WEB-3 | the cut no longer strobes: 0 of 288 frames, was 5 flashes of +3.7 luma units | 2026-12-29 | working tree | met |
 | MEM-2 | 3,406 against 3,082 cycles, 0.530 against 2.049 mm², both quoted together | 2026-12-29 | working tree | met |
 | MAP-2 | replay against greedy: 0 better, 13 level, 3 worse, interval straddles zero | 2026-12-29 | working tree | met (negative published) |

@@ -50,10 +50,15 @@ def build_demo() -> str:
     return read(TEMPLATE).replace("//__NPU_MODEL__", read("chip/model/npu_model.js"))
 
 
-def restyle(rel: str, kind: str, tail: str) -> bool:
-    """Rewrite one page in place. Returns True when something changed."""
+def restyle(rel: str, kind: str, tail: str, page: str | None = None) -> bool:
+    """Rewrite one page in place. Returns True when something changed.
+
+    `page` is the public name the navigation should mark as current. It differs from `rel` for
+    the demo, whose template is restyled and then built: without it the nav written into the
+    template compares every link against a path that is not a route and marks nothing.
+    """
     src = read(rel)
-    out = theme.apply(src, rel, kind, tail)
+    out = theme.apply(src, page or rel, kind, tail)
     if out == src:
         return False
     write(rel, out)
@@ -75,7 +80,8 @@ def main(argv=None) -> int:
             elif not src.rstrip().endswith("</html>") and False:
                 stale.append(rel)
             continue
-        restyle(TEMPLATE if rel == "index.html" else rel, kind, tail)
+        restyle(TEMPLATE if rel == "index.html" else rel, kind, tail,
+                page="index.html" if rel == "index.html" else None)
         if rel == "index.html":
             write("index.html", build_demo())
             print(f"  built   index.html from {TEMPLATE}")

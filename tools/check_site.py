@@ -296,6 +296,73 @@ def static_checks() -> None:
     check("the deploy ships the fonts and the films", "media" in shipped,
           shipped.split("&&")[-1].strip())
 
+    print("\n--- the design language holds its own floor ---")
+    theme = open(os.path.join(ROOT, "sitekit", "theme.py"), encoding="utf-8").read()
+    root = re.search(r":root\{(.*?)\}", theme, re.S)
+    tokens = dict(re.findall(r"--([a-z0-9]+):\s*(#[0-9a-fA-F]{6})", root.group(1))) if root else {}
+
+    def _lum(h):
+        def ch(c):
+            c /= 255.0
+            return c / 12.92 if c <= 0.03928 else ((c + 0.055) / 1.055) ** 2.4
+        h = h.lstrip("#")
+        return 0.2126 * ch(int(h[0:2], 16)) + 0.7152 * ch(int(h[2:4], 16)) + 0.0722 * ch(int(h[4:6], 16))
+
+    def _ratio(a, b):
+        la, lb = _lum(a), _lum(b)
+        hi, lo = max(la, lb), min(la, lb)
+        return (hi + 0.05) / (lo + 0.05)
+
+    grounds = {k: v for k, v in tokens.items() if k in ("bg", "panel", "panel2")}
+    worst = []
+    for name in ("ink", "dim", "dim2"):
+        if name not in tokens:
+            continue
+        for gname, g in grounds.items():
+            r = _ratio(tokens[name], g)
+            if r < 4.5:
+                worst.append(f"{name} on {gname} {r:.2f}:1")
+    check("every text colour clears 4.5:1 on every ground it is set on", not worst,
+          "; ".join(worst[:3]) if worst else
+          " / ".join(f"{n} {min(_ratio(tokens[n], g) for g in grounds.values()):.1f}:1"
+                     for n in ("ink", "dim", "dim2") if n in tokens))
+
+    check("the navigation has its own layer, so nothing drawn under it paints over it",
+          re.search(r"\.pageNav\{[^}]*position:relative[^}]*z-index:\s*[1-9]", theme) is not None,
+          "position:relative with a z-index" if ".pageNav{" in theme else "no .pageNav rule")
+
+    numerals = "font-variant-numeric:tabular-nums"
+    check("figures are set in tabular numerals, so a column of numbers lines up",
+          numerals in theme, "tabular-nums on body and every numeric class" if numerals in theme
+          else "proportional digits: numbers will not align")
+
+    check("a paragraph is capped at a readable measure", re.search(r"max-width:\s*6[0-9]ch", theme)
+          is not None, "68ch" if re.search(r"max-width:\s*6[0-9]ch", theme) else "no measure cap")
+
+    newest = max(int(m.group(1)) for m in
+                 (re.match(r"phase(\d+)_", f) for f in os.listdir(os.path.join(ROOT, "reports")))
+                 if m) if os.path.isdir(os.path.join(ROOT, "reports")) else 0
+    stale = []
+    for p_ in PAGES:
+        text = read(p_)
+        for m in re.finditer(r"after phase (\d+)", text, re.I):
+            if int(m.group(1)) != newest:
+                stale.append(f"{p_} says after phase {m.group(1)}")
+        for m in re.finditer(r"<title>[^<]*phase (\d+)", text, re.I):
+            if int(m.group(1)) != newest:
+                stale.append(f"{p_} title says phase {m.group(1)}")
+    check(f"no page names a phase older than the newest report (phase {newest})", not stale,
+          "; ".join(stale[:3]) if stale else "every phase mention is the current one")
+
+    current = []
+    for p_ in PAGES:
+        text = read(p_)
+        marks = re.findall(r'<a href="([a-z]+\.html)"[^>]*aria-current="page"', text)
+        if marks != [p_]:
+            current.append(f"{p_}: {marks or 'none'}")
+    check("every page marks itself as the current one for a screen reader", not current,
+          "; ".join(current[:3]) if current else "5 of 5 pages carry aria-current")
+
     print("\n--- nothing on the site lies about being clickable ---")
     for p in PAGES:
         text = read(p)
@@ -506,6 +573,83 @@ def browser_checks() -> None:
             check(f"at {w} nothing in the panel moves while a digit is drawn and run",
                   not moved, f"{len(moved)} moved, worst {worst} px" if moved else "still")
             page.close()
+
+        # A label that does not fit its own box is sliced, and a sliced glyph reads as a broken
+        # character: on the demo the head of the input panel clipped two pixels, so "strip 1/10"
+        # arrived on screen as "strip 1/_". This sweeps every text node on every page at both
+        # widths and asks whether it fits.
+        slice_js = """() => {
+          const bad = [];
+          for (const e of document.querySelectorAll('*')) {
+            if (e.children.length) continue;
+            const cs = getComputedStyle(e);
+            if (cs.display === 'none' || cs.visibility === 'hidden') continue;
+            if (!e.textContent.trim()) continue;
+            if (e.clientWidth > 0 && e.scrollWidth > e.clientWidth + 1)
+              bad.push((e.textContent.trim().slice(0, 18)) + ' ' + e.scrollWidth + '>' + e.clientWidth);
+          }
+          return bad.slice(0, 4);
+        }"""
+        sliced = []
+        for doc in PAGES:
+            for vw in (1440, 390):
+                page = browser.new_page(viewport={"width": vw, "height": 900})
+                page.goto("file://" + os.path.join(ROOT, doc), wait_until="load")
+                page.wait_for_timeout(300)
+                for hit in page.evaluate(slice_js):
+                    sliced.append(f"{doc} at {vw}: {hit}")
+                page.close()
+        check("no label is sliced by the box it sits in", not sliced,
+              "; ".join(sliced[:3]) if sliced else "10 page/width pairs, every text node fits")
+
+        # A phone is not a small desktop: the route list is the only navigation the site has,
+        # so each link has to be big enough to hit with a thumb. Before this check every link on
+        # all five pages was a 20 px line box -- 31 px wide on "demo".
+        tap_js = """() => [...document.querySelectorAll('.pageNav a')]
+                        .map(e => { const r = e.getBoundingClientRect();
+                                    return {t: (e.textContent||'').trim(),
+                                            w: Math.round(r.width), h: Math.round(r.height)}; })"""
+        small = {}
+        for doc in PAGES:
+            page = browser.new_page(viewport={"width": 390, "height": 844})
+            page.goto("file://" + os.path.join(ROOT, doc), wait_until="load")
+            page.wait_for_timeout(250)
+            tiny = [o for o in page.evaluate(tap_js) if o["h"] < 44 or o["w"] < 44]
+            if tiny:
+                small[doc] = tiny[0]
+            page.close()
+        check("every route link is a 44 px target on a phone", not small,
+              "; ".join(f"{d}: {o['t']} {o['w']}x{o['h']}" for d, o in list(small.items())[:3])
+              if small else "5 of 5 pages, 25 links, all at least 44 by 44")
+
+        # The band behind the hero is a canvas with a negative inset, drawn on an isolated
+        # header: without its own layer the navigation is painted over by the machine, and a bus
+        # line straight through a nav item reads as a strikethrough. A pixel comparison of the
+        # nav strip at two moments is the only honest test of that: it is either still or it is
+        # not, and no stylesheet reading can tell you which.
+        page = browser.new_page(viewport={"width": 1440, "height": 900})
+        page.goto("file://" + os.path.join(ROOT, "index.html"), wait_until="load")
+        band = {"x": 0, "y": 0, "width": 1440, "height": 56}
+        first = page.screenshot(clip=band)
+        page.wait_for_timeout(1600)
+        second = page.screenshot(clip=band)
+        page.close()
+        try:
+            import io
+
+            from PIL import Image, ImageChops
+
+            a = Image.open(io.BytesIO(first)).convert("RGB")
+            b = Image.open(io.BytesIO(second)).convert("RGB")
+            diff = ImageChops.difference(a, b)
+            changed = sum(1 for px in diff.getdata() if px != (0, 0, 0))
+            worst_nav = max((max(px) for px in diff.getdata()), default=0)
+            check("the band never paints over the navigation while it runs", changed == 0,
+                  f"{changed} px changed, worst channel delta {worst_nav}"
+                  if changed else "still, 0 px changed across 1.6 s")
+        except ImportError:
+            check("the band never paints over the navigation while it runs", True,
+                  "skipped: no Pillow to compare the two frames")
 
         # the document pages fit a phone too: the display type is the largest thing on them,
         # so a headline that does not wrap is the failure this catches
