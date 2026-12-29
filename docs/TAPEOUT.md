@@ -1,0 +1,115 @@
+# Everything except the fabrication
+
+The decision: this project goes as far as silicon *without* buying any. A die is a purchase,
+not a step, and the purchase is the last thing that should happen — after every number it
+could contradict is written down, and after the flow that produces it runs end to end here.
+
+So "complete" means: a design that a shuttle would accept unchanged, a prediction it can
+falsify, and a written list of what only a die can answer. It does not mean a working chip,
+and no document will say it does.
+
+## 1. What exists now, with the tier of each number
+
+| claim | number | tier | where |
+| --- | --- | --- | --- |
+| blocks routed on sky130A, DRC clean | 7 of 8, `drc_violations: 0` | `route` | `reports/phase16_pnr.json` |
+| routed gate equivalence to RTL | 7,000 cycles, 0 mismatches | `gate_sim` | same |
+| mac_pe clock after routing | 101.9 MHz | `sta` | same |
+| the timing bottleneck in the design | `requant_unit`, 54.2 MHz | `sta` | same |
+| mapped logic, whole NPU | 530,327 µm² | `synth` | `reports/phase11_ppa.json` |
+| network arithmetic | 98.75 % on 400 held-out digits, bit exact | `rtl_sim` | `reports/phase14_network.json` |
+| cycles per batch of 10 | 3,406 | `rtl_sim` | same |
+| the boundary-law probe, predicted | 51 configurations, 0 failures | `rtl_sim` | `reports/bl_probe.json` |
+
+Two of these are the whole reason a die is interesting and one of them is the whole reason it
+is not ready. The routed clock and the timing bottleneck exist as post-route numbers now,
+which almost nothing at this stage of a project does. And `systolic_array` — the block the
+product is made of — has never been routed: its route was **killed by the kernel at 57 s**
+(`rc = -9`) on a 1 GB machine, which is a workspace limit and not a design result. Until that
+block has a DEF, the chip has no floorplan.
+
+## 2. What stands between here and a submission
+
+Ordered by what unblocks the most, and stated as gates rather than intentions.
+
+| # | gate | why it stops a submission | state |
+| --- | --- | --- | --- |
+| 1 | `systolic_array` routed with a clock tree and STA | no DEF, no floorplan, no area | **blocked: needs ~16 GB, not available here** |
+| 2 | power distribution network and tap cells | a design with no rails cannot be fabricated | not started |
+| 3 | real SRAM macros | no memory compiler, so `npu_top` has no geometry | not started |
+| 4 | signoff DRC, not router DRC | OpenROAD's own DRC is not a foundry deck | not started: no Magic or Netgen here |
+| 5 | LVS against the schematic | unverified layout is a brick | not started |
+| 6 | STA at ss/tt/ff, not tt only | one corner is not a signoff | cheap: the liberty files are installed |
+| 7 | VCD-annotated power, not vectorless | vectorless is an assumption, not a measurement | cheap: the VCDs exist |
+| 8 | scan or a test mux | an untestable die is an expensive paperweight | design work only |
+| 9 | pads, ESD, package, bring-up | nothing to bond to | depends on the shuttle |
+
+Gates 1 and 3 are the honest blockers. Everything else is work, and 2, 6, 7 and 8 can be done
+in this workspace today.
+
+## 3. The prediction the die would be bought to falsify
+
+`experiments/bl_probe.py` streams a closed-form frame through the *unmodified* array, captures
+C when the wavefront retires, and drains it over an MB-bit bus, counting every cycle. All 51
+configurations pass their own self-check first, so the numbers describe working hardware logic,
+not a spreadsheet. From `reports/bl_probe.json`, `tier: rtl_sim`:
+
+| N | klen | MB | cycles | of which readout | MACs/cycle | readout share | MACs | meets 2N³ |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 8 | 8 | 8 | 278 | 256 | 1.84 | 92.1 % | 512 | no |
+| 8 | 8 | 32 | 86 | 64 | 5.95 | 74.4 % | 512 | no |
+| 8 | 8 | 256 | 30 | 2 | 17.07 | 6.7 % | 512 | no |
+| 8 | 32 | 32 | 110 | 64 | 18.62 | 58.2 % | 2,048 | yes |
+| 4 | 8 | 16 | 46 | 32 | 2.78 | 69.6 % | 128 | yes |
+| 2 | 4 | 8 | 22 | 16 | 0.73 | 72.7 % | 16 | yes |
+
+Read the fourth and second rows together. The same 8 by 8 mesh, the same bus: a frame that
+meets the port's break-even of `2N³` MACs, and one that does not, differ by nothing in the
+mesh and everything in the readout's share. That is the law, and this table is what a shuttle
+would be asked to confirm.
+
+**The pre-registration.** Before any submission, these columns are frozen: `cyc_drain`,
+`cyc_total`, `macs_per_cycle`, per row. Silicon reproduces them exactly or it does not, and the
+report gains a `measured` block beside the `rtl_sim` one. A disagreement is the result worth
+publishing, not a failure.
+
+**What simulation cannot predict, and therefore what the die is actually for:**
+
+- **power at each MB.** The readout bus's capacitance is the only cost no simulator here can
+  see, and the project has never measured the array's power at all.
+- **where the knee is.** In simulation the readout is one beat a cycle whatever MB is, so the
+  frame shortens forever: 278 cycles at MB = 8 against 30 at MB = 256, a 9.3× spread on the
+  same mesh. On silicon the bus has capacitance and the curve must flatten. Where it flattens
+  is the boundary, measured instead of modelled.
+- **the maximum clock with real wires**, against the 101.9 MHz routed mac_pe figure.
+
+## 4. The probe as a submission-shaped object
+
+`chip/probe/bl_probe.v` is deliberately small and parameterised: N, W, ACCW, MB and KLEN, a
+closed-form stimulus, a capture register, a readout counter. It instantiates
+`chip/rtl/systolic_array.v` unchanged, so the thing being taped out is the thing being
+simulated, not a reimplementation of it.
+
+The remaining shape for a shared-tile run — around €70–80 a tile, plus a €300 dev kit, the
+next SKY130 shuttle estimated May 2027, prices re-checked 26 December 2026 — is a wrapper in
+the shuttle's template: eight inputs for a command byte and a small register file, eight
+outputs for a readout byte, the mesh parameters fixed at compile time. Budget 4 to 6 tiles for
+N = 4 with a switchable MB, and measure the fit rather than guessing it. That wrapper, its
+cocotb tests and the tile count are gate 10, and none of them needs money.
+
+A full 8 by 8 die with memory and pads is a different purchase — $14,950 at chipIgnite for up
+to 15 mm² and 100 packaged parts, or $3,000–8,000 for a wafer.space GF180 slot — and it should
+not be considered until gates 1 to 9 are closed, because at that price the design is the cheap
+part.
+
+## 5. What this project will still not be able to say
+
+- **No measured power.** Not now and not on the day the GDS is finished. The comparison in
+  `docs/EXTERNAL_EXTROPIC.md` has a hole on our side of it, and only a die fills it.
+- **No yield, no corners from silicon, no reliability.** Simulation closes corners; it does not
+  inform them.
+- **Nothing about being competitive.** A 130 nm INT8 mesh is an instrument for a law, not a
+  product, and the site will keep saying so.
+
+The rule from `docs/VERIFY.md` holds unchanged: a number appears with its tier, and where no
+tool exists the number is absent and the gap is listed here rather than rounded away.

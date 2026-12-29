@@ -7,7 +7,7 @@ CHIP ?= chip
 PY   ?= python3
 
 .PHONY: help sim net netbanked netsram membuf memequiv mem synth p7 p7-cal p7-synth \
-        p7-policy svg-check video p71 p8 p9 p10 p11 p12 p13 p14 p14net p15 hil actstore actbench repro genesis genesis-g2 genesis-g3 genesis-g4 genesis-g5 genesis-g6 genesis-g7 genesis-g8 genesis-g9 self-learner learn-from-mistakes extropic-probe spike-probe genesis-g10 genesis-contracts genesis-verify \
+        p7-policy svg-check video p71 p8 p9 p10 p11 p12 p13 p14 p14net p15 hil actstore actbench repro genesis genesis-g2 genesis-g3 genesis-g4 genesis-g5 genesis-g6 genesis-g7 genesis-g8 genesis-g9 self-learner learn-from-mistakes extropic-probe spike-probe genesis-g10 genesis-contracts genesis-verify bl-probe \
         space \
         site \
         sitebrowser \
@@ -163,6 +163,10 @@ extropic-probe:
 
 spike-probe:
 	$(PY) experiments/spike_probe.py
+
+# the boundary-law probe: cycle counts for the die that has not been built
+bl-probe:
+	$(PY) experiments/bl_probe.py
 
 # check that the plan drawings are still the minified ones, and that none is over budget
 svg-check:

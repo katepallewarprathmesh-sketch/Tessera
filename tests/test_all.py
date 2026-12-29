@@ -1737,6 +1737,16 @@ def main() -> int:
         fails = [ln.strip() for ln in tail if ln.startswith("  FAIL")]
         check("the site checks pass", run.returncode == 0,
               f"{len(tail)} checks" if not fails else fails[0][:60])
+    # the boundary-law probe: the design's own prediction, run through a simulator.
+    # Cheap (three configurations, ~2 s) and it is the thing a die would be bought to
+    # contradict, so it belongs in the suite rather than in a habit.
+    probe = os.path.join(root_dir, "experiments/bl_probe.py")
+    if os.path.exists(probe):
+        prun = subprocess.run([sys.executable, probe, "--quick"], cwd=root_dir,
+                              capture_output=True, text=True, timeout=900)
+        tail = (prun.stdout or "").strip().splitlines()
+        check("the boundary-law probe predicts the frame it simulates", prun.returncode == 0,
+              tail[-1][:70] if tail else "no output")
         check("the hardware page states every verified number",
               run.stdout.count("states ") >= 8, f"{run.stdout.count('states ')} numbers")
     else:

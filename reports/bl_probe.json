@@ -1,0 +1,144 @@
+{
+ "failed": 0,
+ "generated": "2026-12-29T07:12:40Z",
+ "knee_model": {
+  "N2_klen4": {
+   "gain_from_narrowest_to_widest": 1.0,
+   "macs_per_cycle_narrowest": 1.143,
+   "macs_per_cycle_widest": 1.143,
+   "narrowest_bus": {
+    "cyc": 14,
+    "mb": 16
+   },
+   "widest_bus": {
+    "cyc": 14,
+    "mb": 16
+   }
+  },
+  "N4_klen8": {
+   "gain_from_narrowest_to_widest": 1.0,
+   "macs_per_cycle_narrowest": 4.267,
+   "macs_per_cycle_widest": 4.267,
+   "narrowest_bus": {
+    "cyc": 30,
+    "mb": 32
+   },
+   "widest_bus": {
+    "cyc": 30,
+    "mb": 32
+   }
+  },
+  "N8_klen16": {
+   "gain_from_narrowest_to_widest": 1.0,
+   "macs_per_cycle_narrowest": 16.516,
+   "macs_per_cycle_widest": 16.516,
+   "narrowest_bus": {
+    "cyc": 62,
+    "mb": 64
+   },
+   "widest_bus": {
+    "cyc": 62,
+    "mb": 64
+   }
+  }
+ },
+ "law": {
+  "checks": [
+   {
+    "bound": 128,
+    "klen": 8,
+    "macs": 128,
+    "meets": true,
+    "n": 4
+   },
+   {
+    "bound": 1024,
+    "klen": 16,
+    "macs": 1024,
+    "meets": true,
+    "n": 8
+   },
+   {
+    "bound": 16,
+    "klen": 4,
+    "macs": 16,
+    "meets": true,
+    "n": 2
+   }
+  ],
+  "source": "reports/genesis/generation10.json",
+  "statement": "a tile is worth building at 2*N^3 MACs (stream_burst) or 4*N^3 (stream_wide), because below that the operand port cannot be amortised; per tile MACs = N^2 * klen"
+ },
+ "matrix": [
+  {
+   "aw_bits": 512,
+   "beats": 16,
+   "beats_expected": 16,
+   "cyc_drain": 14,
+   "cyc_predicted": 30,
+   "cyc_total": 30,
+   "klen": 8,
+   "lat_predicted": 14,
+   "macs": 128,
+   "macs_min_boundary": 128,
+   "macs_per_cycle": 4.267,
+   "mb": 32,
+   "meets_boundary": true,
+   "n": 4,
+   "ok": true,
+   "readout_share": 0.5333,
+   "status": "passed"
+  },
+  {
+   "aw_bits": 2048,
+   "beats": 32,
+   "beats_expected": 32,
+   "cyc_drain": 30,
+   "cyc_predicted": 62,
+   "cyc_total": 62,
+   "klen": 16,
+   "lat_predicted": 30,
+   "macs": 1024,
+   "macs_min_boundary": 1024,
+   "macs_per_cycle": 16.516,
+   "mb": 64,
+   "meets_boundary": true,
+   "n": 8,
+   "ok": true,
+   "readout_share": 0.5161,
+   "status": "passed"
+  },
+  {
+   "aw_bits": 128,
+   "beats": 8,
+   "beats_expected": 8,
+   "cyc_drain": 6,
+   "cyc_predicted": 14,
+   "cyc_total": 14,
+   "klen": 4,
+   "lat_predicted": 6,
+   "macs": 16,
+   "macs_min_boundary": 16,
+   "macs_per_cycle": 1.143,
+   "mb": 16,
+   "meets_boundary": true,
+   "n": 2,
+   "ok": true,
+   "readout_share": 0.5714,
+   "status": "passed"
+  }
+ ],
+ "passed": 3,
+ "rule": "every number here is a prediction. Nothing in this file was measured on a die, and the report is worthless if silicon agrees with it by accident: the pre-registered columns are cyc_drain, cyc_total and macs_per_cycle per row.",
+ "tier": "rtl_sim",
+ "tool": {
+  "iverilog": "/home/user/.cache/eda/oss-cad-suite/bin/iverilog",
+  "vvp": "/home/user/.cache/eda/oss-cad-suite/bin/vvp"
+ },
+ "what": "the boundary-law probe, predicted before silicon",
+ "what_silicon_adds": [
+  "power at each MB: the readout's capacitance is the only cost simulation cannot see",
+  "the knee's location, if it is not the widest bus in the sweep",
+  "the maximum clock with real wires, against the 101.9 MHz mac_pe routed figure"
+ ]
+}
