@@ -131,6 +131,18 @@ make pnr
 `TESSERA_YOSYS` override the search. Every stage's log, DEF and DRC report is left in
 `~/.cache/pnr/<block>/`, and `make pnr-plans` redraws `docs/plan_<block>.svg` from the routed DEFs.
 
+Three targets read that geometry back rather than trusting the flow's own verdict:
+
+```sh
+make routed-sta        # tt / ss / ff on the routed DEF, RC extracted by OpenRCX -> reports/routed_sta.json
+make activity-power    # power from the probe's recorded pin activity            -> reports/activity_power.json
+make pdn-grid          # tap cells, rails, straps, check_power_grid              -> reports/pdn_grid.json
+```
+
+The corner pass needs the OpenRCX rule file from the PDK
+(`libs.tech/openlane/rules.openrcx.sky130A.nom.spef_extractor`); without it OpenROAD falls back to
+estimated parasitics and the report says so instead of reporting a corner it did not extract.
+
 Two things had to be learned the hard way and are worth knowing before touching the flow:
 
 - **The flow runs as two processes, not one.** Detailed routing inherits the placement and clock
@@ -549,9 +561,15 @@ page rather than papered over.
 
 ## Known open failures
 
-- **`systolic_array` has no routed number.** At 43,351 cells it is nine times the largest block
-  phase 16 placed and routed, and it is the block the machine's clock depends on. Reported as open
-  on every page that shows the routed table.
+- **The 8 by 8 tile has no routed number.** It is routed at **N = 4** (`systolic_n4`: 10,933 cells,
+  81,346 µm², 103.6 / 45.7 / 154.9 MHz), and the N = 8 array is killed by the out-of-memory killer
+  at about a minute on this machine — a hardware limit, stated as one. The routed table quotes
+  N = 4 and never presents it as the N = 8 floorplan.
+- **Five antenna violations are open on the probe.** `check_antennas` sees 3,513 nets and reports 5
+  after repair inserted 3 diodes. Reported as five on the page, in `TAPEOUT.md` and in the report.
+- **No IR drop, no LVS, no pads.** The supply grid exists as an artifact and passes
+  `check_power_grid`; the same DEF cannot be signal routed by this flow, so no drop is quoted. LVS
+  needs Magic and Netgen, which need a container this machine cannot run.
 - **Memory macros are still black boxes.** No memory compiler here, so macro area, access times and
   macro power are absent, and the routed figures cover standard-cell logic only.
 
@@ -632,7 +650,7 @@ is withdrawn in the same section.
 
 ## The plan drawings: minified by not repeating attributes, verified at zero pixels
 
-The seven `docs/plan_*.svg` floor plans are exported one `<rect>` per cell, sixty odd bytes each, and
+The nine `docs/plan_*.svg` floor plans are exported one `<rect>` per cell, sixty odd bytes each, and
 were 1,528 KB of the tree, most of it `width="2" height="2"` and a `fill` written sixty thousand
 times. `tools/svg_minify.py` (`make svg-check`) gives each distinct cell size an `id` in `<defs>` and
 replaces runs of consecutive stroke free cells that share a fill and a size with `<use href>` inside
@@ -640,11 +658,12 @@ one `<g fill>`. Runs only, so paint order is untouched.
 
 | claim | how it is checked |
 | --- | --- |
-| the drawing does not change | each file rendered before and after in Chromium and compared pixel by pixel; all seven at 0 differing pixels, 1528 KB to 888 KB |
+| the drawing does not change | each file rendered before and after in Chromium and compared pixel by pixel; the first seven at 0 differing pixels, 1528 KB to 888 KB, and all nine now 3,500 KB to 1,940 KB |
 | it is not a `path` rewrite | a rectangle and a path of the same coordinates rasterise differently, 1,801 pixels on `plan_zero_gate.svg`, one half pixel per mark, so the smaller path form was rejected rather than accepted as "the same" |
 | the fix is not a hint | `shape-rendering="crispEdges"` made the difference larger (3,200 pixels on a synthetic case), so it is not used |
 | the tool is idempotent | a second pass finds no plain cells left and returns the file byte for byte; the suite asserts this |
-| no drawing grows without notice | every plan is under 400 KB, the seven together under 1,000 KB, both asserted in `tests/test_all.py` |
+| no drawing grows without notice | every plan is under 1 MB and the nine together under 2.2 MB, both asserted in `tests/test_all.py`; the budget was raised from 400 KB when `plan_systolic_n4.svg` was drawn, because its size is its marks — 10,933 cells at about 60 bytes each — and shrinking the width does not move it (1,524 KB at 640 px, 1,506 KB at 380 px) |
+| no number on the front page outlives its report | `python3 tools/check_readme.py` (`make readme-check`) recomputes 36 numbers from `reports/` and fails the suite when one disagrees; the brief that decided this is `docs/research/readme-freshness.md` |
 
 ## Generation 10: the size sweep, and the bus that ends it
 
