@@ -39,7 +39,7 @@ Ordered by what unblocks the most, and stated as gates rather than intentions.
 | 3 | real SRAM macros | no memory compiler, so `npu_top` has no geometry | not started |
 | 4 | signoff DRC, not router DRC | OpenROAD's own DRC is not a foundry deck | not started: no Magic or Netgen here |
 | 5 | LVS against the schematic | unverified layout is a brick | not started |
-| 6 | STA at ss/tt/ff, not tt only | one corner is not a signoff | cheap: the liberty files are installed |
+| 6 | STA at ss/tt/ff, not tt only | one corner is not a signoff | **ratio measured**: median ss/tt 0.449 over 8 blocks; the routed ss number is still missing (`make corners`) |
 | 7 | VCD-annotated power, not vectorless | vectorless is an assumption, not a measurement | cheap: the VCDs exist |
 | 8 | scan or a test mux | an untestable die is an expensive paperweight | design work only |
 | 9 | pads, ESD, package, bring-up | nothing to bond to | depends on the shuttle |
@@ -81,7 +81,12 @@ publishing, not a failure.
   frame shortens forever: 278 cycles at MB = 8 against 30 at MB = 256, a 9.3× spread on the
   same mesh. On silicon the bus has capacitance and the curve must flatten. Where it flattens
   is the boundary, measured instead of modelled.
-- **the maximum clock with real wires**, against the 101.9 MHz routed mac_pe figure.
+- **the maximum clock with real wires**, against the 101.9 MHz routed mac_pe figure. What is
+  already known, and changes the plan: at the slow corner the array's own logic times at
+  **42.2 MHz** pre-layout while the typical corner says 96.6, a ratio of 0.437 that is typical of
+  the whole design (median 0.449 across eight blocks). So the probe's clock divider must work
+  well under 40 MHz, because a probe that needs 50 MHz cannot be characterised on the silicon it
+  is fabricated on.
 
 ## 4. The probe as a submission-shaped object
 

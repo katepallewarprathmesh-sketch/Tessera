@@ -1,0 +1,228 @@
+{
+ "blocks": [
+  {
+   "corners": {
+    "ff_n40C_1v95": {
+     "fmax_mhz_prelayout": 166.7,
+     "slack_ns": -1.0
+    },
+    "ss_n40C_1v60": {
+     "fmax_mhz_prelayout": 42.2,
+     "slack_ns": -18.68
+    },
+    "tt_025C_1v80": {
+     "fmax_mhz_prelayout": 96.6,
+     "slack_ns": -5.35
+    }
+   },
+   "ff_over_tt": 1.726,
+   "name": "systolic_array",
+   "routed": false,
+   "sources": [
+    "chip/rtl/skew_fifo.v",
+    "chip/rtl/mac_pe.v",
+    "chip/rtl/systolic_array.v"
+   ],
+   "ss_over_tt": 0.437,
+   "status": "timed at three corners",
+   "synth_seconds": 18.3
+  },
+  {
+   "corners": {
+    "ff_n40C_1v95": {
+     "fmax_mhz_prelayout": 709.2,
+     "slack_ns": 3.59
+    },
+    "ss_n40C_1v60": {
+     "fmax_mhz_prelayout": 204.1,
+     "slack_ns": 0.1
+    },
+    "tt_025C_1v80": {
+     "fmax_mhz_prelayout": 446.4,
+     "slack_ns": 2.76
+    }
+   },
+   "ff_over_tt": 1.589,
+   "name": "zero_gate",
+   "routed": false,
+   "sources": [
+    "chip/rtl/zero_gate.v"
+   ],
+   "ss_over_tt": 0.457,
+   "status": "timed at three corners",
+   "synth_seconds": 0.3
+  },
+  {
+   "corners": {
+    "ff_n40C_1v95": {
+     "fmax_mhz_prelayout": 211.9,
+     "slack_ns": 0.28
+    },
+    "ss_n40C_1v60": {
+     "fmax_mhz_prelayout": 54.8,
+     "slack_ns": -13.25
+    },
+    "tt_025C_1v80": {
+     "fmax_mhz_prelayout": 122.2,
+     "slack_ns": -3.18
+    }
+   },
+   "ff_over_tt": 1.734,
+   "name": "mac_pe",
+   "routed": false,
+   "sources": [
+    "chip/rtl/mac_pe.v"
+   ],
+   "ss_over_tt": 0.448,
+   "status": "timed at three corners",
+   "synth_seconds": 0.6
+  },
+  {
+   "corners": {
+    "ff_n40C_1v95": {
+     "fmax_mhz_prelayout": 469.5,
+     "slack_ns": 2.87
+    },
+    "ss_n40C_1v60": {
+     "fmax_mhz_prelayout": 130.4,
+     "slack_ns": -2.67
+    },
+    "tt_025C_1v80": {
+     "fmax_mhz_prelayout": 289.0,
+     "slack_ns": 1.54
+    }
+   },
+   "ff_over_tt": 1.625,
+   "name": "deep_acc",
+   "routed": false,
+   "sources": [
+    "chip/rtl/deep_acc.v"
+   ],
+   "ss_over_tt": 0.451,
+   "status": "timed at three corners",
+   "synth_seconds": 0.3
+  },
+  {
+   "corners": {
+    "ff_n40C_1v95": {
+     "fmax_mhz_prelayout": 662.3,
+     "slack_ns": 3.49
+    },
+    "ss_n40C_1v60": {
+     "fmax_mhz_prelayout": 185.5,
+     "slack_ns": -0.39
+    },
+    "tt_025C_1v80": {
+     "fmax_mhz_prelayout": 413.2,
+     "slack_ns": 2.58
+    }
+   },
+   "ff_over_tt": 1.603,
+   "name": "skew_fifo",
+   "routed": false,
+   "sources": [
+    "chip/rtl/skew_fifo.v"
+   ],
+   "ss_over_tt": 0.449,
+   "status": "timed at three corners",
+   "synth_seconds": 0.3
+  },
+  {
+   "corners": {
+    "ff_n40C_1v95": {
+     "fmax_mhz_prelayout": 653.6,
+     "slack_ns": 3.47
+    },
+    "ss_n40C_1v60": {
+     "fmax_mhz_prelayout": 199.2,
+     "slack_ns": -0.02
+    },
+    "tt_025C_1v80": {
+     "fmax_mhz_prelayout": 416.7,
+     "slack_ns": 2.6
+    }
+   },
+   "ff_over_tt": 1.569,
+   "name": "conv_window",
+   "routed": false,
+   "sources": [
+    "chip/rtl/conv_window.v"
+   ],
+   "ss_over_tt": 0.478,
+   "status": "timed at three corners",
+   "synth_seconds": 0.5
+  },
+  {
+   "corners": {
+    "ff_n40C_1v95": {
+     "fmax_mhz_prelayout": 2500.0,
+     "slack_ns": 4.6
+    },
+    "ss_n40C_1v60": {
+     "fmax_mhz_prelayout": 666.7,
+     "slack_ns": 3.5
+    },
+    "tt_025C_1v80": {
+     "fmax_mhz_prelayout": 1587.3,
+     "slack_ns": 4.37
+    }
+   },
+   "ff_over_tt": 1.575,
+   "name": "requant_unit",
+   "routed": false,
+   "sources": [
+    "chip/rtl/requant_unit.v"
+   ],
+   "ss_over_tt": 0.42,
+   "status": "timed at three corners",
+   "synth_seconds": 3.9
+  },
+  {
+   "corners": {
+    "ff_n40C_1v95": {
+     "fmax_mhz_prelayout": 218.3,
+     "slack_ns": 0.42
+    },
+    "ss_n40C_1v60": {
+     "fmax_mhz_prelayout": 52.9,
+     "slack_ns": -13.89
+    },
+    "tt_025C_1v80": {
+     "fmax_mhz_prelayout": 147.7,
+     "slack_ns": -1.77
+    }
+   },
+   "ff_over_tt": 1.478,
+   "name": "dma_ctrl",
+   "routed": false,
+   "sources": [
+    "chip/rtl/dma_ctrl.v"
+   ],
+   "ss_over_tt": 0.358,
+   "status": "timed at three corners",
+   "synth_seconds": 1.3
+  }
+ ],
+ "caveat": "pre-layout: ideal clock, no wire RC, no input or output delay. The absolute frequencies here are not a clock this chip will run at and are not quoted as one. The ratio between corners is the measurement; the routed slow-corner number stays UNMEASURED until place and route can run at ss.",
+ "generated": "2026-12-29T07:19:56Z",
+ "not_measured": [
+  "routed slow corner: needs place and route at ss, which needs more memory than this box has",
+  "wire RC at any corner: this OpenROAD build has no RCX",
+  "hold: report_worst_slack -max only, min is a separate pass"
+ ],
+ "period_ns": 5.0,
+ "ratio_summary": {
+  "blocks": 8,
+  "ss_over_tt_max": 0.478,
+  "ss_over_tt_median": 0.449,
+  "ss_over_tt_min": 0.358
+ },
+ "rule": "one corner is not a signoff, and a tt number is not a clock target",
+ "tier": "sta",
+ "tool": {
+  "pdk": "/home/user/.cache/mamba/envs/pnr/share/pdk/sky130A/libs.ref/sky130_fd_sc_hd/lib",
+  "sta": "/home/user/.cache/mamba/envs/pnr/bin/sta",
+  "yosys": "/home/user/.cache/eda/oss-cad-suite/bin/yosys"
+ },
+ "what": "the slow corner's effect on mapped logic, three sky130A liberty corners"
+}

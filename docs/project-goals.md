@@ -1,0 +1,92 @@
+# Project goals
+
+What "done" means, with the command that prints the number. Managed with the `project-goals`
+skill (`.claude/skills/`). Every baseline below was measured in this repository, not estimated.
+
+Priority: **G-1, then G-2, then the subsystem goals in the order they appear.** Where two
+conflict, G-1 wins: a faster number that is not labelled honestly is not an improvement.
+
+Agreement: draft — proposed against the owner for confirmation.
+
+## Overall project
+
+| ID | Type | Goal | Metric and unit | Baseline | Target and deadline | Measurement | Kill criteria | Status |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| G-1 | guardrail | Every published number has a tier behind it | unlabelled claims on the five pages and in `docs/` | 0 unlabelled; 13 verified numbers on the hardware page | 0, maintained | `make sitebrowser` | any unlabelled claim blocks the next commit | met |
+| G-2 | improve | The repository's own checks stay green | passing checks | 251 in `tests/test_all.py`, 87 in `tools/check_site.py` | no regression, and one new guard per bug that cost a session | `make tests`, `make sitebrowser` | a check deleted or weakened needs the owner's approval | met |
+
+## RTL and the reference model
+
+| ID | Type | Goal | Metric and unit | Baseline | Target | Measurement | Kill criteria | Status |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| RTL-1 | guardrail | The network stays bit-exact against the integer reference | agreement on 400 held-out digits | 98.75 %, bit exact, 3,406 cycles per batch of 10 | no regression | `make net` / `reports/phase14_network.json` | any mismatch blocks the commit | met |
+| RTL-2 | guardrail | The mesh's own self-check passes at every tile configuration | cycles per tap, PASS/FAIL | 1.00 cycles per tap, 12 configurations | no regression | `make sim` | a failing configuration is fixed before anything else | met |
+
+## Physical (place and route on sky130A)
+
+| ID | Type | Goal | Metric and unit | Baseline | Target | Measurement | Kill criteria | Status |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| PHY-1 | improve | The block the product is made of has a routed DEF | `systolic_array` status in the PnR report | **not routed**: route killed by the kernel (`rc = -9`) at 57 s on a 1 GB machine | routed with clock tree, DRC 0 — needs a ≥16 GB machine | `python3 experiments/phase16_pnr.py --only systolic_array` | if it cannot route at ss by 2027-03-01, no die is bought | not met |
+| PHY-2 | improve | Timing is known at three corners, not one | ss/tt frequency ratio per block | 8 blocks mapped and timed at tt/ss/ff: median **0.449**, range 0.358–0.478 (pre-layout) | the routed ss number, not the netlist ratio | `make corners` / `reports/corner_sta.json` | one corner is not a signoff | partially met |
+| PHY-5 | guardrail | A clock target is never taken from the typical corner | source of the die's clock figure | the array is **42.2 MHz at ss** pre-layout against 96.6 at tt | die clock set from ss | `reports/corner_sta.json` | quoting 122.8 MHz as the design's clock is a regression | met |
+| PHY-3 | improve | Power is annotated from simulation, not assumed | vectorless vs VCD-annotated power per block | vectorless only (OpenSTA default activity) | both numbers reported per block | new: VCD power stage | quoting vectorless power as measured is forbidden | not met |
+| PHY-4 | guardrail | A design with no rails is never called tapeout-ready | PDN present in the DEF | absent, stated in the report's caveats | PDN and tap cells placed | `read_def` + PDN report | absence is reported, never rounded away | met (reported) |
+
+## The probe (the only reason to build a die)
+
+| ID | Type | Goal | Metric and unit | Baseline | Target | Measurement | Kill criteria | Status |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| PRB-1 | improve | Every probe configuration is self-checking and passes | configurations passing / total | 51 / 51 | 51 / 51 maintained | `make bl-probe` | a failing configuration blocks the tapeout track | met |
+| PRB-2 | improve | The prediction is frozen before silicon exists | pre-registered columns recorded | `cyc_drain`, `cyc_total`, `macs_per_cycle` per row, `tier: rtl_sim` | frozen, then a `measured` block beside them after a die | `reports/bl_probe.json` | changing a pre-registered number after a die exists is fatal to the claim | met |
+| PRB-3 | improve | The readout's share of a frame is known for every bus width | readout share, % | 92.1 % at MB = 8, 74.4 % at MB = 32, 26.7 % at MB = 256 (N = 8, klen = 8) | measured on silicon: where the curve flattens | `reports/bl_probe.json` | if the knee is at the widest bus, the experiment says nothing | measured in simulation only |
+
+## The site
+
+| ID | Type | Goal | Metric and unit | Baseline | Target | Measurement | Kill criteria | Status |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| WEB-1 | guardrail | Nothing in the working moves while a digit is drawn and scored | elements that change position or height | 0 at 390, 768 and 1440 px | 0, at 320 to 1920 | `make sitebrowser` | any mover blocks the deploy | met |
+| WEB-2 | guardrail | The pages are self-contained | third-party hosts in the served pages | 0 | 0 | `make site` | a CDN font or script is a regression | met |
+
+## Workspace
+
+| ID | Type | Goal | Metric and unit | Baseline | Target | Measurement | Kill criteria | Status |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| WS-1 | guardrail | The workspace stays inside its budget | MB and file count | 19.5 MB / 128 MB, 546 files / 10,000 | inside budget | `make space` | deleting something the site or checks need is never the fix | met |
+
+## Measurement conditions
+
+- **G-1:** `python3 tools/check_site.py` from the repository root; the hardware page must state
+  every verified number (`tests/test_all.py` enforces `>= 8`).
+- **G-2:** `make tests` (Python 3.13, iverilog from the OSS CAD suite), and `make sitebrowser`
+  (headless Chromium at 390/768/1440). Counts are of `  ok` lines.
+- **RTL-1 / RTL-2:** `make net`, `make sim`; 400 held-out `optdigits` images, the same fixture
+  every run, no resampling.
+- **PHY-1 … PHY-4:** `python3 experiments/phase16_pnr.py`; OpenROAD and the sky130A PDK from
+  `~/.cache/mamba/envs/pnr` (outside the repository, not in snapshots — re-provision before
+  relying on a number). Wall clock and peak memory are recorded per stage because a route that
+  died of memory is not a route that failed.
+- **PRB-1 … PRB-3:** `make bl-probe` (3 configurations) and `python3 experiments/bl_probe.py`
+  (full 51). Simulation only; the report says `tier: rtl_sim` and lists what silicon adds.
+- **WEB-1:** `make sitebrowser`; the mover guard samples every non-canvas element in the panels
+  and the transport bar before and after drawing a digit and running a pass.
+- **WS-1:** `make space`.
+
+## Latest measurements
+
+| ID | Value | Date | Commit | Result |
+| --- | --- | --- | --- | --- |
+| G-1 | 13 verified numbers, 0 unlabelled | 2026-12-29 | `8291774` | met |
+| G-2 | 251 + 87 checks passing | 2026-12-29 | `8291774` | met |
+| RTL-1 | 98.75 %, bit exact, 3,406 cycles/batch | 2026-12-27 | `074cb62` | met |
+| RTL-2 | 1.00 cycles/tap, 12 configurations | 2026-12-27 | `074cb62` | met |
+| PHY-1 | not routed, `rc = -9` at 57 s | 2026-12-27 | `074cb62` | not met |
+| PHY-2 | ss/tt median 0.449 over 8 blocks (pre-layout) | 2026-12-29 | `8291774` | partially met |
+| PHY-5 | array 42.2 MHz at ss, 96.6 at tt | 2026-12-29 | `8291774` | met |
+| PHY-3 | vectorless only | 2026-12-27 | `074cb62` | not met |
+| PHY-4 | no PDN, reported | 2026-12-27 | `074cb62` | met |
+| PRB-1 | 51 / 51 | 2026-12-29 | `8291774` | met |
+| PRB-2 | pre-registered, `tier: rtl_sim` | 2026-12-29 | `8291774` | met |
+| PRB-3 | 74.4 % readout share at MB = 32 | 2026-12-29 | `8291774` | simulation only |
+| WEB-1 | 0 movers at 390 / 768 / 1440 | 2026-12-29 | `8319c16` | met |
+| WEB-2 | 0 third-party hosts | 2026-12-29 | `8319c16` | met |
+| WS-1 | 19.5 MB, 546 files | 2026-12-29 | `8291774` | met |
