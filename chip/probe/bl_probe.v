@@ -49,7 +49,9 @@ module bl_probe #(
     output wire              done,         // pulses one cycle after the last beat
     output wire [15:0]       cyc_total,    // start pulse to last readout beat
     output wire [15:0]       cyc_drain,    // start pulse to out_valid
-    output wire [15:0]       beats         // readout beats used
+    output wire [15:0]       beats,        // readout beats used
+    input  wire [15:0]       rd_idx,        // byte index into the captured frame
+    output wire [7:0]        rd_byte        // cap[rd_idx*8 +: 8], for a host with an 8-bit port
 );
     localparam integer AW  = N*N*ACCW;
     localparam integer NBEAT = AW / MB;
@@ -127,6 +129,7 @@ module bl_probe #(
     assign cyc_total  = cyc_total_r;
     assign cyc_drain  = cyc_drain_r;
     assign beats      = beats_r;
+    assign rd_byte    = cap[rd_idx*8 +: 8];
 
     always @(posedge clk or negedge rst_n) begin
         if (!rst_n) begin

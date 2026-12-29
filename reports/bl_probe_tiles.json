@@ -1,0 +1,45 @@
+{
+ "status": "mapped",
+ "tier": "synth",
+ "tile_area_um2": 17951.5,
+ "assumed_utilisation": 0.5,
+ "note": "mapped logic area over usable tile area at the stated utilisation; the shuttle's own flow decides the real fit, and this is an estimate with a number attached rather than a guess without one",
+ "configurations": [
+  {
+   "n": 2,
+   "mb": 16,
+   "status": "mapped",
+   "cell_area_um2": 31078.6,
+   "std_cells": 3668,
+   "tiles": 4,
+   "tiles_cost_eur": [
+    280,
+    320
+   ]
+  },
+  {
+   "n": 4,
+   "mb": 32,
+   "status": "mapped",
+   "cell_area_um2": 106329.5,
+   "std_cells": 13154,
+   "tiles": 12,
+   "tiles_cost_eur": [
+    840,
+    960
+   ]
+  },
+  {
+   "n": 4,
+   "mb": 64,
+   "status": "mapped",
+   "cell_area_um2": 106220.6,
+   "std_cells": 13081,
+   "tiles": 12,
+   "tiles_cost_eur": [
+    840,
+    960
+   ]
+  }
+ ]
+}

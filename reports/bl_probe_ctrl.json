@@ -1,0 +1,107 @@
+{
+ "failed": 0,
+ "generated": "2026-12-29T07:39:13Z",
+ "interface": {
+  "beats": "0x07/0x08",
+  "cyc_drain": "0x05/0x06",
+  "cyc_total": "0x03/0x04",
+  "divider": "0x09",
+  "frame": "0x10 + i",
+  "identify": "0xA5",
+  "start": "0x01",
+  "status": "0x02"
+ },
+ "passed": 7,
+ "rows": [
+  {
+   "beats": 8,
+   "board_cycles": 0,
+   "divider_checked_on_clk_mon": true,
+   "kdiv": 1,
+   "klen": 8,
+   "mb": 16,
+   "n": 2,
+   "ok": true,
+   "slow_cycles": 10,
+   "status": "passed"
+  },
+  {
+   "beats": 8,
+   "board_cycles": 56,
+   "divider_checked_on_clk_mon": true,
+   "kdiv": 3,
+   "klen": 8,
+   "mb": 16,
+   "n": 2,
+   "ok": true,
+   "slow_cycles": 10,
+   "status": "passed"
+  },
+  {
+   "beats": 16,
+   "board_cycles": 19,
+   "divider_checked_on_clk_mon": true,
+   "kdiv": 1,
+   "klen": 8,
+   "mb": 32,
+   "n": 4,
+   "ok": true,
+   "slow_cycles": 14,
+   "status": "passed"
+  },
+  {
+   "beats": 16,
+   "board_cycles": 344,
+   "divider_checked_on_clk_mon": true,
+   "kdiv": 3,
+   "klen": 32,
+   "mb": 32,
+   "n": 4,
+   "ok": true,
+   "slow_cycles": 38,
+   "status": "passed"
+  },
+  {
+   "beats": 8,
+   "board_cycles": 572,
+   "divider_checked_on_clk_mon": true,
+   "kdiv": 4,
+   "klen": 32,
+   "mb": 64,
+   "n": 4,
+   "ok": true,
+   "slow_cycles": 38,
+   "status": "passed"
+  },
+  {
+   "beats": 32,
+   "board_cycles": 254,
+   "divider_checked_on_clk_mon": true,
+   "kdiv": 2,
+   "klen": 32,
+   "mb": 64,
+   "n": 8,
+   "ok": true,
+   "slow_cycles": 46,
+   "status": "passed"
+  },
+  {
+   "beats": 16,
+   "board_cycles": 1188,
+   "divider_checked_on_clk_mon": true,
+   "kdiv": 5,
+   "klen": 16,
+   "mb": 128,
+   "n": 8,
+   "ok": true,
+   "slow_cycles": 30,
+   "status": "passed"
+  }
+ ],
+ "tier": "rtl_sim",
+ "tool": {
+  "iverilog": "/home/user/.cache/eda/oss-cad-suite/bin/iverilog",
+  "vvp": "/home/user/.cache/eda/oss-cad-suite/bin/vvp"
+ },
+ "what": "the probe over its 8-bit command interface, at several clock dividers"
+}

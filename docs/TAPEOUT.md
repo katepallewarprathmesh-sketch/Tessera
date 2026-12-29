@@ -95,12 +95,41 @@ closed-form stimulus, a capture register, a readout counter. It instantiates
 `chip/rtl/systolic_array.v` unchanged, so the thing being taped out is the thing being
 simulated, not a reimplementation of it.
 
-The remaining shape for a shared-tile run — around €70–80 a tile, plus a €300 dev kit, the
-next SKY130 shuttle estimated May 2027, prices re-checked 26 December 2026 — is a wrapper in
-the shuttle's template: eight inputs for a command byte and a small register file, eight
-outputs for a readout byte, the mesh parameters fixed at compile time. Budget 4 to 6 tiles for
-N = 4 with a switchable MB, and measure the fit rather than guessing it. That wrapper, its
-cocotb tests and the tile count are gate 10, and none of them needs money.
+The chip-facing half of that already exists and is checked. `chip/probe/bl_probe_ctrl.v` takes
+an eight-bit command byte and returns an eight-bit response one slow cycle later:
+
+| command | meaning |
+| --- | --- |
+| `0x00` | identify, returns `0xA5` |
+| `0x01` | start a frame; a second start while one runs is refused, not queued |
+| `0x02` | status: bit 0 busy, bit 1 done — the latch exists because a done pulse is one slow cycle wide and a host polling fast can miss it |
+| `0x03`–`0x08` | the counters: cycles to the last beat, cycles to retire, beats used |
+| `0x09` | the divider exponent, so the host can confirm what it asked for |
+| `0x0A` | which page the frame reads are in |
+| `0x0B`–`0x0E` | page 0 to 3, 240 bytes a page, because an 8 by 8 frame is 256 bytes and the command map runs out of low bytes at 240 |
+| `0x10 + i` | frame byte `i`; past the end reads zero rather than wrapping |
+
+Everything downstream of the pins runs on one divided clock, `clk_i / 2^KDIV`, with the divider
+exponent in a command and the divided clock brought out on `clk_mon` so bring-up can see it on a
+scope. There is no clock-domain crossing in the file, because a divided clock and a host that
+holds its strobe for 2^KDIV cycles need none. Measured in `reports/bl_probe_ctrl.json`: seven
+configurations, including N = 8 at a 256-byte frame read across two pages, all passing, with the
+divider checked against the pin rather than inferred from the frame.
+
+**What it would cost, measured rather than guessed** (`reports/bl_probe_tiles.json`, tier
+`synth`, from mapped cell area at 50 % tile utilisation — and the shuttle's own guidance of
+about a thousand gates a tile agrees within one):
+
+| configuration | mapped area | cells | tiles | tiles at €70–80 |
+| --- | --- | --- | --- | --- |
+| N = 2, MB = 16 | 31,079 µm² | 3,668 | ~4 | €280–320 |
+| N = 4, MB = 32 | 106,329 µm² | 13,154 | ~12 | €840–960 |
+| N = 4, MB = 64 | 106,221 µm² | 13,081 | ~12 | €840–960 |
+
+That corrects this document's own earlier guess of "4 to 6 tiles": N = 4 is about twelve, so the
+honest cheap probe is the 2 by 2, and the 4 by 4 buys a bigger frame size for three times the
+tiles. At €70–80 a tile plus a €300 dev kit, both are affordable; the estimate matters because it
+says which question the first die can ask.
 
 A full 8 by 8 die with memory and pads is a different purchase — $14,950 at chipIgnite for up
 to 15 mm² and 100 packaged parts, or $3,000–8,000 for a wafer.space GF180 slot — and it should

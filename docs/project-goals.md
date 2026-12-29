@@ -38,6 +38,8 @@ Agreement: draft — proposed against the owner for confirmation.
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | PRB-1 | improve | Every probe configuration is self-checking and passes | configurations passing / total | 51 / 51 | 51 / 51 maintained | `make bl-probe` | a failing configuration blocks the tapeout track | met |
 | PRB-2 | improve | The prediction is frozen before silicon exists | pre-registered columns recorded | `cyc_drain`, `cyc_total`, `macs_per_cycle` per row, `tier: rtl_sim` | frozen, then a `measured` block beside them after a die | `reports/bl_probe.json` | changing a pre-registered number after a die exists is fatal to the claim | met |
+| PRB-4 | improve | The probe is drivable from eight pins at a chosen clock | command interface configurations passing | 7 / 7 at dividers 2^1 to 2^5, N = 2/4/8, including a 256-byte frame across pages | 7 / 7 maintained | `python3 experiments/bl_probe.py --ctrl` | a failing command means the die cannot be talked to | met |
+| PRB-5 | improve | The tile budget is measured, not guessed | tiles per configuration | N=2: ~4 tiles (€280–320); N=4: ~12 (€840–960), from mapped area at 50 % utilisation | confirmed by the shuttle's own fit check | `python3 experiments/bl_probe.py --tiles` | a guess in a document is a regression | met |
 | PRB-3 | improve | The readout's share of a frame is known for every bus width | readout share, % | 92.1 % at MB = 8, 74.4 % at MB = 32, 26.7 % at MB = 256 (N = 8, klen = 8) | measured on silicon: where the curve flattens | `reports/bl_probe.json` | if the knee is at the widest bus, the experiment says nothing | measured in simulation only |
 
 ## The site
@@ -87,6 +89,8 @@ Agreement: draft — proposed against the owner for confirmation.
 | PRB-1 | 51 / 51 | 2026-12-29 | `8291774` | met |
 | PRB-2 | pre-registered, `tier: rtl_sim` | 2026-12-29 | `8291774` | met |
 | PRB-3 | 74.4 % readout share at MB = 32 | 2026-12-29 | `8291774` | simulation only |
+| PRB-4 | 7 / 7 interface configurations | 2026-12-29 | `8291774` | met |
+| PRB-5 | 4 tiles at N=2, 12 at N=4 | 2026-12-29 | `8291774` | met |
 | WEB-1 | 0 movers at 390 / 768 / 1440 | 2026-12-29 | `8319c16` | met |
 | WEB-2 | 0 third-party hosts | 2026-12-29 | `8319c16` | met |
 | WS-1 | 19.5 MB, 546 files | 2026-12-29 | `8291774` | met |

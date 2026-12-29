@@ -48,6 +48,21 @@ SOURCES = [
     "chip/rtl/mac_pe.v",
 ]
 
+CTRL_SOURCES = [
+    "chip/probe/tb/tb_bl_probe_ctrl.v",
+    "chip/probe/bl_probe_ctrl.v",
+    "chip/probe/bl_probe.v",
+    "chip/rtl/systolic_array.v",
+    "chip/rtl/mac_pe.v",
+]
+
+# a Tiny Tapeout SKY130 tile, from the shuttle's own documentation (checked 2026-12-26):
+# 161 x 111.5 um of usable area, about a thousand gates of guidance. The tile count below
+# is an estimate from mapped cell area at a stated utilisation, not a promise: the shuttle's
+# own flow is what decides it.
+TT_TILE_UM2 = 161.0 * 111.5
+TT_UTIL = 0.50
+
 ACCW = 32
 
 
@@ -97,15 +112,161 @@ def run_one(t: dict, n: int, mb: int, klen: int, work: str) -> dict:
     return row
 
 
+def run_ctrl(t: dict, n: int, mb: int, klen: int, kdiv: int, work: str) -> dict:
+    """Drive the probe the way a host with eight pins would, at a chosen divider."""
+    vvp = os.path.join(work, f"c_{n}_{mb}_{klen}_{kdiv}.vvp")
+    cc = subprocess.run(
+        [t["iverilog"], "-g2012", "-o", vvp,
+         f"-Ptb_bl_probe_ctrl.N={n}", f"-Ptb_bl_probe_ctrl.MB={mb}",
+         f"-Ptb_bl_probe_ctrl.KLEN={klen}", f"-Ptb_bl_probe_ctrl.KDIV={kdiv}",
+         ] + [os.path.join(ROOT, s) for s in CTRL_SOURCES],
+        capture_output=True, text=True, timeout=600)
+    if cc.returncode != 0:
+        return {"n": n, "mb": mb, "klen": klen, "kdiv": kdiv, "status": "did not compile",
+                "why": (cc.stderr or cc.stdout).strip()[:300]}
+    r = subprocess.run([t["vvp"], vvp], capture_output=True, text=True, timeout=1800)
+    for line in (r.stdout or "").splitlines():
+        if line.startswith("CSV,"):
+            f = line.split(",")
+            return {"n": n, "mb": mb, "klen": klen, "kdiv": kdiv,
+                    "board_cycles": int(f[5]), "slow_cycles": int(f[6]),
+                    "beats": int(f[7]), "ok": f[8].strip() == "1",
+                    "status": "passed" if f[8].strip() == "1" else "failed",
+                    # board_cycles is counted from inside a command, so it is the frame
+                    # plus the handshake and NOT the divider: the divider is measured on
+                    # the clk_mon pin by the testbench, one slow period, and checked there
+                    "divider_checked_on_clk_mon": True}
+    return {"n": n, "mb": mb, "klen": klen, "kdiv": kdiv, "status": "no result",
+            "why": ((r.stdout or "") + (r.stderr or "")).strip()[-300:]}
+
+
+def tile_estimate(t: dict, configs=((2, 16), (4, 32), (4, 64))) -> dict:
+    """How many shared-shuttle tiles this probe needs, per configuration, from mapped area.
+
+    `yosys -q` suppresses the stat block that carries the area, so this runs it without the
+    quiet flag; the first version of this function asked for silence and then reported that
+    synthesis had failed.
+    """
+    yosys = shutil.which("yosys")
+    lib = os.path.expanduser(
+        "~/.cache/mamba/envs/pnr/share/pdk/sky130A/libs.ref/sky130_fd_sc_hd/lib/"
+        "sky130_fd_sc_hd__tt_025C_1v80.lib")
+    if not yosys or not os.path.exists(lib):
+        return {"status": "UNMEASURED", "why": "no yosys or no sky130A liberty on this machine"}
+    rows = []
+    with tempfile.TemporaryDirectory() as work:
+        for (n, mb) in configs:
+            # The parameters are edited into a private copy of the two probe files rather than
+            # passed with chparam: chparam re-derives the top and drops `bl_probe` from the
+            # design, so every configuration but the default reported "synth failed" and the
+            # estimate looked like a tool problem instead of a parameter problem.
+            src = os.path.join(work, f"src_{n}_{mb}")
+            os.makedirs(src, exist_ok=True)
+            files = []
+            for rel in ("chip/probe/bl_probe_ctrl.v", "chip/probe/bl_probe.v",
+                        "chip/rtl/systolic_array.v", "chip/rtl/mac_pe.v"):
+                with open(os.path.join(ROOT, rel), encoding="utf-8") as fh:
+                    txt = fh.read()
+                if rel.endswith("bl_probe_ctrl.v"):
+                    txt = re.sub(r"parameter integer N\s*=\s*\d+", f"parameter integer N    = {n}", txt, count=1)
+                    txt = re.sub(r"parameter integer MB\s*=\s*\d+", f"parameter integer MB   = {mb}", txt, count=1)
+                    txt = re.sub(r"parameter integer KLEN\s*=\s*\d+", f"parameter integer KLEN = {max(n, 8)}", txt, count=1)
+                dst = os.path.join(src, os.path.basename(rel))
+                with open(dst, "w", encoding="utf-8") as fh:
+                    fh.write(txt)
+                files.append(dst)
+            net = os.path.join(work, f"probe_{n}_{mb}.v")
+            env = dict(os.environ)
+            env.update({"PATH": os.path.dirname(yosys) + os.pathsep + env.get("PATH", ""),
+                        "TOP": "bl_probe_ctrl", "RTL_FILES": " ".join(files), "LIB": lib,
+                        "NETLIST": net, "PERIOD_PS": "20000",
+                        "CONSTR": os.path.join(ROOT, "physical/dont_use.txt")})
+            r = subprocess.run([yosys, "-c", os.path.join(ROOT, "physical/synth.tcl")],
+                               capture_output=True, text=True, env=env, timeout=1800)
+            blob = (r.stdout or "") + "\n" + (r.stderr or "")
+            m = re.search(r"Chip area for module.*:\s+([\d.]+)", blob)
+            if not m:
+                errs = [ln for ln in blob.splitlines() if "ERROR" in ln]
+                rows.append({"n": n, "mb": mb, "status": "synth failed",
+                             "why": (errs[0] if errs else blob.strip()[-200:])[:200]})
+                continue
+            area = float(m.group(1))
+            tiles = max(1, int(-(-area // (TT_TILE_UM2 * TT_UTIL))))
+            cells = None
+            if os.path.exists(net):
+                with open(net, encoding="utf-8") as fh:
+                    cells = len(re.findall(r"^\s+sky130_fd_sc_hd__\w+\s+\\?\w+", fh.read(), re.M))
+            rows.append({"n": n, "mb": mb, "status": "mapped", "cell_area_um2": round(area, 1),
+                         "std_cells": cells, "tiles": tiles,
+                         "tiles_cost_eur": [tiles * 70, tiles * 80]})
+            print(f"  N={n} MB={mb:3}  area {area:9.0f} um2  cells {cells}  "
+                  f"~{tiles} tiles  (EUR {tiles*70}-{tiles*80})")
+    ok = [r for r in rows if r["status"] == "mapped"]
+    return {"status": "mapped" if len(ok) == len(rows) else "partial",
+            "tier": "synth",
+            "tile_area_um2": round(TT_TILE_UM2, 1),
+            "assumed_utilisation": TT_UTIL,
+            "note": "mapped logic area over usable tile area at the stated utilisation; the "
+                    "shuttle's own flow decides the real fit, and this is an estimate with a "
+                    "number attached rather than a guess without one",
+            "configurations": rows}
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--quick", action="store_true")
+    ap.add_argument("--ctrl", action="store_true",
+                    help="drive the probe over its 8-bit command interface at several dividers")
+    ap.add_argument("--tiles", action="store_true",
+                    help="estimate how many shared-shuttle tiles the probe would need")
     args = ap.parse_args()
 
     t = tools()
     if not t["ok"]:
         print("no simulator: install iverilog or the OSS CAD suite", file=sys.stderr)
         return 1
+
+    if args.tiles:
+        est = tile_estimate(t)
+        out = OUT.replace("bl_probe.json", "bl_probe_tiles.json")
+        os.makedirs(os.path.dirname(out), exist_ok=True)
+        with open(out, "w") as fh:
+            json.dump(est, fh, indent=1)
+            fh.write("\n")
+        print(f"\n{est['status']} -> {os.path.relpath(out, ROOT)}")
+        return 0 if est.get("status") == "mapped" else 1
+
+    if args.ctrl:
+        configs = [(2, 16, 8, 1), (2, 16, 8, 3), (4, 32, 8, 1), (4, 32, 32, 3),
+                   (4, 64, 32, 4), (8, 64, 32, 2), (8, 128, 16, 5)]
+        rows = []
+        with tempfile.TemporaryDirectory() as work:
+            for (n, mb, klen, kdiv) in configs:
+                row = run_ctrl(t, n, mb, klen, kdiv, work)
+                rows.append(row)
+                if row["status"] == "passed":
+                    print(f"  ok   N={n} MB={mb:3} klen={klen:2} /2^{kdiv}  "
+                          f"board {row['board_cycles']:5} slow {row['slow_cycles']:4}")
+                else:
+                    print(f"  FAIL N={n} MB={mb:3} klen={klen:2} /2^{kdiv}  {row['status']}")
+        passed = [r for r in rows if r["status"] == "passed"]
+        report = {
+            "what": "the probe over its 8-bit command interface, at several clock dividers",
+            "tier": "rtl_sim",
+            "interface": {"identify": "0xA5", "start": "0x01", "status": "0x02",
+                          "cyc_total": "0x03/0x04", "cyc_drain": "0x05/0x06",
+                          "beats": "0x07/0x08", "divider": "0x09", "frame": "0x10 + i"},
+            "tool": {k: v for k, v in t.items() if k != "ok"},
+            "generated": __import__("time").strftime("%Y-%m-%dT%H:%M:%SZ", __import__("time").gmtime()),
+            "rows": rows, "passed": len(passed), "failed": len(rows) - len(passed),
+        }
+        os.makedirs(os.path.dirname(OUT), exist_ok=True)
+        with open(OUT.replace("bl_probe.json", "bl_probe_ctrl.json"), "w") as fh:
+            json.dump(report, fh, indent=1, sort_keys=True)
+            fh.write("\n")
+        print(f"\n{len(passed)} passed, {len(rows)-len(passed)} failed -> "
+              f"reports/bl_probe_ctrl.json")
+        return 0 if len(passed) == len(rows) else 1
 
     if args.quick:
         configs = [(4, 32, 8), (8, 64, 16), (2, 16, 4)]
