@@ -271,8 +271,11 @@ def main() -> int:
         return 0 if est.get("status") == "mapped" else 1
 
     if args.ctrl:
-        configs = [(2, 16, 8, 1), (2, 16, 8, 3), (4, 32, 8, 1), (4, 32, 32, 3),
-                   (4, 64, 32, 4), (8, 64, 32, 2), (8, 128, 16, 5)]
+        # no divider any more: the frame clock is the pin clock, because a clock generated in
+        # logic did not survive the routed-netlist equivalence check. The fourth field is kept
+        # at zero so the CSV shape does not change.
+        configs = [(2, 16, 8, 0), (2, 16, 16, 0), (4, 32, 8, 0), (4, 32, 32, 0),
+                   (4, 64, 32, 0), (8, 64, 32, 0), (8, 128, 16, 0)]
         rows = []
         with tempfile.TemporaryDirectory() as work:
             for (n, mb, klen, kdiv) in configs:

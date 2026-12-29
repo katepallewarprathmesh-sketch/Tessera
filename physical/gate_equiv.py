@@ -46,13 +46,24 @@ def ports(path: str) -> tuple:
 def run(block: str, cycles: int = 2000, seed: int = 7) -> dict:
     work = os.path.join(BUILD, block)
     netlist = os.path.join(work, "netlist.v")
-    rtl_files = [os.path.join(ROOT, "chip/rtl", f) for f in os.listdir(os.path.join(ROOT, "chip/rtl"))
-                 if f.endswith(".v")]
+    # chip/rtl holds the hand written blocks; chip/probe holds the one design built to be
+    # fabricated, and leaving it out made its equivalence run fail to elaborate
+    rtl_files = []
+    for d in ("chip/rtl", "chip/probe"):
+        p = os.path.join(ROOT, d)
+        if os.path.isdir(p):
+            rtl_files += [os.path.join(p, f) for f in sorted(os.listdir(p)) if f.endswith(".v")]
     if not os.path.exists(netlist):
         return {"ok": False, "reason": "no netlist; run make pnr first"}
 
     ins, outs = ports(netlist)
-    if not any(n == "clk" for n, _ in ins):
+    # The shuttle convention names the clock clk_i and the reset rst_n_i; the rest of the
+    # repository uses clk and rst_n. A block named with the shuttle convention is still a
+    # block, and refusing to check it would have left the one design built for fabrication
+    # without the check that matters most for fabrication.
+    clock = next((n for n in ("clk", "clk_i") if any(n == x for x, _ in ins)), None)
+    reset = next((n for n in ("rst_n", "rst_n_i") if any(n == x for x, _ in ins)), None)
+    if clock is None:
         return {"ok": False, "reason": "no clock in this block"}
 
     gate = os.path.join(work, f"{block}_gate.v")
@@ -65,14 +76,14 @@ def run(block: str, cycles: int = 2000, seed: int = 7) -> dict:
              "  reg clk = 0; reg rst_n = 0;",
              "  always #5 clk = ~clk;"]
     for name, w in ins:
-        if name in ("clk", "rst_n"):
+        if name in (clock, reset):
             continue
         lines.append(f"  reg [{w-1}:0] {name} = 0;" if w > 1 else f"  reg {name} = 0;")
     for name, w in outs:
         lines.append(f"  wire [{w-1}:0] rtl_{name};" if w > 1 else f"  wire rtl_{name};")
         lines.append(f"  wire [{w-1}:0] gate_{name};" if w > 1 else f"  wire gate_{name};")
-    conn = ", ".join([".clk(clk)", ".rst_n(rst_n)"] +
-                     [f".{n}({n})" for n, _ in ins if n not in ("clk", "rst_n")])
+    conn = ", ".join([f".{clock}(clk)"] + ([f".{reset}(rst_n)"] if reset else []) +
+                     [f".{n}({n})" for n, _ in ins if n not in (clock, reset)])
     lines.append(f"  {block} u_rtl({conn}, " +
                  ", ".join(f".{n}(rtl_{n})" for n, _ in outs) + ");")
     lines.append(f"  {block}_gate u_gate({conn}, " +
@@ -84,12 +95,9 @@ def run(block: str, cycles: int = 2000, seed: int = 7) -> dict:
     lines.append(f"    for (i = 0; i < {cycles}; i = i + 1) begin")
     lines.append("      @(negedge clk);")
     for name, w in ins:
-        if name in ("clk", "rst_n"):
+        if name in (clock, reset):
             continue
-        if w > 1:
-            lines.append(f"      {name} = $random;")
-        else:
-            lines.append(f"      {name} = $random;")
+        lines.append(f"      {name} = $random;")
     lines.append("      @(posedge clk); #1; checks = checks + 1;")
     for name, w in outs:
         lines.append(f"      if (rtl_{name} !== gate_{name}) errors = errors + 1;")

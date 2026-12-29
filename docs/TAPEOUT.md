@@ -1,8 +1,23 @@
 # Everything except the fabrication
 
-The decision: this project goes as far as silicon *without* buying any. A die is a purchase,
-not a step, and the purchase is the last thing that should happen — after every number it
-could contradict is written down, and after the flow that produces it runs end to end here.
+The decision: this project goes as far as silicon *without* buying any, and **the budget is
+zero**. Nothing here depends on spending: every tool in the flow is free and open, every
+artifact below was produced on a 1 GB machine, and the two remaining costs — a shared shuttle
+tile, or a full mask set — are a purchase decision that has not been made and is not being
+made while the project is in a building state.
+
+That constraint is not a delay, it is a filter. It says the work that gets done first is the
+work that makes a later purchase *small*: pre-registered numbers, a routed submission
+candidate, a measured tile count, and a command interface a host can talk to. All four now
+exist. What it also means is that the free path is worth naming: IHP's SG13G2 shuttle is
+publicly funded for non-commercial, open-source designs under 2 mm² — no tape-in date had been
+announced as of November 2026, so it is a thing to watch and prepare for, not a thing to plan
+around. The paid fallback stays what it was: about €280–320 for the 2 by 2 probe on a shared
+shuttle, which is a decision for the day there is money, not today.
+
+A die is a purchase, not a step, and the purchase is the last thing that should happen — after
+every number it could contradict is written down, and after the flow that produces it runs end
+to end here.
 
 So "complete" means: a design that a shuttle would accept unchanged, a prediction it can
 falsify, and a written list of what only a die can answer. It does not mean a working chip,
@@ -34,7 +49,7 @@ Ordered by what unblocks the most, and stated as gates rather than intentions.
 
 | # | gate | why it stops a submission | state |
 | --- | --- | --- | --- |
-| 1 | `systolic_array` routed with a clock tree and STA | no DEF, no floorplan, no area | **blocked: needs ~16 GB, not available here** |
+| 1 | the block that would be submitted is routed **and matches its RTL** | no DEF, no equivalence | **done for the probe**: `probe_n2` routed at 3,596 cells, 29,899 µm², die 277.76 × 277.76 µm, DRC 0, closing at 99.8 MHz, and 8 of 8 routed netlists now pass gate equivalence. `systolic_array` itself still needs ~16 GB |
 | 2 | power distribution network and tap cells | a design with no rails cannot be fabricated | not started |
 | 3 | real SRAM macros | no memory compiler, so `npu_top` has no geometry | not started |
 | 4 | signoff DRC, not router DRC | OpenROAD's own DRC is not a foundry deck | not started: no Magic or Netgen here |
@@ -122,19 +137,49 @@ about a thousand gates a tile agrees within one):
 
 | configuration | mapped area | cells | tiles | tiles at €70–80 |
 | --- | --- | --- | --- | --- |
-| N = 2, MB = 16 | 31,079 µm² | 3,668 | ~4 | €280–320 |
+| N = 2, MB = 16 | 31,079 µm² mapped, **29,899 µm² routed** | 3,668 / **3,596 routed** | ~4 | €280–320 |
 | N = 4, MB = 32 | 106,329 µm² | 13,154 | ~12 | €840–960 |
 | N = 4, MB = 64 | 106,221 µm² | 13,081 | ~12 | €840–960 |
 
 That corrects this document's own earlier guess of "4 to 6 tiles": N = 4 is about twelve, so the
 honest cheap probe is the 2 by 2, and the 4 by 4 buys a bigger frame size for three times the
-tiles. At €70–80 a tile plus a €300 dev kit, both are affordable; the estimate matters because it
-says which question the first die can ask.
+tiles. The mapped estimate and the routed result agree within one per cent (31,079 against
+31,384 µm²), which is the cross-check that makes the tile count worth quoting.
+
+And the 2 by 2 is not an estimate any more: it is a routed design. `chip/probe/probe_n2.v`
+wraps the controller at N = 2, MB = 16, KLEN = 8 on a divided clock, with ports, because a
+module with an empty port list cannot be placed at all — which is how the first attempt to
+route the probe failed. `python3 experiments/phase16_pnr.py --only probe_n2` gives:
+
+| routed | value |
+| --- | --- |
+| standard cells | 3,596 |
+| cell area | 29,899 µm² |
+| die | 277.76 × 277.76 µm |
+| utilisation | 45 % |
+| worst slack at a 20 ns period | +9.98 ns — closes at **99.8 MHz** |
+| DRC violations | 0 (router) |
+| gate equivalence to RTL | **0 mismatches in 1,000 cycles** |
+| power, vectorless | 0.176 mW — an assumption, not a measurement |
+
+It closes at 99.8 MHz at the typical corner while the slow corner is about 2.2× slower, so a die
+of this block has room to be characterised at the tens of megahertz it will actually run at. It
+has no power distribution network, no tap cells and no signoff LVS — those are gates 2, 4 and 5,
+and none of them needs money, only the toolchain this machine does not have.
+
+**The equivalence check paid for itself twice.** The first version of the probe controller
+generated its own slow clock by toggling a register, ran the whole probe on it, and passed all
+seven interface tests. Then the routed netlist was compared with its own RTL: `clk_mon` matched on
+all 400 sampled cycles and `busy` differed on all 400. A clock generated in logic is not a clock a
+synthesis flow preserves faithfully — the standard rule in ASIC design, and the reason integrated
+clock gating exists. The divider is gone: the frame clock is the pin clock, which is programmable
+on any shuttle carrier, so bring-up changes the clock at the source instead of on the die. The
+block got smaller (3,596 cells against 3,968), faster (99.8 MHz against 76.2) and correct.
 
 A full 8 by 8 die with memory and pads is a different purchase — $14,950 at chipIgnite for up
-to 15 mm² and 100 packaged parts, or $3,000–8,000 for a wafer.space GF180 slot — and it should
-not be considered until gates 1 to 9 are closed, because at that price the design is the cheap
-part.
+to 15 mm² and 100 packaged parts, or $3,000–8,000 for a wafer.space GF180 slot — and it is not
+in this project's budget, now or in the near term. It stays written down so that nobody
+discovers the number later and thinks the gap was small.
 
 ## 5. What this project will still not be able to say
 

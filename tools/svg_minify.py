@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Shrink the plan diagrams without changing a pixel of them.
 
-The seven plan drawings in `docs/` are exported by a floor planner, and the exporter writes one
+The eight plan drawings in `docs/` are exported by a floor planner, and the exporter writes one
 two pixel `<rect>` per cell: tens of thousands of them, at sixty odd bytes each. The drawings were a
 tenth of this repository's tree and almost all of that was tag overhead: `width="2" height="2"`
 repeated sixty thousand times, and a `fill` repeated once per cell.
@@ -26,8 +26,9 @@ same, because the rasteriser snaps the rectangle's edges to pixels and antialias
 off. `shape-rendering="crispEdges"` makes it worse, not better (3,200 pixels on a synthetic case),
 so the acceptance test stays "identical", measured, rather than "looks the same". A `<use>` of a
 rectangle is a rectangle, so the drawing is unchanged and the saving is only the repeated attributes:
-1528 KB to 888 KB across the seven drawings, verified at 0 differing pixels each. The rewrite is
-idempotent: a second pass finds no plain cells left and returns the file unchanged.
+1528 KB to 888 KB across the first seven drawings, and 2118 KB to 1233 KB once
+`plan_probe_n2.svg` was added, verified at 0 differing pixels each. The rewrite is idempotent: a
+second pass finds no plain cells left and returns the file unchanged.
 """
 
 from __future__ import annotations

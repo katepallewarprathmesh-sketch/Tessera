@@ -21,13 +21,13 @@ module tb_bl_probe_ctrl;
     parameter integer ACCW = 32;
     parameter integer MB   = 32;
     parameter integer KLEN = 32;
-    parameter integer KDIV = 3;
+    parameter integer KDIV = 0;           // kept for the sweep's bookkeeping; no divider now
 
     localparam integer AW     = N*N*ACCW;
     localparam integer NBYTE  = AW/8;
     localparam integer NBEAT  = AW/MB;
     localparam integer LAT    = 2*N + KLEN - 2;
-    localparam integer DIV    = 1 << KDIV;
+    localparam integer DIV    = 1 << KDIV;   // 1: the frame clock is the pin clock
     localparam integer HOLD   = 4*DIV + 8;
     // A frame shorter than one command round trip cannot be caught mid-flight, so the two
     // checks that need a running frame -- a refused second start, and the divider ratio
@@ -43,7 +43,7 @@ module tb_bl_probe_ctrl;
 
     always #5 clk_i = ~clk_i;                  // 100 MHz board clock
 
-    bl_probe_ctrl #(.N(N), .W(W), .ACCW(ACCW), .MB(MB), .KLEN(KLEN), .KDIV(KDIV)) dut (
+    bl_probe_ctrl #(.N(N), .W(W), .ACCW(ACCW), .MB(MB), .KLEN(KLEN)) dut (
         .clk_i(clk_i), .rst_n_i(rst_n_i), .cmd(cmd), .cmd_stb(cmd_stb),
         .resp(resp), .resp_stb(resp_stb), .busy_o(busy_o), .done_o(done_o),
         .clk_mon(clk_mon)
@@ -192,19 +192,17 @@ module tb_bl_probe_ctrl;
             errors = errors + 1; $display("  beats: %0d want %0d", (r << 8) | base, NBEAT);
         end
 
-        // 7. the divider, measured on its own monitor pin: the interval between two rising
-        //    edges of the divided clock, counted in board cycles. The frame-based version of
-        //    this check counted from inside a command and began after short frames had already
-        //    ended, which looks like a hardware bug and is not one.
-        @(posedge clk_mon);
-        sloww = 0;
-        while (!clk_mon && sloww < 10000) begin @(posedge clk_i); sloww = sloww + 1; end
-        sloww = 0;
-        while (clk_mon && sloww < 10000) begin @(posedge clk_i); sloww = sloww + 1; end
-        while (!clk_mon && sloww < 20000) begin @(posedge clk_i); sloww = sloww + 1; end
-        if (sloww < DIV - 1 || sloww > DIV + 1) begin
-            errors = errors + 1;
-            $display("  slow period: %0d board cycles, DIV=%0d", sloww, DIV);
+        // 7. the monitor pin carries the frame clock and nothing else. This used to check a
+        //    divided clock's period; the divider is gone, because a clock generated in logic
+        //    did not survive the routed-netlist equivalence check, and the host's clock can be
+        //    set at the source instead. What is left to check is that the pin really is the
+        //    clock a scope would see.
+        for (b = 0; b < 8; b = b + 1) begin
+            @(negedge clk_i);
+            if (clk_mon !== clk_i) begin
+                errors = errors + 1;
+                if (errors < 8) $display("  clk_mon is not the frame clock");
+            end
         end
 
         // 8. the frame, a byte at a time, reassembled and compared

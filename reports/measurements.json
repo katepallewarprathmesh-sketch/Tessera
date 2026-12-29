@@ -888,12 +888,12 @@
      "value": 31667.0
     },
     "blocks_routed": {
-     "note": "9060 cells across 7 blocks, DRC 0, all netlists verified against their RTL by simulation",
+     "note": "12656 cells across 8 blocks, DRC 0, all netlists verified against their RTL by simulation",
      "scope": "design",
      "source": "phase16_pnr.json",
      "tier": "pnr",
      "unit": "blocks",
-     "value": 7
+     "value": 8
     },
     "closes_at_mhz": {
      "note": "reciprocal of the routed critical path",

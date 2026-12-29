@@ -54,6 +54,14 @@ BLOCKS = [
     ("dma_ctrl",      ["dma_ctrl.v"],                               5.0, 0.45),
 ]
 
+# blocks whose sources do not live in chip/rtl: the probe, which is the only thing here
+# built to be fabricated rather than to be measured
+PROBE_BLOCKS = [
+    ("probe_n2", ["chip/probe/probe_n2.v", "chip/probe/bl_probe_ctrl.v",
+                  "chip/probe/bl_probe.v", "chip/rtl/systolic_array.v",
+                  "chip/rtl/mac_pe.v"], 20.0, 0.45),
+]
+
 NOT_HERE = [
     ("npu_top", "the SRAM macros have no LEF or LIB: no memory compiler, so the "
                 "full chip has no geometry to place"),
@@ -153,6 +161,15 @@ def parse_log(text: str, def_path: str) -> dict:
     return out
 
 
+def _src(path: str) -> str:
+    """A source path as written in the block table, resolved against the repo root.
+
+    Block table entries are relative to chip/rtl; the probe's are relative to the root, and
+    a path that already contains a slash is taken as the latter.
+    """
+    return path if "/" in path else os.path.join("chip/rtl", path)
+
+
 def one(name: str, sources: list, period: float, util: float, t: dict, cfg: dict) -> dict:
     work = os.path.join(BUILD, name)
     os.makedirs(work, exist_ok=True)
@@ -166,12 +183,12 @@ def one(name: str, sources: list, period: float, util: float, t: dict, cfg: dict
     })
 
     rec = {"name": name, "period_ns": period, "util_target": util,
-           "sources": ["chip/rtl/" + s for s in sources]}
+           "sources": [_src(s) for s in sources]}
 
     # ---- synthesis, and strip the signed keyword the OpenROAD verilog reader rejects
     senv = dict(env)
     senv.update({
-        "TOP": name, "RTL_FILES": " ".join(os.path.join(ROOT, "chip/rtl", s) for s in sources),
+        "TOP": name, "RTL_FILES": " ".join(os.path.join(ROOT, _src(s)) for s in sources),
         "NETLIST": netlist, "PERIOD_PS": str(int(period * 1000)),
         "CONSTR": os.path.join(ROOT, "physical/dont_use.txt"),
     })
@@ -256,7 +273,7 @@ def main(argv=None) -> int:
     args = ap.parse_args(argv)
 
     if args.list:
-        for n, s, p, u in BLOCKS:
+        for n, s, p, u in list(BLOCKS) + list(PROBE_BLOCKS):
             print(f"  {n:15s} {p} ns  {', '.join(s)}")
         for n, why in NOT_HERE:
             print(f"  {n:15s} not routable: {why}")
@@ -298,7 +315,7 @@ def main(argv=None) -> int:
 
     if args.render:
         made = []
-        for name, _src, _p, _u in BLOCKS:
+        for name, _srcs, _p, _u in list(BLOCKS) + list(PROBE_BLOCKS):
             d = os.path.join(BUILD, name, f"{name}.routed.def")
             if not os.path.exists(d):
                 continue
@@ -313,7 +330,7 @@ def main(argv=None) -> int:
 
     only = set(args.only.split(",")) if args.only else None
     records = []
-    for name, sources, period, util in BLOCKS:
+    for name, sources, period, util in list(BLOCKS) + list(PROBE_BLOCKS):
         if only and name not in only:
             continue
         print(f"  {name}: synth, place, route", flush=True)
@@ -327,6 +344,23 @@ def main(argv=None) -> int:
                   f"{rec.get('route', {}).get('rc')}")
 
     derive(records)
+
+    # `--only` must not destroy the blocks it did not re-run: the first time this report
+    # was regenerated for one block, the other eight disappeared from it and the totals went
+    # with them. Merge by name, keeping the order of the block table.
+    out_path = os.path.join(ROOT, "reports", "phase16_pnr.json")
+    if only and os.path.exists(out_path):
+        try:
+            with open(out_path, encoding="utf-8") as fh:
+                previous = json.load(fh)
+        except (OSError, ValueError):
+            previous = {}
+        keep = [b for b in previous.get("blocks", []) if b.get("name") not in only]
+        order = [n for n, _s, _p, _u in list(BLOCKS) + list(PROBE_BLOCKS)]
+        merged = {(b.get("name")): b for b in keep + records}
+        records = [merged[n] for n in order if n in merged] + \
+                  [b for n, b in merged.items() if n not in order]
+
     routed = [r for r in records if r.get("status") == "routed"]
     report = {
         "phase": 16,

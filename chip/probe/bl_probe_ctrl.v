@@ -8,14 +8,18 @@
 // that cannot be characterised: it has to be able to run slowly, and it has to be
 // able to say what it measured over eight pins.
 //
-// Two things therefore sit between the pins and the mesh:
+// One thing sits between the pins and the mesh: a command interface. There is no
+// internal clock divider, and that is a decision the equivalence check made for this
+// file rather than a preference.
 //
-//   a divider   KDIV bits of counter make a slow clock from clk_i, so the mesh
-//               runs at clk_i / 2^KDIV and the host picks the rate. Everything,
-//               including the command state machine, runs on that one divided
-//               clock, so there is no clock domain crossing anywhere in this
-//               file -- the host simply holds its strobe for 2^KDIV cycles,
-//               which a host with a clock divider of its own can always do.
+// The first version generated a slow clock by toggling a register, ran the whole probe
+// on it, and passed all seven interface tests. Then the routed netlist was compared to
+// its own RTL: `clk_mon` matched on all 400 cycles and `busy` differed on all 400,
+// because a clock that is generated in logic is not a clock a synthesis flow preserves
+// faithfully. The standard rule in ASIC design is the same one: never derive a clock in
+// RTL, use a clock enable. Here the simplest correct answer is better than either --
+// the host's clock IS the frame clock, because the clock pin on any shuttle carrier is
+// programmable, and bring-up changes the clock at the source rather than on the die.
 //
 //   a command   one byte in, one byte out. The map is at the bottom of this
 //   interface   comment. A frame is started with 0x01, its cycle counts are read
@@ -30,7 +34,7 @@
 //   0x03  cyc_total low       0x04 high
 //   0x05  cyc_drain low       0x06 high
 //   0x07  beats low           0x08 high
-//   0x09  divider exponent    0..31
+//   0x09  clock mode          0 = the frame runs on the pin clock, which is the only mode
 //   0x0B..0x0E  page 0..3     240 bytes a page, because 0x10 + 239 is the last byte read
 //                             the command map can address; an 8 by 8 frame is 256 bytes,
 //                             so it needs two pages and the second one starts at 240
@@ -45,42 +49,21 @@ module bl_probe_ctrl #(
     parameter integer W    = 8,
     parameter integer ACCW = 32,
     parameter integer MB   = 32,
-    parameter integer KLEN = 8,
-    parameter integer KDIV = 3          // mesh clock = clk_i / 2^KDIV
+    parameter integer KLEN = 8
 ) (
     input  wire        clk_i,
     input  wire        rst_n_i,
     input  wire [7:0]  cmd,
-    input  wire        cmd_stb,         // held for at least 2^KDIV clk_i cycles
+    input  wire        cmd_stb,         // held for two clk_i cycles: one command, one response
     output reg  [7:0]  resp,
     output reg         resp_stb,        // one slow cycle, valid with resp
     output wire        busy_o,
     output wire        done_o,
-    output wire        clk_mon       // the divided clock, on a pin, for a scope
+    output wire        clk_mon       // the frame clock, buffered out for a scope
 );
-    // ---------------------------------------------------------------- divider
-    // A toggling register, not a gated clock: the register is the clock net's
-    // only driver here, so place and route can see it as a generated clock and
-    // a synthesis tool cannot turn it into a combinational hazard.
-    // plain integer arithmetic, no part-select of a parameter: HALF[15:0] reads as X
-    // in iverilog, the divide counter never matches, the slow clock never toggles, and
-    // the whole command interface sits there looking synthesised
-    localparam integer HALF = (KDIV <= 1) ? 1 : (1 << (KDIV - 1));
-
-    reg [31:0] div_cnt;
-    reg        clk_slow;
-
-    always @(posedge clk_i or negedge rst_n_i) begin
-        if (!rst_n_i) begin
-            div_cnt  <= 16'd0;
-            clk_slow <= 1'b0;
-        end else if (div_cnt == HALF - 1) begin
-            div_cnt  <= 16'd0;
-            clk_slow <= ~clk_slow;
-        end else begin
-            div_cnt <= div_cnt + 16'd1;
-        end
-    end
+    // The frame clock is the pin clock. It also goes back out on a pin, because the first
+    // thing bring-up does is confirm the clock on a scope before trusting a cycle count.
+    assign clk_mon = clk_i;
 
     // ------------------------------------------------------------------- probe
     reg  [15:0] rd_idx;
@@ -90,25 +73,23 @@ module bl_probe_ctrl #(
     wire [15:0] cyc_total, cyc_drain, beats;
 
     bl_probe #(.N(N), .W(W), .ACCW(ACCW), .MB(MB), .KLEN(KLEN)) probe (
-        .clk(clk_slow), .rst_n(rst_n_i), .start(start),
+        .clk(clk_i), .rst_n(rst_n_i), .start(start),
         .dout(), .dout_valid(), .busy(busy), .done(done),
         .cyc_total(cyc_total), .cyc_drain(cyc_drain), .beats(beats),
         .rd_idx(rd_idx), .rd_byte(rd_byte)
     );
 
-    // The divided clock goes out on a pin. On a probe die this is not a debugging luxury:
-    // the frame's cycle counts are in the divided domain, and the first thing anyone
-    // bring-up does is confirm on a scope that the divider sits where the host asked.
-    assign clk_mon = clk_slow;
+    // The frame clock goes out on a pin: the first thing bring-up does is confirm the clock
+    // on a scope before trusting a cycle count that is measured in its cycles.
+    assign clk_mon = clk_i;
     assign busy_o = busy;
     assign done_o = done;
 
     // --------------------------------------------------------------- command
-    // One strobe is one command, and the response always appears on the cycle
-    // after the strobe is seen, not in the same cycle. That costs one slow clock
-    // and buys a single protocol for every command: a frame byte has to be
-    // indexed before it can be read, so a command that answered immediately would
-    // be the only one that could not work at all.
+    // One strobe is one command, and the response always appears on the cycle after the
+    // strobe is seen, not in the same cycle. That costs one clock and buys a single
+    // protocol for every command: a frame byte has to be indexed before it can be read, so
+    // a command that answered immediately would be the only one that could not work.
     localparam integer NBYTE = (N*N*ACCW)/8;
 
     reg [15:0] rd_addr;                  // byte address: page * 240 + the command's low byte
@@ -118,7 +99,7 @@ module bl_probe_ctrl #(
     reg        frame_rd;                 // the strobe was a frame-byte read
     reg        resp_next;
 
-    always @(posedge clk_slow or negedge rst_n_i) begin
+    always @(posedge clk_i or negedge rst_n_i) begin
         if (!rst_n_i) begin
             stb_q <= 1'b0; stb_qq <= 1'b0;
             start <= 1'b0;
@@ -167,7 +148,7 @@ module bl_probe_ctrl #(
                     8'h06: resp <= cyc_drain[15:8];
                     8'h07: resp <= beats[7:0];
                     8'h08: resp <= beats[15:8];
-                    8'h09: resp <= KDIV[7:0];
+                    8'h09: resp <= 8'h00;          // clock mode: the frame runs on the pin clock
                     8'h0A: resp <= page;            // which page the reads are in
                     // a page change resets the low byte of the address, so the host reads
                     // 0x10.. for a whole page after it; keeping the old low byte put every

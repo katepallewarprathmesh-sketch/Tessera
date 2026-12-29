@@ -13,6 +13,7 @@ Agreement: draft — proposed against the owner for confirmation.
 | ID | Type | Goal | Metric and unit | Baseline | Target and deadline | Measurement | Kill criteria | Status |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | G-1 | guardrail | Every published number has a tier behind it | unlabelled claims on the five pages and in `docs/` | 0 unlabelled; 13 verified numbers on the hardware page | 0, maintained | `make sitebrowser` | any unlabelled claim blocks the next commit | met |
+| G-3 | guardrail | Nothing in the project depends on spending money | paid tools, services or licenses in the flow | 0: yosys, iverilog, OpenROAD, OpenSTA, the sky130A and GF180 PDKs, and the site's hosting tier all at zero | 0, maintained | `git grep` for paid hosts, plus the tool list in `docs/TAPEOUT.md` | a paid dependency blocks the next commit | met |
 | G-2 | improve | The repository's own checks stay green | passing checks | 251 in `tests/test_all.py`, 87 in `tools/check_site.py` | no regression, and one new guard per bug that cost a session | `make tests`, `make sitebrowser` | a check deleted or weakened needs the owner's approval | met |
 
 ## RTL and the reference model
@@ -26,6 +27,7 @@ Agreement: draft — proposed against the owner for confirmation.
 
 | ID | Type | Goal | Metric and unit | Baseline | Target | Measurement | Kill criteria | Status |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| PHY-0 | improve | The block that would actually be submitted is routed and equivalent to its RTL | `probe_n2` status and gate equivalence in the PnR report | **routed and equivalent**: 3,596 cells, 29,899 µm², die 277.76 µm, DRC 0, closes 99.8 MHz, 0 mismatches in 1,000 cycles, 0.176 mW vectorless | maintained, and LVS/PDN next | `python3 experiments/phase16_pnr.py --only probe_n2 --equiv` | losing either the routed DEF or the equivalence while the array cannot route leaves nothing | met |
 | PHY-1 | improve | The block the product is made of has a routed DEF | `systolic_array` status in the PnR report | **not routed**: route killed by the kernel (`rc = -9`) at 57 s on a 1 GB machine | routed with clock tree, DRC 0 — needs a ≥16 GB machine | `python3 experiments/phase16_pnr.py --only systolic_array` | if it cannot route at ss by 2027-03-01, no die is bought | not met |
 | PHY-2 | improve | Timing is known at three corners, not one | ss/tt frequency ratio per block | 8 blocks mapped and timed at tt/ss/ff: median **0.449**, range 0.358–0.478 (pre-layout) | the routed ss number, not the netlist ratio | `make corners` / `reports/corner_sta.json` | one corner is not a signoff | partially met |
 | PHY-5 | guardrail | A clock target is never taken from the typical corner | source of the die's clock figure | the array is **42.2 MHz at ss** pre-layout against 96.6 at tt | die clock set from ss | `reports/corner_sta.json` | quoting 122.8 MHz as the design's clock is a regression | met |
@@ -39,7 +41,7 @@ Agreement: draft — proposed against the owner for confirmation.
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | PRB-1 | improve | Every probe configuration is self-checking and passes | configurations passing / total | 51 / 51 | 51 / 51 maintained | `make bl-probe` | a failing configuration blocks the tapeout track | met |
 | PRB-2 | improve | The prediction is frozen before silicon exists | pre-registered columns recorded | `cyc_drain`, `cyc_total`, `macs_per_cycle` per row, `tier: rtl_sim` | frozen, then a `measured` block beside them after a die | `reports/bl_probe.json` | changing a pre-registered number after a die exists is fatal to the claim | met |
-| PRB-4 | improve | The probe is drivable from eight pins at a chosen clock | command interface configurations passing | 7 / 7 at dividers 2^1 to 2^5, N = 2/4/8, including a 256-byte frame across pages | 7 / 7 maintained | `python3 experiments/bl_probe.py --ctrl` | a failing command means the die cannot be talked to | met |
+| PRB-4 | improve | The probe is drivable from eight pins on the pin clock | command interface configurations passing | 7 / 7 at N = 2/4/8, including a 256-byte frame across pages | 7 / 7 maintained | `python3 experiments/bl_probe.py --ctrl` | a failing command means the die cannot be talked to | met |
 | PRB-5 | improve | The tile budget is measured, not guessed | tiles per configuration | N=2: ~4 tiles (€280–320); N=4: ~12 (€840–960), from mapped area at 50 % utilisation | confirmed by the shuttle's own fit check | `python3 experiments/bl_probe.py --tiles` | a guess in a document is a regression | met |
 | PRB-3 | improve | The readout's share of a frame is known for every bus width | readout share, % | 92.1 % at MB = 8, 74.4 % at MB = 32, 26.7 % at MB = 256 (N = 8, klen = 8) | measured on silicon: where the curve flattens | `reports/bl_probe.json` | if the knee is at the widest bus, the experiment says nothing | measured in simulation only |
 
@@ -91,8 +93,10 @@ Agreement: draft — proposed against the owner for confirmation.
 | PRB-1 | 51 / 51 | 2026-12-29 | `8291774` | met |
 | PRB-2 | pre-registered, `tier: rtl_sim` | 2026-12-29 | `8291774` | met |
 | PRB-3 | 74.4 % readout share at MB = 32 | 2026-12-29 | `8291774` | simulation only |
-| PRB-4 | 7 / 7 interface configurations | 2026-12-29 | `8291774` | met |
+| PRB-4 | 7 / 7 interface configurations, no internal divider | 2026-12-29 | `38f0e80` | met |
 | PRB-5 | 4 tiles at N=2, 12 at N=4 | 2026-12-29 | `8291774` | met |
 | WEB-1 | 0 movers at 390 / 768 / 1440 | 2026-12-29 | `8319c16` | met |
 | WEB-2 | 0 third-party hosts | 2026-12-29 | `8319c16` | met |
 | WS-1 | 19.5 MB, 546 files | 2026-12-29 | `8291774` | met |
+| G-3 | 0 paid dependencies | 2026-12-29 | `38f0e80` | met |
+| PHY-0 | probe_n2 routed, 99.8 MHz, DRC 0, 0/1000 mismatches | 2026-12-29 | `38f0e80` | met |
