@@ -1,0 +1,409 @@
+{
+ "blocks": [
+  {
+   "corners": {
+    "ff": {
+     "async_group_slack_ns": null,
+     "closes_at_mhz": 337.3,
+     "critical_path_ns": 2.9646,
+     "parasitics": "extracted from the routed geometry",
+     "path_ratio_vs_tt": 0.863,
+     "rc": 0,
+     "seconds": 1.2,
+     "slack_by_group_ns": {
+      "core_clock": 2.0354
+     },
+     "worst_slack_ns": 2.0354
+    },
+    "ss": {
+     "async_group_slack_ns": null,
+     "closes_at_mhz": 159.8,
+     "critical_path_ns": 6.2566,
+     "parasitics": "extracted from the routed geometry",
+     "path_ratio_vs_tt": 1.821,
+     "rc": 0,
+     "seconds": 1.1,
+     "slack_by_group_ns": {
+      "core_clock": -1.2566
+     },
+     "worst_slack_ns": -1.2566
+    },
+    "tt": {
+     "async_group_slack_ns": null,
+     "closes_at_mhz": 291.1,
+     "critical_path_ns": 3.4353,
+     "parasitics": "extracted from the routed geometry",
+     "rc": 0,
+     "seconds": 0.5,
+     "slack_by_group_ns": {
+      "core_clock": 1.5647
+     },
+     "worst_slack_ns": 1.5647
+    }
+   },
+   "def_bytes": 170860,
+   "name": "zero_gate",
+   "period_ns": 5.0,
+   "routed_def": "/home/user/.cache/pnr/zero_gate/zero_gate.routed.def",
+   "status": "timed"
+  },
+  {
+   "corners": {
+    "ff": {
+     "async_group_slack_ns": null,
+     "closes_at_mhz": 166.4,
+     "critical_path_ns": 6.0088,
+     "parasitics": "extracted from the routed geometry",
+     "path_ratio_vs_tt": 0.638,
+     "rc": 0,
+     "seconds": 1.4,
+     "slack_by_group_ns": {
+      "core_clock": -1.0088
+     },
+     "worst_slack_ns": -1.0088
+    },
+    "ss": {
+     "async_group_slack_ns": null,
+     "closes_at_mhz": 50.9,
+     "critical_path_ns": 19.665,
+     "parasitics": "extracted from the routed geometry",
+     "path_ratio_vs_tt": 2.089,
+     "rc": 0,
+     "seconds": 1.4,
+     "slack_by_group_ns": {
+      "core_clock": -14.665
+     },
+     "worst_slack_ns": -14.665
+    },
+    "tt": {
+     "async_group_slack_ns": null,
+     "closes_at_mhz": 106.2,
+     "critical_path_ns": 9.4143,
+     "parasitics": "extracted from the routed geometry",
+     "rc": 0,
+     "seconds": 0.7,
+     "slack_by_group_ns": {
+      "core_clock": -4.4143
+     },
+     "worst_slack_ns": -4.4143
+    }
+   },
+   "def_bytes": 571731,
+   "name": "mac_pe",
+   "period_ns": 5.0,
+   "routed_def": "/home/user/.cache/pnr/mac_pe/mac_pe.routed.def",
+   "status": "timed"
+  },
+  {
+   "corners": {
+    "ff": {
+     "async_group_slack_ns": null,
+     "closes_at_mhz": 412.9,
+     "critical_path_ns": 2.4219,
+     "parasitics": "extracted from the routed geometry",
+     "path_ratio_vs_tt": 0.621,
+     "rc": 0,
+     "seconds": 1.1,
+     "slack_by_group_ns": {
+      "core_clock": 2.5781
+     },
+     "worst_slack_ns": 2.5781
+    },
+    "ss": {
+     "async_group_slack_ns": null,
+     "closes_at_mhz": 116.3,
+     "critical_path_ns": 8.6013,
+     "parasitics": "extracted from the routed geometry",
+     "path_ratio_vs_tt": 2.206,
+     "rc": 0,
+     "seconds": 1.2,
+     "slack_by_group_ns": {
+      "core_clock": -3.6013
+     },
+     "worst_slack_ns": -3.6013
+    },
+    "tt": {
+     "async_group_slack_ns": null,
+     "closes_at_mhz": 256.5,
+     "critical_path_ns": 3.899,
+     "parasitics": "extracted from the routed geometry",
+     "rc": 0,
+     "seconds": 0.6,
+     "slack_by_group_ns": {
+      "core_clock": 1.101
+     },
+     "worst_slack_ns": 1.101
+    }
+   },
+   "def_bytes": 216635,
+   "name": "deep_acc",
+   "period_ns": 5.0,
+   "routed_def": "/home/user/.cache/pnr/deep_acc/deep_acc.routed.def",
+   "status": "timed"
+  },
+  {
+   "corners": {
+    "ff": {
+     "async_group_slack_ns": null,
+     "closes_at_mhz": 366.2,
+     "critical_path_ns": 2.7304,
+     "parasitics": "extracted from the routed geometry",
+     "path_ratio_vs_tt": 0.781,
+     "rc": 0,
+     "seconds": 1.1,
+     "slack_by_group_ns": {
+      "core_clock": 2.2696
+     },
+     "worst_slack_ns": 2.2696
+    },
+    "ss": {
+     "async_group_slack_ns": null,
+     "closes_at_mhz": 136.2,
+     "critical_path_ns": 7.3415,
+     "parasitics": "extracted from the routed geometry",
+     "path_ratio_vs_tt": 2.1,
+     "rc": 0,
+     "seconds": 1.1,
+     "slack_by_group_ns": {
+      "core_clock": -2.3415
+     },
+     "worst_slack_ns": -2.3415
+    },
+    "tt": {
+     "async_group_slack_ns": null,
+     "closes_at_mhz": 286.0,
+     "critical_path_ns": 3.4964,
+     "parasitics": "extracted from the routed geometry",
+     "rc": 0,
+     "seconds": 0.5,
+     "slack_by_group_ns": {
+      "core_clock": 1.5036
+     },
+     "worst_slack_ns": 1.5036
+    }
+   },
+   "def_bytes": 225879,
+   "name": "skew_fifo",
+   "period_ns": 5.0,
+   "routed_def": "/home/user/.cache/pnr/skew_fifo/skew_fifo.routed.def",
+   "status": "timed"
+  },
+  {
+   "corners": {
+    "ff": {
+     "async_group_slack_ns": null,
+     "closes_at_mhz": 289.6,
+     "critical_path_ns": 3.4536,
+     "parasitics": "extracted from the routed geometry",
+     "path_ratio_vs_tt": 0.779,
+     "rc": 0,
+     "seconds": 1.4,
+     "slack_by_group_ns": {
+      "core_clock": 1.5464
+     },
+     "worst_slack_ns": 1.5464
+    },
+    "ss": {
+     "async_group_slack_ns": null,
+     "closes_at_mhz": 108.7,
+     "critical_path_ns": 9.2015,
+     "parasitics": "extracted from the routed geometry",
+     "path_ratio_vs_tt": 2.077,
+     "rc": 0,
+     "seconds": 1.4,
+     "slack_by_group_ns": {
+      "core_clock": -4.2015
+     },
+     "worst_slack_ns": -4.2015
+    },
+    "tt": {
+     "async_group_slack_ns": null,
+     "closes_at_mhz": 225.7,
+     "critical_path_ns": 4.4308,
+     "parasitics": "extracted from the routed geometry",
+     "rc": 0,
+     "seconds": 0.9,
+     "slack_by_group_ns": {
+      "core_clock": 0.5692
+     },
+     "worst_slack_ns": 0.5692
+    }
+   },
+   "def_bytes": 1181032,
+   "name": "conv_window",
+   "period_ns": 5.0,
+   "routed_def": "/home/user/.cache/pnr/conv_window/conv_window.routed.def",
+   "status": "timed"
+  },
+  {
+   "corners": {
+    "ff": {
+     "async_group_slack_ns": null,
+     "closes_at_mhz": 92.3,
+     "critical_path_ns": 10.8325,
+     "parasitics": "extracted from the routed geometry",
+     "path_ratio_vs_tt": 0.614,
+     "rc": 0,
+     "seconds": 2.4,
+     "slack_by_group_ns": {
+      "core_clock": -5.8325
+     },
+     "worst_slack_ns": -5.8325
+    },
+    "ss": {
+     "async_group_slack_ns": null,
+     "closes_at_mhz": 26.3,
+     "critical_path_ns": 37.9768,
+     "parasitics": "extracted from the routed geometry",
+     "path_ratio_vs_tt": 2.152,
+     "rc": 0,
+     "seconds": 2.4,
+     "slack_by_group_ns": {
+      "core_clock": -32.9768
+     },
+     "worst_slack_ns": -32.9768
+    },
+    "tt": {
+     "async_group_slack_ns": null,
+     "closes_at_mhz": 56.7,
+     "critical_path_ns": 17.6478,
+     "parasitics": "extracted from the routed geometry",
+     "rc": 0,
+     "seconds": 1.9,
+     "slack_by_group_ns": {
+      "core_clock": -12.6478
+     },
+     "worst_slack_ns": -12.6478
+    }
+   },
+   "def_bytes": 3841841,
+   "name": "requant_unit",
+   "period_ns": 5.0,
+   "routed_def": "/home/user/.cache/pnr/requant_unit/requant_unit.routed.def",
+   "status": "timed"
+  },
+  {
+   "corners": {
+    "ff": {
+     "async_group_slack_ns": null,
+     "closes_at_mhz": 181.0,
+     "critical_path_ns": 5.5253,
+     "parasitics": "extracted from the routed geometry",
+     "path_ratio_vs_tt": 0.742,
+     "rc": 0,
+     "seconds": 2.0,
+     "slack_by_group_ns": {
+      "core_clock": -0.5253
+     },
+     "worst_slack_ns": -0.5253
+    },
+    "ss": {
+     "async_group_slack_ns": null,
+     "closes_at_mhz": 52.2,
+     "critical_path_ns": 19.1704,
+     "parasitics": "extracted from the routed geometry",
+     "path_ratio_vs_tt": 2.575,
+     "rc": 0,
+     "seconds": 2.0,
+     "slack_by_group_ns": {
+      "core_clock": -14.1704
+     },
+     "worst_slack_ns": -14.1704
+    },
+    "tt": {
+     "async_group_slack_ns": null,
+     "closes_at_mhz": 134.3,
+     "critical_path_ns": 7.4443,
+     "parasitics": "extracted from the routed geometry",
+     "rc": 0,
+     "seconds": 1.5,
+     "slack_by_group_ns": {
+      "core_clock": -2.4443
+     },
+     "worst_slack_ns": -2.4443
+    }
+   },
+   "def_bytes": 3044720,
+   "name": "dma_ctrl",
+   "period_ns": 5.0,
+   "routed_def": "/home/user/.cache/pnr/dma_ctrl/dma_ctrl.routed.def",
+   "status": "timed"
+  },
+  {
+   "corners": {
+    "ff": {
+     "async_group_slack_ns": null,
+     "closes_at_mhz": 146.8,
+     "critical_path_ns": 6.8115,
+     "parasitics": "extracted from the routed geometry",
+     "path_ratio_vs_tt": 0.554,
+     "rc": 0,
+     "seconds": 2.1,
+     "slack_by_group_ns": {
+      "core_clock": 13.1885
+     },
+     "worst_slack_ns": 13.1885
+    },
+    "ss": {
+     "async_group_slack_ns": null,
+     "closes_at_mhz": 34.8,
+     "critical_path_ns": 28.7258,
+     "parasitics": "extracted from the routed geometry",
+     "path_ratio_vs_tt": 2.335,
+     "rc": 0,
+     "seconds": 2.1,
+     "slack_by_group_ns": {
+      "core_clock": -8.7258
+     },
+     "worst_slack_ns": -8.7258
+    },
+    "tt": {
+     "async_group_slack_ns": null,
+     "closes_at_mhz": 81.3,
+     "critical_path_ns": 12.3004,
+     "parasitics": "extracted from the routed geometry",
+     "rc": 0,
+     "seconds": 1.5,
+     "slack_by_group_ns": {
+      "core_clock": 7.6996
+     },
+     "worst_slack_ns": 7.6996
+    }
+   },
+   "def_bytes": 3378290,
+   "name": "probe_n2",
+   "period_ns": 20.0,
+   "routed_def": "/home/user/.cache/pnr/probe_n2/probe_n2.routed.def",
+   "status": "timed"
+  }
+ ],
+ "caveats": {
+  "not_signoff": "no crosstalk, no OCV derate, no on-chip variation margin, one RC corner per process corner",
+  "pdn": "the DEF has no power grid or tap cells, so these are signal-path numbers",
+  "power": "not re-measured here; activity-annotated power is a separate open gap"
+ },
+ "generated": "2026-12-29T08:33:05Z",
+ "method": {
+  "clock": "propagated from the routed clock tree; no clock uncertainty added",
+  "fmax": "1000 / (period - worst clocked slack), an ideal-period extrapolation",
+  "geometry": "the DEF written by experiments/phase16_pnr.py, unmodified",
+  "parasitics": "OpenRCX pattern rules: nom for tt, max for ss, min for ff",
+  "target": "each block's routed period, so the rows are comparable with the PnR report"
+ },
+ "reported_slack": "worst clocked slack per corner; the async reset recovery group is kept separately and false pathed by both the route stage and this one",
+ "summary": {
+  "blocks_timed": 8,
+  "ss_over_tt_path_ratio": {
+   "max": 2.575,
+   "median": 2.152,
+   "min": 1.821,
+   "n": 8
+  }
+ },
+ "tier": "sta",
+ "tool": {
+  "openroad": "/home/user/.cache/mamba/envs/pnr/bin/openroad",
+  "pdk": "/home/user/.cache/mamba/envs/pnr/share/pdk/sky130A"
+ },
+ "what": "corner STA on the routed DEF: wire RC extracted from the routed geometry with OpenRCX, one propagated clock tree, the three process corners"
+}

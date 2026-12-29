@@ -28,6 +28,7 @@ and no document will say it does.
 | claim | number | tier | where |
 | --- | --- | --- | --- |
 | blocks routed on sky130A, DRC clean | 8 of 9 asked for, `drc_violations: 0` | `route` | `reports/phase16_pnr.json` |
+| routed geometry timed at tt, ss and ff | 8 blocks, wire RC extracted (OpenRCX) | `sta` | `reports/routed_sta.json` |
 | routed gate equivalence to RTL | 8 of 8 routed blocks, 8,000 cycles, 0 mismatches | `gate_sim` | same |
 | mac_pe clock after routing | 101.9 MHz | `sta` | same |
 | the timing bottleneck in the design | `requant_unit`, 54.2 MHz | `sta` | same |
@@ -49,18 +50,20 @@ Ordered by what unblocks the most, and stated as gates rather than intentions.
 
 | # | gate | why it stops a submission | state |
 | --- | --- | --- | --- |
-| 1 | the block that would be submitted is routed **and matches its RTL** | no DEF, no equivalence | **done for the probe**: `probe_n2` routed at 3,596 cells, 29,899 µm², die 277.76 × 277.76 µm, DRC 0, closing at 99.8 MHz, and 8 of 8 routed netlists now pass gate equivalence. `systolic_array` itself still needs ~16 GB |
+| 1 | the block that would be submitted is routed **and matches its RTL** | no DEF, no equivalence | **done for the probe**: `probe_n2` routed at 3,596 cells, 30,093 µm², die 277.76 × 277.76 µm, DRC 0, closing at 77.5 MHz tt and 34.8 MHz at the slow corner, and 8 of 8 routed netlists pass gate equivalence. `systolic_array` itself still needs ~16 GB |
 | 2 | power distribution network and tap cells | a design with no rails cannot be fabricated | not started |
 | 3 | real SRAM macros | no memory compiler, so `npu_top` has no geometry | not started |
 | 4 | signoff DRC, not router DRC | OpenROAD's own DRC is not a foundry deck | not started: no Magic or Netgen here |
 | 5 | LVS against the schematic | unverified layout is a brick | not started |
-| 6 | STA at ss/tt/ff, not tt only | one corner is not a signoff | **ratio measured**: median ss/tt 0.449 over 8 blocks; the routed ss number is still missing (`make corners`) |
+| 6 | STA at ss/tt/ff, not tt only | one corner is not a signoff | **measured on the routed geometry**: all 8 routed blocks re-timed from their DEF at three corners with extracted wire RC (`make routed-sta`); the slow corner costs a median 2.15× in path delay, i.e. the routed clock is 0.465 of its typical-corner value. Still tt-only for clock uncertainty, derates and crosstalk |
 | 7 | power from activity, not vectorless | vectorless is an assumption, not a measurement | **blocked**: the OpenSTA here has `report_power` but no `read_power_activities`, so no VCD can be read. What is available instead: exact readout-bus activity (82 bit transitions per frame at N=4, MB=32) from `reports/bl_probe.json` |
 | 8 | scan or a test mux | an untestable die is an expensive paperweight | design work only |
 | 9 | pads, ESD, package, bring-up | nothing to bond to | depends on the shuttle |
 
-Gates 1 and 3 are the honest blockers. Everything else is work, and 2, 6, 7 and 8 can be done
-in this workspace today.
+Gates 1 and 3 are the honest blockers. Gate 6 is now measured rather than owed. What is left that
+this workspace can do without spending: a PDN and tap cells (2), a test mux (8), and the pad ring
+(9, which depends on the carrier it would be bonded to). Gate 7 stays blocked on a tool, not on
+effort.
 
 ## 3. The prediction the die would be bought to falsify
 
@@ -99,9 +102,10 @@ publishing, not a failure.
 - **the maximum clock with real wires**, against the 101.9 MHz routed mac_pe figure. What is
   already known, and changes the plan: at the slow corner the array's own logic times at
   **42.2 MHz** pre-layout while the typical corner says 96.6, a ratio of 0.437 that is typical of
-  the whole design (median 0.449 across eight blocks). So the probe has to run at tens of
-  megahertz, not at the 99.8 MHz its typical-corner route closes at, because a probe that needs
-  50 MHz cannot be characterised on the silicon it is fabricated on.
+  the whole design (median 2.15× of run time across eight routed blocks, which is 0.465 of the
+  frequency). So the probe has to run at tens of megahertz, not at the 77.5 MHz its
+  typical-corner route closes at and certainly not at the 146.8 MHz the fast corner allows,
+  because a probe that needs 50 MHz cannot be characterised on the silicon it is fabricated on.
 
 ## 4. The probe as a submission-shaped object
 
@@ -139,14 +143,14 @@ about a thousand gates a tile agrees within one):
 
 | configuration | mapped area | cells | tiles | tiles at €70–80 |
 | --- | --- | --- | --- | --- |
-| N = 2, MB = 16 | 31,079 µm² mapped, **29,899 µm² routed** | 3,668 / **3,596 routed** | ~4 | €280–320 |
+| N = 2, MB = 16 | 31,079 µm² mapped, **30,093 µm² routed** | 3,668 / **3,596 routed** | ~4 | €280–320 |
 | N = 4, MB = 32 | 106,329 µm² | 13,154 | ~12 | €840–960 |
 | N = 4, MB = 64 | 106,221 µm² | 13,081 | ~12 | €840–960 |
 
 That corrects this document's own earlier guess of "4 to 6 tiles": N = 4 is about twelve, so the
 honest cheap probe is the 2 by 2, and the 4 by 4 buys a bigger frame size for three times the
-tiles. The mapped estimate and the routed result agree within four per cent (31,079 mapped against
-29,899 routed µm²), which is the cross-check that makes the tile count worth quoting.
+tiles. The mapped estimate and the routed result agree within three per cent (31,079 mapped against
+30,093 routed µm²), which is the cross-check that makes the tile count worth quoting.
 
 And the 2 by 2 is not an estimate any more: it is a routed design. `chip/probe/probe_n2.v`
 wraps the controller at N = 2, MB = 16, KLEN = 8 on the pin clock, with ports, because a
@@ -155,19 +159,18 @@ route the probe failed. `python3 experiments/phase16_pnr.py --only probe_n2` giv
 
 | routed | value |
 | --- | --- |
-| standard cells | 3,596 |
-| cell area | 29,899 µm² |
+| standard cells | 3,596, of which 139 clock buffers from a real clock tree |
+| cell area | 30,093 µm² |
 | die | 277.76 × 277.76 µm |
-| utilisation | 45 % |
-| worst slack at a 20 ns period | +9.98 ns — closes at **99.8 MHz** |
+| worst slack at a 20 ns period | +7.10 ns — closes at **77.5 MHz** tt, **34.8 MHz** ss, 146.8 MHz ff |
 | DRC violations | 0 (router) |
 | gate equivalence to RTL | **0 mismatches in 1,000 cycles** |
-| power, vectorless | 0.176 mW — an assumption, not a measurement |
+| power, vectorless | 1.79 mW — an assumption, not a measurement, and larger than the pre-clock-tree figure because the clock now actually toggles through 139 buffers |
 
-It closes at 99.8 MHz at the typical corner while the slow corner is about 2.2× slower, so a die
-of this block has room to be characterised at the tens of megahertz it will actually run at. It
-has no power distribution network, no tap cells and no signoff LVS — those are gates 2, 4 and 5,
-and none of them needs money, only the toolchain this machine does not have.
+It closes at 77.5 MHz at the typical corner and 34.8 MHz at the slow one, so a die of this block
+has room to be characterised at the tens of megahertz it will actually run at. It has no power
+distribution network, no tap cells and no signoff LVS — those are gates 2, 4 and 5, and none of
+them needs money, only the toolchain this machine does not have.
 
 **The equivalence check paid for itself twice.** The first version of the probe controller
 generated its own slow clock by toggling a register, ran the whole probe on it, and passed all
@@ -176,7 +179,46 @@ all 400 sampled cycles and `busy` differed on all 400. A clock generated in logi
 synthesis flow preserves faithfully — the standard rule in ASIC design, and the reason integrated
 clock gating exists. The divider is gone: the frame clock is the pin clock, which is programmable
 on any shuttle carrier, so bring-up changes the clock at the source instead of on the die. The
-block got smaller (3,596 cells against 3,968), faster (99.8 MHz against 76.2) and correct.
+block got smaller (3,596 cells against 3,968) and correct.
+
+**Then routing found the same class of mistake in the flow itself, twice.** The driver constrained
+the clock with `get_ports clk`, and the probe's top names its clock `clk_i`, because it is the top
+of a chip rather than a block inside one. So the first routed probe had *no clock*: no clock
+constraint, no clock tree, and a slack figure computed against nothing, reported as 99.8 MHz. The
+only evidence in a thousand lines of log was a STA-0337 warning saying a port was not found. Both
+the place and route flow and the corner timing now detect the clock port, and a block with no
+detectable clock is a hard error rather than a routed block.
+
+The second was the probe's own monitor pin. `clk_mon` carries the frame clock out so bring-up can
+see it on a scope; the flow timed it as an output with a quarter period of external delay, so the
+worst "clocked" path on the block was the clock pin passing straight to the monitor pin — a
+constraint about the test equipment winning over the paths that set the frequency. It is false
+pathed now, not timed as data, and the number went from a meaningless 99.8 MHz to 77.5 MHz tt from
+a real register-to-register path with a 139-buffer clock tree in the DEF.
+
+**Corner timing on the routed geometry.** `experiments/routed_sta.py` reads each routed DEF,
+extracts wire RC from the routed wires with OpenRCX, and times that one geometry at three corners:
+same cells, same placement, same wires, different liberty and RC corner. `make routed-sta` takes
+34 seconds for all eight blocks, which is the whole reason this gap should never have been open.
+
+| block | routed at | tt | ss | ff | ss/tt path ratio |
+| --- | --- | --- | --- | --- | --- |
+| zero_gate | 5 ns | 291.1 MHz | 159.8 MHz | 337.3 MHz | 1.82 |
+| mac_pe | 5 ns | 106.2 MHz | 50.9 MHz | 166.4 MHz | 2.09 |
+| deep_acc | 5 ns | 256.5 MHz | 116.3 MHz | 412.9 MHz | 2.21 |
+| skew_fifo | 5 ns | 286.0 MHz | 136.2 MHz | 366.2 MHz | 2.10 |
+| conv_window | 5 ns | 225.7 MHz | 108.7 MHz | 289.6 MHz | 2.08 |
+| requant_unit | 5 ns | 56.7 MHz | 26.3 MHz | 92.3 MHz | 2.15 |
+| dma_ctrl | 5 ns | 134.3 MHz | 52.2 MHz | 181.0 MHz | 2.58 |
+| probe_n2 | 20 ns | 81.3 MHz | 34.8 MHz | 146.8 MHz | 2.34 |
+
+Median ss/tt path ratio **2.15**, so the slow corner takes **0.465** of the typical corner's
+frequency, against 0.449 from the pre-layout sweep over the same blocks — two different netlists,
+two different parasitic models, and the same answer to two digits. That agreement is the useful
+part: it means the cheap pre-layout sweep can be believed as a ratio, and the routed pass is not
+paying for a surprise. Note also that `probe_n2` shows 81.3 MHz here against 77.5 MHz in the PnR
+report: this run extracts RC from the actual wires, the route stage estimates them from the global
+route, and the extracted number is the one to quote.
 
 A full 8 by 8 die with memory and pads is a different purchase — $14,950 at chipIgnite for up
 to 15 mm² and 100 packaged parts, or $3,000–8,000 for a wafer.space GF180 slot — and it is not

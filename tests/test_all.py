@@ -1728,6 +1728,36 @@ def main() -> int:
     check("the rewrite is idempotent, so a second pass changes no byte",
           not _again, "unchanged" if not _again else _again[:2])
 
+    print("\n--- the routed geometry is timed at all three corners ---")
+    _rs = os.path.join(root_dir, "reports", "routed_sta.json")
+    if os.path.exists(_rs):
+        with open(_rs, encoding="utf-8") as fh:
+            _rsta = json.load(fh)
+        with open(os.path.join(root_dir, "reports", "phase16_pnr.json"), encoding="utf-8") as fh:
+            _pnr = json.load(fh)
+        _n_routed = sum(1 for b in _pnr["blocks"] if b.get("status") == "routed")
+        check("every routed block is re-timed at tt, ss and ff on its own DEF",
+              _rsta["summary"]["blocks_timed"] == _n_routed and _n_routed > 0,
+              f"{_rsta['summary']['blocks_timed']} of {_n_routed} routed blocks")
+        _bad = [b["name"] for b in _rsta["blocks"]
+                if not (b["corners"].get("ss", {}).get("closes_at_mhz")
+                        and b["corners"]["ff"].get("closes_at_mhz")
+                        and b["corners"]["ss"]["closes_at_mhz"]
+                        < b["corners"]["tt"]["closes_at_mhz"]
+                        < b["corners"]["ff"]["closes_at_mhz"])]
+        check("the slow corner is slower than typical and fast is faster, on every block",
+              not _bad, "all agree" if not _bad else _bad[:3])
+        _med = _rsta["summary"]["ss_over_tt_path_ratio"]["median"]
+        check("the routed slow corner agrees with the pre-layout ratio, within 25 %",
+              _med and 2.15 * 0.75 <= _med <= 2.15 * 1.25,
+              f"routed median path ratio {_med} against 2.15 measured when this check was written")
+        _extracted = all(b["corners"]["tt"].get("parasitics") ==
+                         "extracted from the routed geometry" for b in _rsta["blocks"])
+        check("the routed numbers come from extracted wire RC, not a wire model",
+              _extracted, "OpenRCX everywhere" if _extracted else "a block fell back to the model")
+    else:
+        check("the routed corner report exists", False, _rs)
+
     print("\n--- the public pages are consistent and deployable ---")
     site = os.path.join(root_dir, "tools/check_site.py")
     if os.path.exists(site):

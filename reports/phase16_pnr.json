@@ -39,7 +39,7 @@
    "period_ns": 5.0,
    "place": {
     "rc": 0,
-    "seconds": 49.7
+    "seconds": 44.6
    },
    "placed_cells": 407,
    "power_w": {
@@ -50,10 +50,10 @@
    },
    "route": {
     "rc": 0,
-    "seconds": 29.1
+    "seconds": 27.0
    },
    "routed": true,
-   "seconds_total": 79.3,
+   "seconds_total": 72.0,
    "slack_by_group_ns": {
     "core_clock": 1.2552
    },
@@ -62,19 +62,19 @@
    ],
    "stages": {
     "finish": {
-     "done_ms": 12,
+     "done_ms": 3,
      "error": null
     },
     "route": {
-     "done_ms": 28391,
+     "done_ms": 26390,
      "error": null
     },
     "timing": {
-     "done_ms": 36,
+     "done_ms": 18,
      "error": null
     },
     "write": {
-     "done_ms": 12,
+     "done_ms": 4,
      "error": null
     }
    },
@@ -82,7 +82,7 @@
    "std_cells": 145,
    "synth": {
     "rc": 0,
-    "seconds": 0.5
+    "seconds": 0.4
    },
    "timed": true,
    "util_target": 0.45,
@@ -690,12 +690,12 @@
    "worst_slack_ns": -5.0016
   },
   {
-   "area_um2": 29899.0,
+   "area_um2": 30093.0,
    "async_group_slack_ns": null,
    "cell_area_um2": 29898.6752,
-   "closes_at_mhz": 99.8,
+   "closes_at_mhz": 77.5,
    "closes_at_target": true,
-   "critical_path_ns": 10.021,
+   "critical_path_ns": 12.899,
    "die_um": [
     277.76,
     277.76
@@ -722,29 +722,29 @@
      "clk_mon"
     ]
    },
-   "hpwl_um": 62325.2,
+   "hpwl_um": 64671.7,
    "name": "probe_n2",
-   "nets": 3608,
+   "nets": 3657,
    "period_ns": 20.0,
    "place": {
     "rc": 0,
-    "seconds": 46.4
+    "seconds": 51.8
    },
-   "placed_cells": 9468,
+   "placed_cells": 9511,
    "power_w": {
-    "internal": 8.32e-05,
-    "leakage": 1.11e-08,
-    "switching": 9.31e-05,
-    "total": 0.000176
+    "internal": 0.00121,
+    "leakage": 1.12e-08,
+    "switching": 0.00058,
+    "total": 0.00179
    },
    "route": {
     "rc": 0,
-    "seconds": 354.3
+    "seconds": 419.8
    },
    "routed": true,
-   "seconds_total": 403.3,
+   "seconds_total": 474.6,
    "slack_by_group_ns": {
-    "core_clock": 9.9791
+    "core_clock": 7.1005
    },
    "sources": [
     "chip/probe/probe_n2.v",
@@ -755,19 +755,19 @@
    ],
    "stages": {
     "finish": {
-     "done_ms": 30,
+     "done_ms": 32,
      "error": null
     },
     "route": {
-     "done_ms": 353237,
+     "done_ms": 418778,
      "error": null
     },
     "timing": {
-     "done_ms": 298,
+     "done_ms": 324,
      "error": null
     },
     "write": {
-     "done_ms": 49,
+     "done_ms": 53,
      "error": null
     }
    },
@@ -775,17 +775,17 @@
    "std_cells": 3596,
    "synth": {
     "rc": 0,
-    "seconds": 2.6
+    "seconds": 3.0
    },
    "timed": true,
    "util_target": 0.45,
-   "utilization_pct": 45,
-   "worst_slack_ns": 9.9791
+   "utilization_pct": 46,
+   "worst_slack_ns": 7.1005
   }
  ],
  "caveats": {
   "memories": "no macro LEF/LIB, so the memory blocks and npu_top are not here",
-  "parasitics": "set_wire_rc against the routed topology, not RCX: this OpenROAD build has no OpenRCX, so the timing is post route but the RCs are estimated rather than extracted",
+  "parasitics": "the timing here is post route but the RCs come from estimate_parasitics -global_routing, not a field solve. This OpenROAD build does have OpenRCX: experiments/routed_sta.py re-times the same DEF at tt, ss and ff with wire RC extracted from the routed geometry, and that report is the one to quote",
   "pdn": "no power distribution network and no tap cells: rails would need a PDN grid and this flow does not place one, so the DEF is a signal routing result and not a tapeout candidate",
   "power": "OpenSTA vectorless with the default activity assumption; the clock network is real, the switching activity is not annotated from a VCD"
  },
@@ -796,7 +796,7 @@
   "cycles": 8000,
   "mismatches": 0
  },
- "generated": "2026-12-29T08:02:48Z",
+ "generated": "2026-12-29T08:32:28Z",
  "milestone": "M8",
  "not_routable": [
   {
@@ -819,7 +819,7 @@
   "pdk": "/home/user/.cache/mamba/envs/pnr/share/pdk/sky130A"
  },
  "totals": {
-  "area_um2": 113854.0,
+  "area_um2": 114048.0,
   "drc_violations": 0,
   "std_cells": 12656
  },

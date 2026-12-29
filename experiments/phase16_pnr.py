@@ -378,9 +378,11 @@ def main(argv=None) -> int:
             "drc_violations": sum(r.get("drc_violations") or 0 for r in routed),
         },
         "caveats": {
-            "parasitics": "set_wire_rc against the routed topology, not RCX: this OpenROAD "
-                          "build has no OpenRCX, so the timing is post route but the RCs "
-                          "are estimated rather than extracted",
+            "parasitics": "the timing here is post route but the RCs come from "
+                          "estimate_parasitics -global_routing, not a field solve. This "
+                          "OpenROAD build does have OpenRCX: experiments/routed_sta.py "
+                          "re-times the same DEF at tt, ss and ff with wire RC extracted "
+                          "from the routed geometry, and that report is the one to quote",
             "power": "OpenSTA vectorless with the default activity assumption; the clock "
                      "network is real, the switching activity is not annotated from a VCD",
             "memories": "no macro LEF/LIB, so the memory blocks and npu_top are not here",

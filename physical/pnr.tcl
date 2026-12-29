@@ -47,17 +47,74 @@ read_lef $::env(LEF_TECH)
 read_lef $::env(LEF_CELLS)
 read_liberty $::env(LIB)
 
+# A block names its clock whatever its author called it. `chip/rtl` uses clk, the probe wrapper
+# uses clk_i because it is the top of a chip rather than a block inside one, and this flow used to
+# look only for `clk` -- so `probe_n2` was placed, routed, and timed with *no clock at all*, and the
+# only sign was a STA-0337 warning between two thousand lines of log. A routed block with no clock
+# tree is not a routed block, so the port is detected and its absence is fatal.
+proc pick_port {patterns} {
+    foreach p $patterns {
+        if {![catch {get_ports $p} r] && [llength $r]} { return [lindex $r 0] }
+    }
+    return ""
+}
+
+proc clock_port {} {
+    set p [pick_port {clk clk_i CLK clk_in clock clk_pad}]
+    if {$p eq ""} { set p [pick_port {*clk*}] }
+    if {$p eq ""} { error "no clock port: the flow cannot time or clock-tree a block without one" }
+    return $p
+}
+
+proc reset_port {} {
+    set p [pick_port {rst_n rst_n_i rst_ni rst arst_n reset_n}]
+    if {$p eq ""} { set p [pick_port {*rst*}] }
+    return $p
+}
+
+# A clock brought out on a pin is a clock, not data. The probe has one (`clk_mon`, so bring-up can
+# see the frame clock on a scope) and the first run of this flow timed it as an output with a
+# quarter period of external delay -- so the worst "clocked" path on the whole block was the clock
+# pin passing signal straight to the monitor pin, and the register to register paths that decide
+# the frequency sat behind it in the report. It is declared as a generated clock and false pathed
+# to itself, which is what it is.
+proc clock_outputs {} {
+    set r {}
+    foreach p [all_outputs] {
+        catch {get_full_name $p} n
+        if {[regexp {clk_mon|clk_o|^clk$} $n]} { lappend r $p }
+    }
+    return $r
+}
+
 proc constrain {period} {
-    create_clock -name core_clock -period $period [get_ports clk]
+    set clk_port [clock_port]
+    catch {get_full_name $clk_port} clk_name
+    puts "STAGE clock port $clk_name, period $period ns"
+    create_clock -name core_clock -period $period $clk_port
     set ins [all_inputs]
-    set clk_port [get_ports clk]
     set ins [lsearch -all -inline -not -glob $ins $clk_port]
     set_input_delay  -clock core_clock [expr {$period * 0.25}] $ins
-    set_output_delay -clock core_clock [expr {$period * 0.25}] [all_outputs]
-    set_load 0.05 [all_outputs]
+    set couts [clock_outputs]
+    set outs {}
+    foreach p [all_outputs] {
+        if {[lsearch -exact $couts $p] < 0} { lappend outs $p }
+    }
+    if {[llength $couts]} {
+        catch {get_full_name [lindex $couts 0]} cout_name
+        puts "STAGE clock output $cout_name, unchecked as data: it is the frame clock on a pin"
+        # No `create_generated_clock` here. Declaring the pin a clock makes TritonCTS try to buffer
+        # *at* it, and on this build that is a segfault in dbInst::setSourceType -- a crash, not a
+        # timing result. The pin is false pathed instead: it carries the clock the host supplies,
+        # the scope reads it, and timing it against itself measured nothing.
+        set_false_path -to $couts
+    }
+    set_output_delay -clock core_clock [expr {$period * 0.25}] $outs
+    set_load 0.05 $outs
     # reset is asynchronous: recovery and removal are not data paths, and timing them
     # against the clock is how a false violation gets into a report
-    catch {set_false_path -from [get_ports rst_n]}
+    set rst [reset_port]
+    if {$rst ne ""} { catch {set_false_path -from $rst} }
 }
 
 proc post_route_reports {out} {
