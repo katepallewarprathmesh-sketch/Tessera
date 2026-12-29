@@ -27,8 +27,8 @@ and no document will say it does.
 
 | claim | number | tier | where |
 | --- | --- | --- | --- |
-| blocks routed on sky130A, DRC clean | 7 of 8, `drc_violations: 0` | `route` | `reports/phase16_pnr.json` |
-| routed gate equivalence to RTL | 7,000 cycles, 0 mismatches | `gate_sim` | same |
+| blocks routed on sky130A, DRC clean | 8 of 9 asked for, `drc_violations: 0` | `route` | `reports/phase16_pnr.json` |
+| routed gate equivalence to RTL | 8 of 8 routed blocks, 8,000 cycles, 0 mismatches | `gate_sim` | same |
 | mac_pe clock after routing | 101.9 MHz | `sta` | same |
 | the timing bottleneck in the design | `requant_unit`, 54.2 MHz | `sta` | same |
 | mapped logic, whole NPU | 530,327 µm² | `synth` | `reports/phase11_ppa.json` |
@@ -99,9 +99,9 @@ publishing, not a failure.
 - **the maximum clock with real wires**, against the 101.9 MHz routed mac_pe figure. What is
   already known, and changes the plan: at the slow corner the array's own logic times at
   **42.2 MHz** pre-layout while the typical corner says 96.6, a ratio of 0.437 that is typical of
-  the whole design (median 0.449 across eight blocks). So the probe's clock divider must work
-  well under 40 MHz, because a probe that needs 50 MHz cannot be characterised on the silicon it
-  is fabricated on.
+  the whole design (median 0.449 across eight blocks). So the probe has to run at tens of
+  megahertz, not at the 99.8 MHz its typical-corner route closes at, because a probe that needs
+  50 MHz cannot be characterised on the silicon it is fabricated on.
 
 ## 4. The probe as a submission-shaped object
 
@@ -111,25 +111,27 @@ closed-form stimulus, a capture register, a readout counter. It instantiates
 simulated, not a reimplementation of it.
 
 The chip-facing half of that already exists and is checked. `chip/probe/bl_probe_ctrl.v` takes
-an eight-bit command byte and returns an eight-bit response one slow cycle later:
+an eight-bit command byte and returns an eight-bit response one cycle later:
 
 | command | meaning |
 | --- | --- |
 | `0x00` | identify, returns `0xA5` |
 | `0x01` | start a frame; a second start while one runs is refused, not queued |
-| `0x02` | status: bit 0 busy, bit 1 done — the latch exists because a done pulse is one slow cycle wide and a host polling fast can miss it |
+| `0x02` | status: bit 0 busy, bit 1 done — the latch exists because a done pulse is one cycle wide and a host polling fast can miss it |
 | `0x03`–`0x08` | the counters: cycles to the last beat, cycles to retire, beats used |
-| `0x09` | the divider exponent, so the host can confirm what it asked for |
+| `0x09` | clock mode; reads `0x00`, because the frame runs on the pin clock (see below) |
 | `0x0A` | which page the frame reads are in |
 | `0x0B`–`0x0E` | page 0 to 3, 240 bytes a page, because an 8 by 8 frame is 256 bytes and the command map runs out of low bytes at 240 |
 | `0x10 + i` | frame byte `i`; past the end reads zero rather than wrapping |
 
-Everything downstream of the pins runs on one divided clock, `clk_i / 2^KDIV`, with the divider
-exponent in a command and the divided clock brought out on `clk_mon` so bring-up can see it on a
-scope. There is no clock-domain crossing in the file, because a divided clock and a host that
-holds its strobe for 2^KDIV cycles need none. Measured in `reports/bl_probe_ctrl.json`: seven
-configurations, including N = 8 at a 256-byte frame read across two pages, all passing, with the
-divider checked against the pin rather than inferred from the frame.
+Everything downstream of the pins runs on `clk_i`, the pin clock, which is brought out on
+`clk_mon` so bring-up can see it on a scope; the testbench asserts `clk_mon === clk_i` on every
+sampled cycle rather than inferring a ratio. There is no clock-domain crossing in the file because
+there is only one clock: a host that wants the probe slower slows the pin, which is a setting on
+any shuttle carrier, not a register on the die. Measured in `reports/bl_probe_ctrl.json`: seven
+configurations on the pin clock, including N = 8 at a 256-byte frame read across two pages, all
+passing. Frames shorter than one command round trip report `pin_cycles: null` with the reason
+recorded, because the counter only runs while the frame is busy.
 
 **What it would cost, measured rather than guessed** (`reports/bl_probe_tiles.json`, tier
 `synth`, from mapped cell area at 50 % tile utilisation — and the shuttle's own guidance of
@@ -143,11 +145,11 @@ about a thousand gates a tile agrees within one):
 
 That corrects this document's own earlier guess of "4 to 6 tiles": N = 4 is about twelve, so the
 honest cheap probe is the 2 by 2, and the 4 by 4 buys a bigger frame size for three times the
-tiles. The mapped estimate and the routed result agree within one per cent (31,079 against
-31,384 µm²), which is the cross-check that makes the tile count worth quoting.
+tiles. The mapped estimate and the routed result agree within four per cent (31,079 mapped against
+29,899 routed µm²), which is the cross-check that makes the tile count worth quoting.
 
 And the 2 by 2 is not an estimate any more: it is a routed design. `chip/probe/probe_n2.v`
-wraps the controller at N = 2, MB = 16, KLEN = 8 on a divided clock, with ports, because a
+wraps the controller at N = 2, MB = 16, KLEN = 8 on the pin clock, with ports, because a
 module with an empty port list cannot be placed at all — which is how the first attempt to
 route the probe failed. `python3 experiments/phase16_pnr.py --only probe_n2` gives:
 

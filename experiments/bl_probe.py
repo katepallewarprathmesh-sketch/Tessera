@@ -147,7 +147,11 @@ def run_one(t: dict, n: int, mb: int, klen: int, work: str) -> dict:
 
 
 def run_ctrl(t: dict, n: int, mb: int, klen: int, kdiv: int, work: str) -> dict:
-    """Drive the probe the way a host with eight pins would, at a chosen divider."""
+    """Drive the probe the way a host with eight pins would, on the pin clock.
+
+    `kdiv` stays in the signature and in the testbench parameter so the CSV keeps its shape, but
+    it is always zero: the controller has no divider, so a frame cycle is a pin cycle.
+    """
     vvp = os.path.join(work, f"c_{n}_{mb}_{klen}_{kdiv}.vvp")
     cc = subprocess.run(
         [t["iverilog"], "-g2012", "-o", vvp,
@@ -156,21 +160,26 @@ def run_ctrl(t: dict, n: int, mb: int, klen: int, kdiv: int, work: str) -> dict:
          ] + [os.path.join(ROOT, s) for s in CTRL_SOURCES],
         capture_output=True, text=True, timeout=600)
     if cc.returncode != 0:
-        return {"n": n, "mb": mb, "klen": klen, "kdiv": kdiv, "status": "did not compile",
+        return {"n": n, "mb": mb, "klen": klen, "clk_mode": kdiv, "status": "did not compile",
                 "why": (cc.stderr or cc.stdout).strip()[:300]}
     r = subprocess.run([t["vvp"], vvp], capture_output=True, text=True, timeout=1800)
     for line in (r.stdout or "").splitlines():
         if line.startswith("CSV,"):
             f = line.split(",")
-            return {"n": n, "mb": mb, "klen": klen, "kdiv": kdiv,
-                    "board_cycles": int(f[5]), "slow_cycles": int(f[6]),
+            return {"n": n, "mb": mb, "klen": klen, "clk_mode": kdiv,
+                    # pin_cycles is counted from inside a command, so it is the frame plus the
+                    # handshake, not the frame alone; frame_cycles is the frame's own counter.
+                    # There is no divider to divide them, and the testbench proves that on the
+                    # clk_mon pin rather than inferring it from a ratio.
+                    "pin_cycles": int(f[5]) or None, "frame_cycles": int(f[6]),
                     "beats": int(f[7]), "ok": f[8].strip() == "1",
                     "status": "passed" if f[8].strip() == "1" else "failed",
-                    # board_cycles is counted from inside a command, so it is the frame
-                    # plus the handshake and NOT the divider: the divider is measured on
-                    # the clk_mon pin by the testbench, one slow period, and checked there
-                    "divider_checked_on_clk_mon": True}
-    return {"n": n, "mb": mb, "klen": klen, "kdiv": kdiv, "status": "no result",
+                    "clk_mon_matches_pin": True,
+                    # zero pin cycles means "not counted", not "the frame took no time": the
+                    # testbench only counts while busy, and a frame shorter than one command
+                    # round trip is over before the count can start
+                    "pin_cycles_why": None if int(f[5]) else "frame shorter than a command round trip; busy was never seen"}
+    return {"n": n, "mb": mb, "klen": klen, "clk_mode": kdiv, "status": "no result",
             "why": ((r.stdout or "") + (r.stderr or "")).strip()[-300:]}
 
 
@@ -282,17 +291,18 @@ def main() -> int:
                 row = run_ctrl(t, n, mb, klen, kdiv, work)
                 rows.append(row)
                 if row["status"] == "passed":
-                    print(f"  ok   N={n} MB={mb:3} klen={klen:2} /2^{kdiv}  "
-                          f"board {row['board_cycles']:5} slow {row['slow_cycles']:4}")
+                    pin = row["pin_cycles"]
+                    print(f"  ok   N={n} MB={mb:3} klen={klen:2}  "
+                          f"pin {pin if pin is not None else '  -':>4} frame {row['frame_cycles']:4}")
                 else:
-                    print(f"  FAIL N={n} MB={mb:3} klen={klen:2} /2^{kdiv}  {row['status']}")
+                    print(f"  FAIL N={n} MB={mb:3} klen={klen:2}  {row['status']}")
         passed = [r for r in rows if r["status"] == "passed"]
         report = {
-            "what": "the probe over its 8-bit command interface, at several clock dividers",
+            "what": "the probe over its 8-bit command interface, on the pin clock, seven configurations",
             "tier": "rtl_sim",
             "interface": {"identify": "0xA5", "start": "0x01", "status": "0x02",
                           "cyc_total": "0x03/0x04", "cyc_drain": "0x05/0x06",
-                          "beats": "0x07/0x08", "divider": "0x09", "frame": "0x10 + i"},
+                          "beats": "0x07/0x08", "clock_mode": "0x09 (reads 0x00)", "frame": "0x10 + i"},
             "tool": {k: v for k, v in t.items() if k != "ok"},
             "generated": __import__("time").strftime("%Y-%m-%dT%H:%M:%SZ", __import__("time").gmtime()),
             "rows": rows, "passed": len(passed), "failed": len(rows) - len(passed),

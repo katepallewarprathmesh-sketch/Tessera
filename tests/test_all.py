@@ -1747,11 +1747,11 @@ def main() -> int:
         tail = (prun.stdout or "").strip().splitlines()
         check("the boundary-law probe predicts the frame it simulates", prun.returncode == 0,
               tail[-1][:70] if tail else "no output")
-        # the same probe driven the way a host with eight pins drives it, at several dividers
+        # the same probe driven the way a host with eight pins drives it, on the pin clock
         crun = subprocess.run([sys.executable, probe, "--ctrl"], cwd=root_dir,
                               capture_output=True, text=True, timeout=1800)
         ctail = (crun.stdout or "").strip().splitlines()
-        check("the probe answers over its eight-pin interface at every divider",
+        check("the probe answers over its eight-pin interface on the pin clock",
               crun.returncode == 0, ctail[-1][:70] if ctail else "no output")
         check("the hardware page states every verified number",
               run.stdout.count("states ") >= 8, f"{run.stdout.count('states ')} numbers")

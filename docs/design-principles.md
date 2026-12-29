@@ -56,8 +56,8 @@ unmodified testbench
   is supposed to satisfy.
 - **Evidence:** `genesis/emit.py` ships `shim.sv` under the hand-written module name so the
   Gen-0 bench drives generated designs; `reports/phase14_network.json` (98.75 % on 400
-  held-out digits, bit exact); `reports/phase16_pnr.json` gate equivalence, 7,000 cycles, 0
-  mismatches; the probe in `chip/probe/` reuses `chip/rtl/systolic_array.v` unmodified.
+  held-out digits, bit exact); `reports/phase16_pnr.json` gate equivalence, 8,000 cycles, 0
+  mismatches across 8 routed blocks; the probe in `chip/probe/` reuses `chip/rtl/systolic_array.v` unmodified.
 - **Enforcement:** `make sim`, `make net`, `make tests`; `experiments/genesis_contracts.py`.
 - **Exceptions:** none.
 

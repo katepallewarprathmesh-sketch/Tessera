@@ -265,8 +265,9 @@ number at all and its 128.1 MHz stays an estimate.
 
 **The netlists are still the RTL.** `physical/gate_equiv.py` puts the behavioural sky130 models
 of the standard cells and the RTL in one simulation, drives both with the same random stimulus and
-compares every output on every edge: 7 of 7 routed netlists, 7,000 cycles, zero mismatches. Place
-and route changed where the logic sits, not what it computes.
+compares every output on every edge: 8 of 8 routed netlists, 8,000 cycles, zero mismatches,
+the boundary-law probe included. Place and route changed where the logic sits, not what it
+computes.
 
 ---
 

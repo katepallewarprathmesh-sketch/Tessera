@@ -4,8 +4,8 @@
 //
 // This checks four things, and the third is the one a die would be bought for:
 //
-//   1. the divider really divides: a frame measured in slow cycles takes
-//      2^KDIV times as many board cycles, counted here on both sides;
+//   1. the clock the host asks for is the clock the chip reports, and the
+//      frame runs on the pin clock: clk_mon is clk_i, cycle for cycle;
 //   2. the command map answers as documented, including refusing a frame while
 //      one is running rather than queueing it silently;
 //   3. the frame that comes back a byte at a time equals the closed-form golden
@@ -29,9 +29,9 @@ module tb_bl_probe_ctrl;
     localparam integer LAT    = 2*N + KLEN - 2;
     localparam integer DIV    = 1 << KDIV;   // 1: the frame clock is the pin clock
     localparam integer HOLD   = 4*DIV + 8;
-    // A frame shorter than one command round trip cannot be caught mid-flight, so the two
-    // checks that need a running frame -- a refused second start, and the divider ratio
-    // measured against the frame -- only run when the frame outlives a command.
+    // A frame shorter than one command round trip cannot be caught mid-flight, so the check
+    // that needs a running frame -- a refused second start -- only runs when the frame
+    // outlives a command.
     localparam integer LONG_FRAME = ((LAT + NBEAT) > (2*HOLD/DIV)) ? 1 : 0;
 
     reg        clk_i = 0;
@@ -77,9 +77,9 @@ module tb_bl_probe_ctrl;
         end
     end
 
-    // One command: the strobe is held for HOLD board cycles, which is more than the
-    // divider needs to see it twice, and left low for HOLD again prev_resp the next one,
-    // so every command is a clean edge and not a level.
+    // One command: the strobe is held for HOLD pin cycles, long enough for the controller
+    // to sample it more than once, and left low for HOLD again before the next one, so every
+    // command is a clean edge and not a level.
     integer prev_resp = 0;
     task send;
         input [7:0] c;
@@ -119,12 +119,11 @@ module tb_bl_probe_ctrl;
     reg [AW-1:0] got;
 
     initial begin
-        // A real reset pulse, 1 -> 0 -> 1. The command interface lives on the divided
-        // clock, and a divided clock has no edge until the divider has run, so a reset
-        // that is never asserted leaves that domain's registers undefined while the
-        // fast domain looks perfectly reset. That mismatch is what the first version of
-        // this testbench hit: the strobe edge detector started at X and swallowed the
-        // first command in the whole simulation.
+        // A real reset pulse, 1 -> 0 -> 1. The command interface is a synchronous FSM on the
+        // pin clock, so a reset that is never asserted leaves its registers undefined and the
+        // strobe edge detector starts at X and swallows the first command in the simulation.
+        // That is what happened here when the FSM ran on a second, derived clock: the two
+        // domains reset differently and the mismatch showed up as a stuck output.
         rst_n_i = 1'b1;
         repeat (3) @(posedge clk_i);
         rst_n_i = 1'b0;
@@ -132,17 +131,20 @@ module tb_bl_probe_ctrl;
         rst_n_i = 1'b1;
         repeat (4) @(posedge clk_i);
 
-        // 1. the divider exponent the host asks for is the one the chip reports
+        // 1. the clock mode the host asks for is the one the chip reports. There is no
+        //    divider left in the design -- a clock generated in logic did not survive the
+        //    routed-netlist equivalence check -- so 0x09 answers zero: a statement about the
+        //    silicon, not a knob that does nothing.
         send(8'h09, r);
-        if (r !== KDIV[7:0]) begin errors = errors + 1; $display("  divider: got %0d", r); end
+        if (r !== 8'h00) begin errors = errors + 1; $display("  clock mode: got %h", r); end
 
         // 2. identify
         send(8'h00, r);
         if (r !== 8'hA5) begin errors = errors + 1; $display("  identify: got %h", r); end
 
-        // 3. status prev_resp any frame: not busy, not done
+        // 3. status before any frame: not busy, not done
         send(8'h02, r);
-        if (r[0] !== 1'b0) begin errors = errors + 1; $display("  busy prev_resp run: %h", r); end
+        if (r[0] !== 1'b0) begin errors = errors + 1; $display("  busy before run: %h", r); end
 
         // 4. start a frame, then ask for a second one while it is running: refused,
         //    not queued, and the running frame is not disturbed
@@ -153,11 +155,12 @@ module tb_bl_probe_ctrl;
             if (r2 !== 8'h00) begin errors = errors + 1; $display("  second start: %h", r2); end
         end
 
-        // 5. board cycles spent while the frame runs, which is the divider seen from outside.
-        //    `done` is one slow cycle wide, and a host polling at the board rate can miss a
-        //    pulse that short on a fast divider -- which is exactly why the status register
-        //    exists. So: count while busy, then confirm completion from status instead of
-        //    requiring the pulse.
+        // 5. pin cycles spent while the frame runs, counted here and compared downstream with
+        //    the chip's own frame counter, which must agree because there is no divider
+        //    between them. `done` is one cycle wide, and a host polling over a slow bus can
+        //    miss a pulse that short -- which is exactly why the status register exists. So:
+        //    count while busy, then confirm completion from status instead of requiring the
+        //    pulse.
         busy_fast = 0;
         done_seen = 0;
         for (n = 0; n < 20000 && !done_seen; n = n + 1) begin
