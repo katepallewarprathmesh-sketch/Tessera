@@ -109,7 +109,7 @@
   "bench": "chip/tb/tb_systolic_array.v",
   "bench_sha256": "77e330a2df3d617b74d17d90219ad6e94bd6ec74d0f7fe60b946232d3de8d3f7",
   "dont_use_sha256": "88cd93a6c2feb1fb6f5bf0b2e38d965f1d25bcccf59bce366eecd5379183c68c",
-  "library_sha256": "41109b3f17709fe3808cde48b2588b6568b5ef8f489547a57dd998aaf1db4204",
+  "library_sha256": "49123d706e93cae515fa1b364a383c6ef0c6f233e8470fb78bff9a56dbb129a3",
   "python": "Python 3.13.18",
   "race": "sky130_fd_sc_hd__tt_025C_1v80_nolp.lib",
   "simulator": "Icarus Verilog version 14.0 (devel) (s20260301-1737-g2ddf78877-dirty)",
@@ -122,7 +122,7 @@
  "parents": [
   "g5_stream_g1_outreg_gen0_mesh8x8"
  ],
- "signature": "df638be3a6885ed881595316228e7f301791a0ddbd55407f829452ac7beccd2d",
+ "signature": "58fd4b7ca1f253542e3a95bcbe7876412710966f27d93790b4fa6d3f3fe6906f",
  "spec": {
   "digest": "ff1489f051f5",
   "fabric": {

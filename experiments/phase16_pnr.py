@@ -157,6 +157,24 @@ def parse_log(text: str, def_path: str) -> dict:
     m = re.search(r"STAGE rails (\d+) (\d+) supply nets after PDN", text)
     if m:
         out["supply_nets"] = {"VPWR": int(m.group(1)), "VGND": int(m.group(2))}
+    # antenna rule evidence. `check_antennas` runs twice: before detailed routing (which is where a
+    # violation count is meaningless, because there is no wire yet) and after (which is the count
+    # that matters). The global router keeps its own antenna count, and it is reported separately
+    # because the two checkers disagreeing is information, not noise.
+    ant = [int(v) for v in re.findall(r"Found (\d+) pin violations", text)]
+    antn = re.findall(r"Found (\d+) net violations in (\d+) nets", text)
+    grt = [int(v) for v in re.findall(r"Antenna violations: (\d+)", text)]
+    if antn:
+        out["antenna"] = {
+            "nets_checked": int(antn[-1][1]),
+            "violations_post_route": int(antn[-1][0]),
+            "violations_pre_route": int(antn[0][0]) if len(antn) > 1 else None,
+            "pins_post_route": ant[-1] if ant else None,
+            "global_router_counts": grt or None,
+            "diodes_inserted": len(re.findall(r"^\s+- ANTENNA_\d+", text, re.M)) or None,
+            "note": "the pre-route count is zero because nothing is routed yet; the post-route "
+                    "count is the one that matters and it is reported even when it is not zero",
+        }
     m = re.search(r"STAGE cell_area \S+ um2, die (\S+) um", text)
     if m:
         out["die_side_um"] = round(float(m.group(1)), 2)

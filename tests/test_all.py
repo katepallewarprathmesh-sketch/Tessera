@@ -1791,6 +1791,12 @@ def main() -> int:
         check("a DEF with rails that cannot be routed says so rather than claiming tapeout",
               "cannot" in _grid["so_the_gate_is"] or "not" in _grid["so_the_gate_is"],
               _grid["so_the_gate_is"][:60])
+        _ant = next((b.get("antenna") for b in _pnr["blocks"] if b["name"] == "probe_n2"), None)
+        check("the antenna rule is asked about the routed probe, and answered with a number",
+              bool(_ant) and _ant.get("nets_checked", 0) > 0
+              and "violations_post_route" in _ant,
+              f"{(_ant or {}).get('violations_post_route')} violations on "
+              f"{(_ant or {}).get('nets_checked')} nets, {(_ant or {}).get('diodes_inserted')} diodes")
     else:
         check("the power grid report exists", False, _pg)
 

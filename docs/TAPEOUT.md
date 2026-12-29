@@ -31,6 +31,7 @@ and no document will say it does.
 | routed geometry timed at tt, ss and ff | 9 blocks, wire RC extracted (OpenRCX) | `sta` | `reports/routed_sta.json` |
 | power with the probe's measured activity | 1.81 mW, unchanged from the assumption | `sta_activity` | `reports/activity_power.json` |
 | routed gate equivalence to RTL | 9 of 9 routed blocks, 9,000 cycles, 0 mismatches | `gate_sim` | same |
+| antenna rules on the routed probe | 5 violations remain after 3 diodes inserted | `route` | `reports/phase16_pnr.json` → `antenna` |
 | mac_pe clock after routing | 101.9 MHz | `sta` | same |
 | the timing bottleneck in the design | `requant_unit`, 54.2 MHz | `sta` | same |
 | mapped logic, whole NPU | 530,327 µm² | `synth` | `reports/phase11_ppa.json` |
@@ -56,7 +57,7 @@ Ordered by what unblocks the most, and stated as gates rather than intentions.
 | 1 | the block that would be submitted is routed **and matches its RTL** | no DEF, no equivalence | **done for the probe**: `probe_n2` routed at 3,388 cells, 30,933 µm², die 280.34 × 280.34 µm, DRC 0, closing at 84.0 MHz tt and 39.9 MHz at the slow corner, and 8 of 8 routed netlists pass gate equivalence. `systolic_array` itself still needs ~16 GB |
 | 2 | power distribution network and tap cells | a design with no rails cannot be fabricated | **built and checked, not routed**: 970 tap cells, met1 rails, met4/met5 straps, every stdcell power pin globally connected, `check_power_grid` clean, artifact `physical/pdn/probe_n2.rails.def.gz` (`make pdn-grid`). That same DEF cannot then be signal routed by this build: there is no `-follow_pins` flag, so met1 rails are drawn across the pins they feed and detailed routing stalls on pin access |
 | 3 | real SRAM macros | no memory compiler, so `npu_top` has no geometry | not started |
-| 4 | signoff DRC, not router DRC | OpenROAD's own DRC is not a foundry deck | not started: no Magic or Netgen here |
+| 4 | signoff DRC, not router DRC | OpenROAD's own DRC is not a foundry deck | **partly answered, and the new answer is not zero**: the flow now runs `check_antennas` — a real fabrication rule the router's own DRC count ignores — and the probe has 5 violations on 3,513 nets after 3 antenna diodes were inserted. No Magic, no Netgen, no foundry deck here; the count is in the report |
 | 5 | LVS against the schematic | unverified layout is a brick | not started |
 | 6 | STA at ss/tt/ff, not tt only | one corner is not a signoff | **measured on the routed geometry**: all 8 routed blocks re-timed from their DEF at three corners with extracted wire RC (`make routed-sta`); the slow corner costs a median 2.15× in path delay, i.e. the routed clock is 0.465 of its typical-corner value. Still tt-only for clock uncertainty, derates and crosstalk |
 | 7 | power from activity, not vectorless | vectorless is an assumption, not a measurement | **done, and the result is that the assumption was not the error**: `reports/activity_power.json` records one real frame, counts every port transition, and feeds them to the tool. 1.81 mW either way, because 60 % of the power is the clock and the pins toggle at 0.002 to 0.064 per cycle against a default 0.1. Per-net annotation remains impossible here (`set_power_activity` exists, `read_power_activities` does not) |
@@ -164,10 +165,10 @@ route the probe failed. `python3 experiments/phase16_pnr.py --only probe_n2` giv
 | routed | value |
 | --- | --- |
 | standard cells | 3,388, including a clock tree and the signature logic |
-| cell area | 30,933 µm² |
+| cell area | 30,941 µm² |
 | die | 280.34 × 280.34 µm |
 | worst slack at a 20 ns period | +8.10 ns — closes at **84.0 MHz** tt, **39.9 MHz** ss, 163.4 MHz ff |
-| DRC violations | 0 (router) |
+| DRC violations | 0 (router), and **5 antenna violations**, reported not hidden |
 | gate equivalence to RTL | **0 mismatches in 1,000 cycles** |
 | power, vectorless | 1.81 mW — and 1.81 mW with the measured activity, which is the point of the section below |
 | tap cells and supply grid | 970 taps and a checked grid exist as a separate artifact; this DEF is signal only |
@@ -201,6 +202,21 @@ worst "clocked" path on the block was the clock pin passing straight to the moni
 constraint about the test equipment winning over the paths that set the frequency. It is false
 pathed now, not timed as data, and the number went from a meaningless 99.8 MHz to 77.5 MHz tt from
 a real register-to-register path with a 139-buffer clock tree in the DEF.
+
+**The flow asked a fabrication question it had never asked.** Antenna rules are not in the router's
+DRC count: a long wire landing on a gate collects charge while it is etched and damages the gate. The
+route stage now runs `check_antennas` before and after routing and inserts the library's antenna
+diode, and the first run of it found **five violating nets** — `busy_o`, `clk_i` and three of `cmd` —
+on a block that had been reported DRC clean for a week. Three diodes went in; the post-route checker
+still reports five, and that number is now in the report as five.
+
+Getting there cost three wrong spellings of one command, all recorded because each one produced a
+different lie: the cell name answers "Diode not found" while the cell sits in the library, the pin
+name answers "library/cell/port not found", and the fully qualified `cell/PIN` gets a real error
+(GRT-0221) revealing that the repair has to run *before* detailed routing, while there is still a
+track free for the diode's wire. Underneath all three was a fourth mistake: `physical/filter_liberty.py`
+filtered diodes out of the liberty to stop abc mapping them, which quietly disabled the tool that
+inserts them. A filter written for synthesis had turned off a fabrication check two layers away.
 
 **The product's own block, routed at last.** `systolic_array` at N = 8 has been the one block with
 no DEF since the physical work began, and PHY-1 has been "not met" for it. The file is

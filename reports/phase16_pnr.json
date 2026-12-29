@@ -690,7 +690,19 @@
    "worst_slack_ns": -5.0016
   },
   {
-   "area_um2": 30933.0,
+   "antenna": {
+    "diodes_inserted": 3,
+    "global_router_counts": [
+     1,
+     0
+    ],
+    "nets_checked": 3513,
+    "note": "the pre-route count is zero because nothing is routed yet; the post-route count is the one that matters and it is reported even when it is not zero",
+    "pins_post_route": 5,
+    "violations_post_route": 5,
+    "violations_pre_route": 0
+   },
+   "area_um2": 30941.0,
    "async_group_slack_ns": null,
    "cell_area_um2": 30499.2512,
    "closes_at_mhz": 84.0,
@@ -722,16 +734,16 @@
      "clk_mon"
     ]
    },
-   "hpwl_um": 68137.4,
+   "hpwl_um": 68140.2,
    "name": "probe_n2",
    "nets": 3513,
    "options": {},
    "period_ns": 20.0,
    "place": {
     "rc": 0,
-    "seconds": 73.8
+    "seconds": 48.1
    },
-   "placed_cells": 9309,
+   "placed_cells": 9313,
    "power_w": {
     "internal": 0.00134,
     "leakage": 1.11e-08,
@@ -740,12 +752,12 @@
    },
    "route": {
     "rc": 0,
-    "seconds": 410.5
+    "seconds": 283.9
    },
    "routed": true,
-   "seconds_total": 489.0,
+   "seconds_total": 335.3,
    "slack_by_group_ns": {
-    "core_clock": 8.0951
+    "core_clock": 8.095
    },
    "sources": [
     "chip/probe/probe_n2.v",
@@ -755,20 +767,24 @@
     "chip/rtl/mac_pe.v"
    ],
    "stages": {
+    "antenna_check": {
+     "done_ms": 605,
+     "error": null
+    },
     "finish": {
-     "done_ms": 25,
+     "done_ms": 31,
      "error": null
     },
     "route": {
-     "done_ms": 408688,
+     "done_ms": 282222,
      "error": null
     },
     "timing": {
-     "done_ms": 566,
+     "done_ms": 307,
      "error": null
     },
     "write": {
-     "done_ms": 91,
+     "done_ms": 33,
      "error": null
     }
    },
@@ -776,12 +792,12 @@
    "std_cells": 3388,
    "synth": {
     "rc": 0,
-    "seconds": 4.7
+    "seconds": 3.3
    },
    "timed": true,
    "util_target": 0.45,
    "utilization_pct": 46,
-   "worst_slack_ns": 8.0951
+   "worst_slack_ns": 8.095
   },
   {
    "area_um2": 81346.0,
@@ -890,7 +906,7 @@
   "cycles": 9000,
   "mismatches": 0
  },
- "generated": "2026-12-29T10:09:32Z",
+ "generated": "2026-12-29T10:41:00Z",
  "milestone": "M8",
  "not_routable": [
   {
@@ -913,7 +929,7 @@
   "pdk": "/home/user/.cache/mamba/envs/pnr/share/pdk/sky130A"
  },
  "totals": {
-  "area_um2": 196234.0,
+  "area_um2": 196242.0,
   "drc_violations": 0,
   "std_cells": 23381
  },

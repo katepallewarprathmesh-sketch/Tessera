@@ -26,7 +26,13 @@ import sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DEFAULT_PDK = os.path.expanduser("~/.cache/mamba/envs/pnr/share/pdk/sky130A")
 
-BLOCK = re.compile(r"lpflow|decap|tap|fill|diode|probe|isowell")
+# `diode` was in this pattern too, and that was a mistake of the same kind as the ones the physical
+# flow keeps finding: removing the antenna diode from the library also removed it from the tool that
+# has to *insert* one when a wire lands on a gate with too much charging area. The probe had five
+# such nets and `repair_antennas` answered "Diode not found" -- a filter meant to stop abc mapping a
+# cell had disabled a fabrication rule check one layer away. Diodes stay: they have no logic function,
+# so abc cannot map into them anyway.
+BLOCK = re.compile(r"lpflow|decap|tap|fill|probe|isowell")
 
 
 def parse_cells(text: str):

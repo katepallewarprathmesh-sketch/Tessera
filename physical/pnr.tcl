@@ -255,6 +255,17 @@ if {![stage route {
     estimate_parasitics -global_routing
     catch {repair_design -verbose 0}
     global_route -guide_file $out/$design.guide
+    # antenna repair has to happen when there is still room to add a wire to the diode: after
+    # detailed routing it answers GRT-0221, "cannot create wire for net busy_o", because every
+    # track on that net is taken. So the diodes go in after global routing and the detailed router
+    # then routes them along with everything else.
+    check_antennas -report_file $out/antenna_before.rpt
+    if {[catch {repair_antennas sky130_fd_sc_hd__diode_2/DIODE -iterations 8} err]} {
+        puts "STAGE antenna_repair error $err"
+    } else {
+        puts "STAGE antenna_repair inserted diodes"
+    }
+    global_route -guide_file $out/$design.guide
     detailed_route -output_drc $out/drc.rpt -verbose 0
 }]} {
     puts "STAGE route gave up, keeping the global route for timing"
@@ -263,6 +274,15 @@ if {![stage route {
 stage finish {
     filler_placement "sky130_fd_sc_hd__fill_8 sky130_fd_sc_hd__fill_4 sky130_fd_sc_hd__fill_2 sky130_fd_sc_hd__fill_1"
     detailed_placement
+}
+
+# Antenna rules are a fabrication rule the router's own DRC count does not cover: a long wire landing
+# on a gate collects charge during the etch and damages the gate. The probe has five such nets and
+# nothing in this flow used to ask. The check runs before the repair (in the route stage, while there
+# is still room for a diode) and again here, and both counts are printed -- "clean after repair" and
+# "clean because nobody asked" are different claims.
+stage antenna_check {
+    check_antennas -report_file $out/antenna_after.rpt
 }
 
 stage timing { post_route_reports $out }

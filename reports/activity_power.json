@@ -42,7 +42,7 @@
   "switching_w": -1e-06,
   "total_w": 0.0
  },
- "generated": "2026-12-29T09:38:43Z",
+ "generated": "2026-12-29T10:42:16Z",
  "method": {
   "activity": "transitions per clock cycle on each top-level input, counted bit by bit in a VCD of one real frame",
   "clock": "modelled by the tool from create_clock at the block's routed period",
@@ -56,7 +56,7 @@
    "switching_w": 0.000465,
    "total_w": 0.00181
   },
-  "annotated_log": "POWER annotated\nGroup                  Internal  Switching    Leakage      Total\n                          Power      Power      Power      Power\n----------------------------------------------------------------\nSequential             1.02e-03   6.86e-05   4.16e-09   1.09e-03  60.1%\nCombinational          3.26e-04   3.96e-04   6.96e-09   7.22e-04  39.9%\nMacro                  0.00e+00   0.00e+00   0.00e+00   0.00e+00   0.0%\nPad                    0.00e+00   0.00e+00   0.00e+00   0.00e+00   0.0%\n----------------------------------------------------------------\nTotal                  1.34e-03   4.65e-04   1.11e-08   1.81e-03 100.0%\n                          74.3%      25.7%       0.0%\n",
+  "annotated_log": "POWER annotated\nGroup                  Internal  Switching    Leakage      Total\n                          Power      Power      Power      Power\n----------------------------------------------------------------\nSequential             1.02e-03   6.86e-05   4.16e-09   1.09e-03  60.0%\nCombinational          3.26e-04   3.97e-04   6.96e-09   7.23e-04  40.0%\nMacro                  0.00e+00   0.00e+00   0.00e+00   0.00e+00   0.0%\nPad                    0.00e+00   0.00e+00   0.00e+00   0.00e+00   0.0%\n----------------------------------------------------------------\nTotal                  1.34e-03   4.65e-04   1.11e-08   1.81e-03 100.0%\n                          74.3%      25.7%       0.0%\n",
   "baseline": {
    "internal_w": 0.00134,
    "leakage_w": 1.11e-08,
@@ -65,7 +65,7 @@
   },
   "log": ".cache/pnr/probe_n2/power_activity.log",
   "rc": 0,
-  "seconds": 2.3
+  "seconds": 1.6
  },
  "reading": {
   "clock_and_registers_share": null,
@@ -73,9 +73,9 @@
    "Combinational": {
     "internal_w": 0.000326,
     "leakage_w": 6.96e-09,
-    "share_pct": 39.9,
-    "switching_w": 0.000396,
-    "total_w": 0.000722
+    "share_pct": 40.0,
+    "switching_w": 0.000397,
+    "total_w": 0.000723
    },
    "Macro": {
     "internal_w": 0.0,
@@ -94,7 +94,7 @@
    "Sequential": {
     "internal_w": 0.00102,
     "leakage_w": 4.16e-09,
-    "share_pct": 60.1,
+    "share_pct": 60.0,
     "switching_w": 6.86e-05,
     "total_w": 0.00109
    }
