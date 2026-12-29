@@ -455,6 +455,41 @@ def browser_checks() -> None:
               f'{d3["bitmap"]} px bitmap at dpr {d3["dpr"]:g} for {d3["css"]:.0f} px of css')
         page.close()
 
+        # nothing on the page is allowed to move while a digit is drawn and a pass runs. Every
+        # complaint about this panel has been the same bug in a new place: a label that wrapped
+        # when its text got longer, a caption whose line count depended on the tile number, a
+        # button whose label was two words in one state and one. Measure it, at three widths.
+        for w in (390, 768, 1440):
+            page = browser.new_page(viewport={"width": w, "height": 900})
+            page.goto("file://" + os.path.join(ROOT, "index.html"), wait_until="load")
+            page.wait_for_timeout(2500)
+            grab = """() => {
+              const o = {}; const sy = window.scrollY;
+              document.querySelectorAll('.cols *, .bar, .bar *').forEach(e => {
+                if (e.closest('canvas')) return;
+                const r = e.getBoundingClientRect(); if (!r.width && !r.height) return;
+                const k = (e.id ? '#' + e.id : e.tagName) + '|' + Math.round(r.left);
+                o[k] = [Math.round(r.top + sy), Math.round(r.height)];
+              });
+              return o;
+            }"""
+            before = page.evaluate(grab)
+            box = page.query_selector("#editor").bounding_box()
+            cx, cy = box["x"] + box["width"] / 2, box["y"] + box["height"] / 2
+            page.mouse.move(cx, cy - 25); page.mouse.down()
+            for k in range(8):
+                page.mouse.move(cx + (k - 4) * 4, cy - 25 + k * 6)
+                page.wait_for_timeout(70)
+            page.mouse.up()
+            page.click("#play")
+            page.wait_for_timeout(4000)
+            after = page.evaluate(grab)
+            moved = [k for k in before if k in after and before[k] != after[k]]
+            worst = max((abs(after[k][0] - before[k][0]) for k in moved), default=0)
+            check(f"at {w} nothing in the panel moves while a digit is drawn and run",
+                  not moved, f"{len(moved)} moved, worst {worst} px" if moved else "still")
+            page.close()
+
         # the document pages fit a phone too: the display type is the largest thing on them,
         # so a headline that does not wrap is the failure this catches
         for doc in ("genesis.html", "writing.html", "design.html"):

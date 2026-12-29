@@ -328,6 +328,13 @@ function drawMesh(now){
   mctx.clearRect(0, 0, w, h);
   mctx.fillStyle = '#0a1017'; rr(mctx, 0, 0, w, h, 10); mctx.fill();
 
+  /* One size for every number in the grid. Fitting each cell separately gave a grid where a
+     short value was set larger than a long one, so the working looked like four type sizes
+     at once -- measured once against the widest value the grid can hold, and used everywhere. */
+  let numPx = fitFont(mctx, '-99.9k', inner - 6, inner * 0.26, 700);
+  if(mctx.measureText('0000').width > inner - 6) numPx = Math.max(7, numPx - 1);
+  const numFont = `700 ${numPx}px ${MONO}`;
+
   const g = live ? geom(S.tile) : null;
   const dest = live ? S.outs[S.layer] : null;
   const x0 = pad + rail, y0 = pad + rail;
@@ -345,7 +352,7 @@ function drawMesh(now){
         mctx.lineWidth = 1; mctx.strokeStyle = '#2a3542'; mctx.stroke();
         if(cell >= 32){
           mctx.fillStyle = q > 0.55 ? '#2a1a05' : '#4a5b6b';
-          fitFont(mctx, String(pv), inner - 6, inner * 0.26, 700);
+          mctx.font = numFont;
           mctx.textAlign = 'center'; mctx.textBaseline = 'middle';
           mctx.fillText(String(pv), x + inner / 2, y + inner / 2);
         }
@@ -373,7 +380,7 @@ function drawMesh(now){
         if(row < g.L.M && col < g.L.N) v += dest[row * g.L.N + col];
         if(fires) busyLanes++;
         mctx.fillStyle = fires ? '#06230f' : '#31604a';
-        fitFont(mctx, fmt(v), inner - 6, inner * 0.26, 700);
+        mctx.font = numFont;
         mctx.textAlign = 'center'; mctx.textBaseline = 'middle';
         mctx.fillText(fmt(v), x + inner / 2, y + inner * 0.56);
       }
@@ -798,18 +805,7 @@ el('brush').oninput = e => {
 const confGrid = el('confGrid');
 const mkGl = t => { const d = document.createElement('div'); d.className = 'gl'; d.textContent = t; return d; };
 
-let confBuilt = false;
-function confEmpty(){
-  confGrid.className = 'empty';
-  confGrid.innerHTML = '';
-  const n = document.createElement('div');
-  n.className = 'cgEmpty';
-  n.textContent = 'no pass yet — draw a digit, or run a strip, and a row fills in for each of the 8';
-  confGrid.appendChild(n);
-}
 function buildConf(){
-  confGrid.className = '';
-  confBuilt = true;
   confGrid.innerHTML = '';
   confGrid.appendChild(mkGl(''));
   for(let c = 0; c < CLS; c++) confGrid.appendChild(mkGl(String(c)));
@@ -825,7 +821,6 @@ function buildConf(){
   }
 }
 function paintConf(){
-  if(!confBuilt && S.probs) buildConf();
   for(const d of confGrid.querySelectorAll('.cg')){
     const m = +d.dataset.m, c = +d.dataset.c;
     if(!S.probs || !S.scored[m]){ d.style.background = '#101820'; d.classList.remove('top'); continue; }
@@ -1302,9 +1297,11 @@ function drawRobust(acc){
 }
 
 /* --------------------------------------------------------------- narrative */
-const phaseName = () => ({idle:'idle', conv1:'layer 1 · convolution', conv2:'layer 2 · convolution',
-                          relu:'relu and requantise', dense:'layer 3 · dense',
-                          softmax:'softmax', done:'done'})[S.phase];
+/* short names, because this label sits in a header with the panel's own name and a long one
+   wrapped the header onto a second line -- and then unwrapped when the phase changed, which
+   moved the whole figure down and back up again during every pass */
+const phaseName = () => ({idle:'idle', conv1:'conv 1', conv2:'conv 2',
+                          relu:'relu', dense:'dense', softmax:'softmax', done:'done'})[S.phase];
 
 function pipelineState(){
   const set = (id, cls) => {
@@ -1375,34 +1372,39 @@ function updateUI(now){
     ? `${LAYERS[S.layer].firstTile + S.tile + 1}/${TOTAL_TILES}` : '·';
   el('phaseLabel').textContent = phaseName();
 
-  let cap;
+  /* Two rows, both the same height in every phase. One line of numbers that is set nowrap,
+     and one sentence short enough to wrap the same way whichever phase is running: with both
+     variable, the four stat boxes under the panel stepped up and down on every tile. */
+  let capNow, capWhy;
   if(S.phase === 'idle'){
-    cap = 'Press <b>run inference</b>. The eight digits stream through the array as ' +
-          `${TOTAL_TILES} tiles: two convolution layers, then the classifier.`;
+    capNow = `tile ·/${TOTAL_TILES} · idle`;
+    capWhy = 'Press <b>run inference</b>: the eight digits stream through the array, two ' +
+          'convolution layers, then the classifier.';
   } else if(S.phase === 'conv1' || S.phase === 'conv2' || S.phase === 'dense'){
     const g = geom(S.tile), L = g.L;
-    cap = `TILE <b>${L.firstTile + S.tile + 1}/${TOTAL_TILES}</b> · cycle ` +
-          `${S.lc + 1}/${LEN[S.layer][S.tile]} · ${L.scaleName} on rows ` +
-          `<span class="hl">${g.mt * N} to ${Math.min(L.M, g.mt * N + N) - 1}</span>, streaming all ` +
-          `${L.K} taps in one pass. The accumulator stays in the mesh, so K costs cycles but no extra ` +
-          `fill.`;
+    capNow = `tile <b>${L.firstTile + S.tile + 1}/${TOTAL_TILES}</b> · cyc ${S.lc + 1}/` +
+          `${LEN[S.layer][S.tile]} · ${L.scaleName} · rows <span class="hl">${g.mt * N}–` +
+          `${Math.min(L.M, g.mt * N + N) - 1}</span>`;
+    capWhy = `All ${L.K} taps stream in one pass: the accumulator stays in the mesh, so K costs ` +
+          `cycles and no fill.`;
   } else if(S.phase === 'relu'){
     const L = LAYERS[S.layer - 1];
-    cap = `${L.scaleName} is done. <span class="hl">ReLU and requantise</span>: clip at zero, then ` +
-          `scale back into INT8 with the calibrated scale ${(L.sOut === 'sH1' ? C.sH1 : C.sH2).toFixed(4)} ` +
-          `so the next layer can read it.`;
+    capNow = `${L.scaleName} done · <span class="hl">relu + requantise</span>`;
+    capWhy = `Clip at zero, then scale back into INT8 with the calibrated scale ` +
+          `${(L.sOut === 'sH1' ? C.sH1 : C.sH2).toFixed(4)}.`;
   } else if(S.phase === 'softmax'){
-    cap = 'The dense layer is done. <span class="hl">Softmax</span> turns 10 raw scores per digit ' +
-          'into probabilities.';
+    capNow = `dense done · <span class="hl">softmax</span>`;
+    capWhy = 'Ten raw scores per digit turned into probabilities.';
   } else {
     const score = (S.judged < IMG) ? `${S.judged - S.wrong}/${S.judged}`
                                    : `${IMG - S.wrong}/${IMG}`;
-    cap = `Complete. <b>${score}</b> digits correct in <span class="hl">` +
-          `${TOTAL_CYCLES.toLocaleString()} cycles</span> and ${REAL_MACS.toLocaleString()} multiplies, ` +
-          `which is ${(REAL_MACS / TOTAL_CYCLES).toFixed(1)} per clock. ${S.gated.toLocaleString()} of ` +
-          `those multiplies had a zero operand and were clock gated.`;
+    capNow = `complete · <b>${score}</b> correct · <span class="hl">` +
+          `${TOTAL_CYCLES.toLocaleString()} cycles</span>`;
+    capWhy = `${REAL_MACS.toLocaleString()} multiplies, ${(REAL_MACS / TOTAL_CYCLES).toFixed(1)} a ` +
+          `clock, and ${S.gated.toLocaleString()} of them had a zero operand and were gated.`;
   }
-  el('caption').innerHTML = cap;
+  el('capNow').innerHTML = capNow;
+  el('capWhy').innerHTML = capWhy;
 
   el('fUtil').textContent = Math.round(100 * REAL_MACS / (TOTAL_CYCLES * N * N)) + '%';
   pipelineState();
@@ -1536,7 +1538,7 @@ function buildTiles(){
   tileClasses();
 }
 function buildUI(){
-  buildSlots(); buildEditor(); buildReadout(); confEmpty(); buildTiles();
+  buildSlots(); buildEditor(); buildReadout(); buildConf(); buildTiles();
   lastTop3Key = '';
   el('fCycles').textContent = TOTAL_CYCLES.toLocaleString() + ' cycles';
   el('fCyclesP').innerHTML = `${TOTAL_TILES} tiles across three layers. The mesh keeps its ` +

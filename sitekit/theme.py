@@ -56,6 +56,17 @@ FACE = """
      Serif: open, 13 KB subset, and the same temperament at 60 to 96 px. */
   @font-face{font-family:"Instrument Serif";font-style:normal;font-weight:400;font-display:swap;
     src:url("media/fonts/instrument-serif.woff2") format("woff2")}
+  /* Metric-matched fallbacks. Until the two files above land, text is laid out in a system
+     face and reflowed when the real one arrives -- at 414 px that moved everything below the
+     headline by 41 px after paint. These faces carry Inter's advance widths (574 against
+     Arial's 524 for the same string, so 109.5%) and Instrument Serif's (698 against Times's
+     840 at 40 px, so 83%), so the fallback occupies the same box and the headline breaks on
+     the same words -- measured, not guessed: at 73% it wrapped to four lines and the page
+     still moved. */
+  @font-face{font-family:"Inter fallback";src:local("Arial"),local("Helvetica Neue"),local("Helvetica");
+    size-adjust:109.5%;ascent-override:100%;descent-override:25%;line-gap-override:0%}
+  @font-face{font-family:"Serif fallback";src:local("Times New Roman"),local("Liberation Serif"),local("Georgia");
+    size-adjust:83%;ascent-override:99%;descent-override:31%;line-gap-override:0%}
 """
 
 TOKENS = """
@@ -65,9 +76,9 @@ TOKENS = """
     --ink:#f7f2e9; --dim:#b6a89a; --dim2:#82756a;
     --acc:#e39443; --gold:#d97706; --conv:#93b9ea; --w:#5cc9e8; --a:#e39443;
     --out:#bda6f2; --ok:#93d9a8; --bad:#e57366;
-    --serif:"Instrument Serif","Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;
+    --serif:"Instrument Serif","Serif fallback","Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;
     --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
-    --sans:"Inter","Helvetica Neue",Helvetica,Arial,system-ui,-apple-system,sans-serif;
+    --sans:"Inter","Inter fallback","Helvetica Neue",Helvetica,Arial,system-ui,-apple-system,sans-serif;
     --display:"Inter","Helvetica Neue",Helvetica,Arial,system-ui,sans-serif;
     --track-tight:-.022em; --track-label:.16em;
     --track-display:-.04em; --track-statement:-.045em; --track-mono:-.02em;
@@ -270,8 +281,34 @@ APP = """
   .stateGrid{align-items:start}
   .stateGrid > .card > .stateBody{flex:0 0 auto}
   .stateGrid > .card > .stateNote{margin-top:0}
+  /* A panel header is one line in every state: when the label on the right is long enough to
+     wrap, the header grows by a line, and a phase label that shortens at the end of a pass
+     shrinks it again -- the figure below then steps down and back up mid-run. */
+  .panelHead{flex-wrap:nowrap;min-height:38px}
+  .panelHead > *{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  @media (max-width:560px){
+    .panelHead{font-size:9.5px;letter-spacing:.08em}
+    .panelHead b{letter-spacing:.02em}
+  }
+  /* A control whose label changes width moves everything after it. These three labels do
+     change -- run inference becomes pause, thin becomes medium, 400 cyc/s becomes 40 -- so
+     each one keeps its widest width and only its ink changes. */
+  #play{min-width:11.5em;justify-content:center}
+  #brushTxt{min-width:4.6em}
+  #speedTxt{min-width:5.6em;text-align:right}
+  /* the caption under the figure: a line of numbers that never wraps, and a sentence that
+     wraps the same way in every phase. When either of those was free to change, the four
+     stat boxes below stepped up and down on every tile of the pass. */
+  .caption{display:flex;flex-direction:column;gap:5px;min-height:calc(1.55em * 1 + 1.55em * 3 + 26px)}
+  .capNow{font-family:var(--mono);font-size:11.5px;line-height:1.55;color:#9fb3c6;
+          white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .capNow b{color:#ffe9a8}
+  .capWhy{font-size:11.5px;line-height:1.55;color:#7f93a6;height:calc(1.55em * 3);
+          display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+  .capNow .hl,.capWhy .hl{color:var(--acc)}
   /* the mesh's own status line: in the document, not drawn into the bitmap */
   .meshHead{display:flex;justify-content:space-between;align-items:baseline;gap:10px;
+            white-space:nowrap;
             font-family:var(--mono);font-size:10px;letter-spacing:.12em;text-transform:uppercase;
             color:var(--dim2);padding:0 2px 8px}
   .meshHead b{color:var(--ok);font-weight:600;letter-spacing:.06em;white-space:nowrap}

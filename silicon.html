@@ -182,6 +182,17 @@
      Serif: open, 13 KB subset, and the same temperament at 60 to 96 px. */
   @font-face{font-family:"Instrument Serif";font-style:normal;font-weight:400;font-display:swap;
     src:url("media/fonts/instrument-serif.woff2") format("woff2")}
+  /* Metric-matched fallbacks. Until the two files above land, text is laid out in a system
+     face and reflowed when the real one arrives -- at 414 px that moved everything below the
+     headline by 41 px after paint. These faces carry Inter's advance widths (574 against
+     Arial's 524 for the same string, so 109.5%) and Instrument Serif's (698 against Times's
+     840 at 40 px, so 83%), so the fallback occupies the same box and the headline breaks on
+     the same words -- measured, not guessed: at 73% it wrapped to four lines and the page
+     still moved. */
+  @font-face{font-family:"Inter fallback";src:local("Arial"),local("Helvetica Neue"),local("Helvetica");
+    size-adjust:109.5%;ascent-override:100%;descent-override:25%;line-gap-override:0%}
+  @font-face{font-family:"Serif fallback";src:local("Times New Roman"),local("Liberation Serif"),local("Georgia");
+    size-adjust:83%;ascent-override:99%;descent-override:31%;line-gap-override:0%}
 
   :root{
     --bg:#100a07; --panel:#160e09; --panel2:#1b120c;
@@ -189,9 +200,9 @@
     --ink:#f7f2e9; --dim:#b6a89a; --dim2:#82756a;
     --acc:#e39443; --gold:#d97706; --conv:#93b9ea; --w:#5cc9e8; --a:#e39443;
     --out:#bda6f2; --ok:#93d9a8; --bad:#e57366;
-    --serif:"Instrument Serif","Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;
+    --serif:"Instrument Serif","Serif fallback","Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;
     --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
-    --sans:"Inter","Helvetica Neue",Helvetica,Arial,system-ui,-apple-system,sans-serif;
+    --sans:"Inter","Inter fallback","Helvetica Neue",Helvetica,Arial,system-ui,-apple-system,sans-serif;
     --display:"Inter","Helvetica Neue",Helvetica,Arial,system-ui,sans-serif;
     --track-tight:-.022em; --track-label:.16em;
     --track-display:-.04em; --track-statement:-.045em; --track-mono:-.02em;
@@ -346,7 +357,7 @@
 <body>
 <div class="wrap">
 
-                                                                                            <div class="pageNav">
+                                                                                                          <div class="pageNav">
     <span class="mark2">Tessera</span>
     <a href="index.html">demo</a>
     <a href="design.html">hardware</a>
