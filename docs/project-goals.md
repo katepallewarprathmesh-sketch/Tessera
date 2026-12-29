@@ -29,7 +29,8 @@ Agreement: draft — proposed against the owner for confirmation.
 | PHY-1 | improve | The block the product is made of has a routed DEF | `systolic_array` status in the PnR report | **not routed**: route killed by the kernel (`rc = -9`) at 57 s on a 1 GB machine | routed with clock tree, DRC 0 — needs a ≥16 GB machine | `python3 experiments/phase16_pnr.py --only systolic_array` | if it cannot route at ss by 2027-03-01, no die is bought | not met |
 | PHY-2 | improve | Timing is known at three corners, not one | ss/tt frequency ratio per block | 8 blocks mapped and timed at tt/ss/ff: median **0.449**, range 0.358–0.478 (pre-layout) | the routed ss number, not the netlist ratio | `make corners` / `reports/corner_sta.json` | one corner is not a signoff | partially met |
 | PHY-5 | guardrail | A clock target is never taken from the typical corner | source of the die's clock figure | the array is **42.2 MHz at ss** pre-layout against 96.6 at tt | die clock set from ss | `reports/corner_sta.json` | quoting 122.8 MHz as the design's clock is a regression | met |
-| PHY-3 | improve | Power is annotated from simulation, not assumed | vectorless vs VCD-annotated power per block | vectorless only (OpenSTA default activity) | both numbers reported per block | new: VCD power stage | quoting vectorless power as measured is forbidden | not met |
+| PHY-3 | improve | Power is annotated from activity, not assumed | activity source per block | vectorless; the OpenSTA in this environment has `report_power` but **no `read_power_activities`**, so a VCD cannot be read at all | port activity set from the frame's own switching, plus a gate-level toggle census | `sta -no_init` command list, checked 2026-12-29 | quoting vectorless power as measured is forbidden | blocked (tool) |
+| PHY-6 | improve | The readout bus's activity is known exactly | bit transitions per frame | 36 (N=2, MB=16), 82 (N=4, MB=32), 376 (N=8, MB=64) | the energy that activity costs, from a die | `reports/bl_probe.json` → `readout_bus_activity` | an estimate of a physical quantity presented as a measurement | met (arithmetic) |
 | PHY-4 | guardrail | A design with no rails is never called tapeout-ready | PDN present in the DEF | absent, stated in the report's caveats | PDN and tap cells placed | `read_def` + PDN report | absence is reported, never rounded away | met (reported) |
 
 ## The probe (the only reason to build a die)
@@ -84,7 +85,8 @@ Agreement: draft — proposed against the owner for confirmation.
 | PHY-1 | not routed, `rc = -9` at 57 s | 2026-12-27 | `074cb62` | not met |
 | PHY-2 | ss/tt median 0.449 over 8 blocks (pre-layout) | 2026-12-29 | `8291774` | partially met |
 | PHY-5 | array 42.2 MHz at ss, 96.6 at tt | 2026-12-29 | `8291774` | met |
-| PHY-3 | vectorless only | 2026-12-27 | `074cb62` | not met |
+| PHY-3 | vectorless; no VCD reader in this OpenSTA | 2026-12-29 | `3b4635a` | blocked (tool) |
+| PHY-6 | 82 bit transitions per frame at N=4/MB=32 | 2026-12-29 | `3b4635a` | met (arithmetic) |
 | PHY-4 | no PDN, reported | 2026-12-27 | `074cb62` | met |
 | PRB-1 | 51 / 51 | 2026-12-29 | `8291774` | met |
 | PRB-2 | pre-registered, `tier: rtl_sim` | 2026-12-29 | `8291774` | met |

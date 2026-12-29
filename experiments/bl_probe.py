@@ -66,6 +66,40 @@ TT_UTIL = 0.50
 ACCW = 32
 
 
+def bus_transitions(n: int, klen: int, mb: int, w: int = 8) -> dict:
+    """Bit transitions on the readout bus for one frame, computed exactly from the stimulus.
+
+    The probe's captured frame is a deterministic function of (N, KLEN), so the number of bits
+    that change on the readout bus while it drains can be counted rather than estimated: for
+    each beat, the population count of the word XOR the previous word. This is the activity a
+    power tool would need for the one wire whose energy no simulator here can predict, and it
+    is exact arithmetic, not a measurement of anything physical.
+    """
+    def a(i, k):
+        v = (i * 3 + k * 5 + 1) & 0xFF
+        return v - 256 if v > 127 else v
+
+    def b(k, j):
+        v = (k * 7 - j * 2 - 3) & 0xFF
+        return v - 256 if v > 127 else v
+
+    caps = []
+    for i in range(n):
+        for j in range(n):
+            acc = sum(a(i, k) * b(k, j) for k in range(klen)) & ((1 << ACCW) - 1)
+            caps += [(acc >> s) & 0xFF for s in range(0, ACCW, 8)]
+    frame = int.from_bytes(bytes(caps), "little")
+    nbeat = (n * n * ACCW) // mb
+    prev = 0
+    total = 0
+    for beat in range(nbeat):
+        word = (frame >> (beat * mb)) & ((1 << mb) - 1)
+        total += bin(word ^ prev).count("1")
+        prev = word
+    return {"beats": nbeat, "bit_transitions": total,
+            "per_beat": round(total / nbeat, 2) if nbeat else None}
+
+
 def tools() -> dict:
     """iverilog, from PATH or from the OSS CAD suite the rest of the repo uses."""
     iv = shutil.which("iverilog")
@@ -312,8 +346,23 @@ def main() -> int:
                 "macs_per_cycle_widest": at[-1]["macs_per_cycle"],
             }
 
+    # the readout bus is the one wire whose energy the die exists to measure; count what
+    # changes on it, exactly, so that a power run has an activity number and the report has
+    # no unlabelled gap where a physical measurement would go
+    bus = []
+    for k in sorted({(r["n"], r["klen"]) for r in passed}):
+        for mb in sorted({r["mb"] for r in passed if (r["n"], r["klen"]) == k}):
+            bus.append({"n": k[0], "klen": k[1], "mb": mb, **bus_transitions(k[0], k[1], mb)})
+
     report = {
         "what": "the boundary-law probe, predicted before silicon",
+        "readout_bus_activity": {
+            "what": "bit transitions on the readout bus for one frame, counted from the stimulus",
+            "tier": "arithmetic",
+            "why": "the one wire whose energy no simulator here can predict; this is the activity "
+                   "input a power tool would need, not a power figure",
+            "rows": bus,
+        },
         "tier": "rtl_sim",
         "rule": "every number here is a prediction. Nothing in this file was measured on a die, "
                 "and the report is worthless if silicon agrees with it by accident: the "

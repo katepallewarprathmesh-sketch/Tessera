@@ -40,7 +40,7 @@ Ordered by what unblocks the most, and stated as gates rather than intentions.
 | 4 | signoff DRC, not router DRC | OpenROAD's own DRC is not a foundry deck | not started: no Magic or Netgen here |
 | 5 | LVS against the schematic | unverified layout is a brick | not started |
 | 6 | STA at ss/tt/ff, not tt only | one corner is not a signoff | **ratio measured**: median ss/tt 0.449 over 8 blocks; the routed ss number is still missing (`make corners`) |
-| 7 | VCD-annotated power, not vectorless | vectorless is an assumption, not a measurement | cheap: the VCDs exist |
+| 7 | power from activity, not vectorless | vectorless is an assumption, not a measurement | **blocked**: the OpenSTA here has `report_power` but no `read_power_activities`, so no VCD can be read. What is available instead: exact readout-bus activity (82 bit transitions per frame at N=4, MB=32) from `reports/bl_probe.json` |
 | 8 | scan or a test mux | an untestable die is an expensive paperweight | design work only |
 | 9 | pads, ESD, package, bring-up | nothing to bond to | depends on the shuttle |
 

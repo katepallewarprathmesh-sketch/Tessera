@@ -1,6 +1,6 @@
 {
  "failed": 0,
- "generated": "2026-12-29T07:39:12Z",
+ "generated": "2026-12-29T07:40:30Z",
  "knee_model": {
   "N2_klen4": {
    "gain_from_narrowest_to_widest": 1.0,
@@ -129,6 +129,37 @@
   }
  ],
  "passed": 3,
+ "readout_bus_activity": {
+  "rows": [
+   {
+    "beats": 8,
+    "bit_transitions": 36,
+    "klen": 4,
+    "mb": 16,
+    "n": 2,
+    "per_beat": 4.5
+   },
+   {
+    "beats": 16,
+    "bit_transitions": 82,
+    "klen": 8,
+    "mb": 32,
+    "n": 4,
+    "per_beat": 5.12
+   },
+   {
+    "beats": 32,
+    "bit_transitions": 376,
+    "klen": 16,
+    "mb": 64,
+    "n": 8,
+    "per_beat": 11.75
+   }
+  ],
+  "tier": "arithmetic",
+  "what": "bit transitions on the readout bus for one frame, counted from the stimulus",
+  "why": "the one wire whose energy no simulator here can predict; this is the activity input a power tool would need, not a power figure"
+ },
  "rule": "every number here is a prediction. Nothing in this file was measured on a die, and the report is worthless if silicon agrees with it by accident: the pre-registered columns are cyc_drain, cyc_total and macs_per_cycle per row.",
  "tier": "rtl_sim",
  "tool": {
