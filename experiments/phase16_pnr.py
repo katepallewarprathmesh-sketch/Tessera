@@ -70,6 +70,11 @@ PROBE_BLOCKS = [
 # separately. Flip this to {"probe_n2": {"PDN": "1"}} to reproduce the rails.
 OPTIONS = {}
 
+# the product block at a size this machine can route: same file, same law, N = 4
+SMALL_BLOCKS = [
+    ("systolic_n4", ["systolic_n4.v", "skew_fifo.v", "mac_pe.v", "systolic_array.v"], 8.0, 0.45),
+]
+
 NOT_HERE = [
     ("npu_top", "the SRAM macros have no LEF or LIB: no memory compiler, so the "
                 "full chip has no geometry to place"),
@@ -331,7 +336,7 @@ def main(argv=None) -> int:
 
     if args.render:
         made = []
-        for name, _srcs, _p, _u in list(BLOCKS) + list(PROBE_BLOCKS):
+        for name, _srcs, _p, _u in list(BLOCKS) + list(PROBE_BLOCKS) + list(SMALL_BLOCKS):
             d = os.path.join(BUILD, name, f"{name}.routed.def")
             if not os.path.exists(d):
                 continue
@@ -346,7 +351,7 @@ def main(argv=None) -> int:
 
     only = set(args.only.split(",")) if args.only else None
     records = []
-    for name, sources, period, util in list(BLOCKS) + list(PROBE_BLOCKS):
+    for name, sources, period, util in list(BLOCKS) + list(PROBE_BLOCKS) + list(SMALL_BLOCKS):
         if only and name not in only:
             continue
         print(f"  {name}: synth, place, route", flush=True)
@@ -372,7 +377,7 @@ def main(argv=None) -> int:
         except (OSError, ValueError):
             previous = {}
         keep = [b for b in previous.get("blocks", []) if b.get("name") not in only]
-        order = [n for n, _s, _p, _u in list(BLOCKS) + list(PROBE_BLOCKS)]
+        order = [n for n, _s, _p, _u in list(BLOCKS) + list(PROBE_BLOCKS) + list(SMALL_BLOCKS)]
         merged = {(b.get("name")): b for b in keep + records}
         records = [merged[n] for n in order if n in merged] + \
                   [b for n, b in merged.items() if n not in order]

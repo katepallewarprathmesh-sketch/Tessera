@@ -131,7 +131,11 @@ def main(argv=None) -> int:
     ap.add_argument("--write", action="store_true", help="rewrite the files in place")
     ap.add_argument("--check", action="store_true", help="report and change nothing")
     ap.add_argument("--verify", action="store_true", help="render before and after and compare")
-    ap.add_argument("--budget", type=int, default=400_000,
+    # The budget exists to catch an unminified export, not to cap a legitimately large block. The
+    # biggest drawing here is a 10,933-cell mesh at one mark per cell: 1,524 KB raw, 845 KB after
+    # the rewrite, of which almost nothing is tag overhead. 400 KB was written when the largest
+    # block had 607 cells.
+    ap.add_argument("--budget", type=int, default=1_000_000,
                     help="bytes a single plan diagram may occupy after the rewrite")
     a = ap.parse_args(argv)
 

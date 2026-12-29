@@ -27,10 +27,10 @@ and no document will say it does.
 
 | claim | number | tier | where |
 | --- | --- | --- | --- |
-| blocks routed on sky130A, DRC clean | 8 of 9 asked for, `drc_violations: 0` | `route` | `reports/phase16_pnr.json` |
-| routed geometry timed at tt, ss and ff | 8 blocks, wire RC extracted (OpenRCX) | `sta` | `reports/routed_sta.json` |
+| blocks routed on sky130A, DRC clean | 9 of 10 asked for, `drc_violations: 0` | `route` | `reports/phase16_pnr.json` |
+| routed geometry timed at tt, ss and ff | 9 blocks, wire RC extracted (OpenRCX) | `sta` | `reports/routed_sta.json` |
 | power with the probe's measured activity | 1.81 mW, unchanged from the assumption | `sta_activity` | `reports/activity_power.json` |
-| routed gate equivalence to RTL | 8 of 8 routed blocks, 8,000 cycles, 0 mismatches | `gate_sim` | same |
+| routed gate equivalence to RTL | 9 of 9 routed blocks, 9,000 cycles, 0 mismatches | `gate_sim` | same |
 | mac_pe clock after routing | 101.9 MHz | `sta` | same |
 | the timing bottleneck in the design | `requant_unit`, 54.2 MHz | `sta` | same |
 | mapped logic, whole NPU | 530,327 µm² | `synth` | `reports/phase11_ppa.json` |
@@ -38,12 +38,14 @@ and no document will say it does.
 | cycles per batch of 10 | 3,406 | `rtl_sim` | same |
 | the boundary-law probe, predicted | 51 configurations, 0 failures | `rtl_sim` | `reports/bl_probe.json` |
 
-Two of these are the whole reason a die is interesting and one of them is the whole reason it
-is not ready. The routed clock and the timing bottleneck exist as post-route numbers now,
-which almost nothing at this stage of a project does. And `systolic_array` — the block the
-product is made of — has never been routed: its route was **killed by the kernel at 57 s**
-(`rc = -9`) on a 1 GB machine, which is a workspace limit and not a design result. Until that
-block has a DEF, the chip has no floorplan.
+The routed clock and the timing bottleneck are post-route numbers now, which almost nothing at
+this stage of a project has. And the block the product is made of has a DEF as well, at the size
+this machine can route: `systolic_array` at N = 8 is still killed by the kernel (`rc = -9` at 57 s
+on 1 GB), so `chip/rtl/systolic_n4.v` wraps the *same file* at N = 4 and it places, routes and
+checks clean — 10,933 cells, 81,346 µm², DRC 0, 103.6 MHz tt and 45.7 MHz at the slow corner, with
+0 mismatches against its RTL. That is the product's own generator with a real floorplan, not the
+N = 8 floorplan: the mesh's operand forwarding grows as N², so the N = 8 numbers are still an
+extrapolation and still listed as one.
 
 ## 2. What stands between here and a submission
 
@@ -200,6 +202,16 @@ constraint about the test equipment winning over the paths that set the frequenc
 pathed now, not timed as data, and the number went from a meaningless 99.8 MHz to 77.5 MHz tt from
 a real register-to-register path with a 139-buffer clock tree in the DEF.
 
+**The product's own block, routed at last.** `systolic_array` at N = 8 has been the one block with
+no DEF since the physical work began, and PHY-1 has been "not met" for it. The file is
+parameterised, so `chip/rtl/systolic_n4.v` instantiates the *same generator* at N = 4 and the
+machine routes it: 10,933 cells, 81,346 µm², DRC 0, 103.6 MHz tt and 45.7 MHz at the slow corner,
+0 mismatches in 1,000 cycles against its RTL, and a plan view at `docs/plan_systolic_n4.svg`. The
+plan is the largest drawing in the repository and the reason the drawing budget moved from 400 KB
+to 1 MB: 1,524 KB raw, 845 KB minified, 10,933 marks of which almost none is tag overhead. The
+honest limit stands — the mesh's operand forwarding grows as N², so N = 8 is still an extrapolation
+and is labelled one — but "the product's block has never been routed" is no longer true.
+
 **A die that can be asked whether it is broken.** The gate-8 objection to any die is "no scan, no
 test". Scan insertion needs a tool this machine does not have, so the probe answers a different and
 for this design better question: after every frame it computes a CRC-8 over the captured matrix and
@@ -253,7 +265,8 @@ same cells, same placement, same wires, different liberty and RC corner. `make r
 | conv_window | 5 ns | 225.7 MHz | 108.7 MHz | 289.6 MHz | 2.08 |
 | requant_unit | 5 ns | 56.7 MHz | 26.3 MHz | 92.3 MHz | 2.15 |
 | dma_ctrl | 5 ns | 134.3 MHz | 52.2 MHz | 181.0 MHz | 2.58 |
-| probe_n2 | 20 ns | 81.3 MHz | 34.8 MHz | 146.8 MHz | 2.34 |
+| probe_n2 | 20 ns | 90.8 MHz | 39.9 MHz | 163.4 MHz | 2.27 |
+| systolic_n4 | 8 ns | 103.6 MHz | 45.7 MHz | 154.9 MHz | 2.27 |
 
 Median ss/tt path ratio **2.15**, so the slow corner takes **0.465** of the typical corner's
 frequency, against 0.449 from the pre-layout sweep over the same blocks — two different netlists,

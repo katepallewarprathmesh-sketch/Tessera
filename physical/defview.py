@@ -118,17 +118,28 @@ def render(def_path: str, width: int = 640) -> str:
         f'<rect x="0" y="0" width="{round(die[0] * scale)}" height="{round(die[1] * scale)}" '
         'fill="#ffffff" stroke="#333" stroke-width="0.8"/>',
     ]
-    # cells are small at this scale; 2 px minimum keeps every instance visible
-    for name, (x, y, cell) in cells.items():
-        parts.append(
-            f'<rect x="{round(x * scale, 1)}" y="{round(die[1] * scale - y * scale, 1)}" '
-            f'width="2" height="2" fill="{colour(cell)}"/>'
-        )
+    # cells are small at this scale; 2 px minimum keeps every instance visible. Two instances that
+    # land on the same rounded pixel with the same colour are the same mark: drawing it twice paints
+    # exactly what drawing it once paints, so the repeats are dropped. On a 10,933-cell mesh that is
+    # most of the file, and unlike every other saving in tools/svg_minify.py this one needs no
+    # argument about rendering -- identical rectangles in identical places are the same pixels.
+    marks = {}
+    for _name, (x, y, cell) in cells.items():
+        # whole pixels, not tenths: a 2 px mark at x = 100.3 and one at x = 100.4 are the same
+        # rectangle to any rasteriser, and rounding to the pixel is what makes the repeats visible
+        # enough to drop
+        key = (int(round(x * scale)), int(round(die[1] * scale - y * scale)), colour(cell))
+        marks[key] = marks.get(key, 0) + 1
+    for (px, py, fill), n in marks.items():
+        parts.append(f'<rect x="{px}" y="{py}" width="2" height="2" fill="{fill}"/>')
+    dropped = len(cells) - len(marks)
     counts = {}
     for _n, (_x, _y, cell) in cells.items():
         k = klass(cell)
         counts[k] = counts.get(k, 0) + 1
     legend = "  ".join(f"{k} {v}" for k, v in sorted(counts.items()))
+    if dropped:
+        legend += f"  ({len(marks)} distinct marks, {dropped} exact repeats dropped)"
     parts.append(
         f'<text x="4" y="{round(die[1] * scale) + 18}" font-family="monospace" font-size="11" '
         f'fill="#444">{die[0]} x {die[1]} um   {legend}</text>'

@@ -782,6 +782,99 @@
    "util_target": 0.45,
    "utilization_pct": 46,
    "worst_slack_ns": 8.0951
+  },
+  {
+   "area_um2": 81346.0,
+   "async_group_slack_ns": null,
+   "cell_area_um2": 80911.3504,
+   "closes_at_mhz": 93.7,
+   "closes_at_target": false,
+   "critical_path_ns": 10.675,
+   "die_um": [
+    444.03,
+    444.03
+   ],
+   "drc_violations": 0,
+   "fmax_mhz_estimate": 93.7,
+   "gate_equiv": {
+    "block": "systolic_n4",
+    "cycles": 1000,
+    "errors": 0,
+    "inputs": [
+     "clk",
+     "rst_n",
+     "start",
+     "klen",
+     "in_valid",
+     "a_col",
+     "b_row"
+    ],
+    "note": "sky130 behavioural cell models, random stimulus, both modules in one simulation, every output compared on every edge",
+    "ok": true,
+    "outputs": [
+     "c_flat",
+     "out_valid"
+    ]
+   },
+   "hpwl_um": 238196.1,
+   "name": "systolic_n4",
+   "nets": 11130,
+   "options": {},
+   "period_ns": 8.0,
+   "place": {
+    "rc": 0,
+    "seconds": 76.3
+   },
+   "placed_cells": 26106,
+   "power_w": {
+    "internal": 0.0146,
+    "leakage": 3.05e-08,
+    "switching": 0.0164,
+    "total": 0.0311
+   },
+   "route": {
+    "rc": 0,
+    "seconds": 1478.8
+   },
+   "routed": true,
+   "seconds_total": 1562.6,
+   "slack_by_group_ns": {
+    "core_clock": -2.675
+   },
+   "sources": [
+    "chip/rtl/systolic_n4.v",
+    "chip/rtl/skew_fifo.v",
+    "chip/rtl/mac_pe.v",
+    "chip/rtl/systolic_array.v"
+   ],
+   "stages": {
+    "finish": {
+     "done_ms": 96,
+     "error": null
+    },
+    "route": {
+     "done_ms": 1476002,
+     "error": null
+    },
+    "timing": {
+     "done_ms": 918,
+     "error": null
+    },
+    "write": {
+     "done_ms": 130,
+     "error": null
+    }
+   },
+   "status": "routed",
+   "std_cells": 10933,
+   "synth": {
+    "rc": 0,
+    "seconds": 7.5
+   },
+   "timed": true,
+   "util_target": 0.45,
+   "utilization_pct": 46,
+   "worst_slack_ns": -2.675
   }
  ],
  "caveats": {
@@ -792,12 +885,12 @@
  },
  "flow": "yosys synth -> openroad place+cts -> openroad route, two processes because the router is OOM killed when it inherits placement memory",
  "gate_equiv_summary": {
-  "blocks_checked": 8,
-  "blocks_routed": 8,
-  "cycles": 8000,
+  "blocks_checked": 9,
+  "blocks_routed": 9,
+  "cycles": 9000,
   "mismatches": 0
  },
- "generated": "2026-12-29T09:37:31Z",
+ "generated": "2026-12-29T10:09:32Z",
  "milestone": "M8",
  "not_routable": [
   {
@@ -814,15 +907,15 @@
   }
  ],
  "phase": 16,
- "routed_count": 8,
+ "routed_count": 9,
  "tool": {
   "openroad": "/home/user/.cache/mamba/envs/pnr/bin/openroad",
   "pdk": "/home/user/.cache/mamba/envs/pnr/share/pdk/sky130A"
  },
  "totals": {
-  "area_um2": 114888.0,
+  "area_um2": 196234.0,
   "drc_violations": 0,
-  "std_cells": 12448
+  "std_cells": 23381
  },
  "what": "real place and route: DEF with legal placement, clock tree, routed wires"
 }
