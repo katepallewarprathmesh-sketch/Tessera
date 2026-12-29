@@ -602,6 +602,31 @@ def browser_checks() -> None:
         check("no label is sliced by the box it sits in", not sliced,
               "; ".join(sliced[:3]) if sliced else "10 page/width pairs, every text node fits")
 
+        # One kinetic element, and it has to stop when a reader asks it to. The band is the only
+        # thing on the site that moves on its own clock, so this asks two questions: is it moving
+        # when motion is allowed, and is it still when it is not.
+        band_js = """() => { const e = document.querySelector('.bandIn'); if (!e) return null;
+          const c = getComputedStyle(e);
+          return {anim: c.animationName, dur: c.animationDuration,
+                  dups: [...document.querySelectorAll('[data-dup]')]
+                          .map(d => getComputedStyle(d).display)}; }"""
+        page = browser.new_page(viewport={"width": 1440, "height": 900})
+        page.goto("file://" + os.path.join(ROOT, "index.html"), wait_until="load")
+        page.wait_for_timeout(400)
+        moving = page.evaluate(band_js)
+        page.close()
+        page = browser.new_page(viewport={"width": 1440, "height": 900}, reduced_motion="reduce")
+        page.goto("file://" + os.path.join(ROOT, "index.html"), wait_until="load")
+        page.wait_for_timeout(400)
+        still = page.evaluate(band_js)
+        page.close()
+        check("the one kinetic band moves, and stops when less motion is asked for",
+              moving and still and moving["anim"] != "none" and still["anim"] == "none"
+              and "none" in still["dups"],
+              f'{moving["anim"] if moving else "missing"} {moving["dur"] if moving else ""} -> '
+              f'{still["anim"] if still else "missing"} on reduce'
+              if moving and still else "no band on the demo page")
+
         # A phone is not a small desktop: the route list is the only navigation the site has,
         # so each link has to be big enough to hit with a thumb. Before this check every link on
         # all five pages was a 20 px line box -- 31 px wide on "demo".

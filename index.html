@@ -342,7 +342,8 @@
     size-adjust:83%;ascent-override:99%;descent-override:31%;line-gap-override:0%}
 
   :root{
-    --bg:#100a07; --panel:#160e09; --panel2:#1b120c;
+    --bg:#100a07; --panel:#160e09; --panel2:#1b120c; --void:#080504;
+    --gutter:60px; --maxw:1320px;
     --line:rgba(246,241,232,.14); --line2:rgba(246,241,232,.08);
     --ink:#f7f2e9; --dim:#b6a89a; --dim2:#8d8074;
     --acc:#e39443; --gold:#d97706; --conv:#93b9ea; --w:#5cc9e8; --a:#e39443;
@@ -360,14 +361,19 @@
      them and only moves the colour, the display face and the space between things. */
   body{
     background:
-      radial-gradient(1200px 660px at 10% -16%, #21140b 0%, transparent 62%),
-      radial-gradient(1000px 560px at 98% -8%, #20130a 0%, transparent 58%),
+      radial-gradient(1400px 760px at 8% -18%, #241509 0%, transparent 62%),
+      radial-gradient(1200px 640px at 99% -10%, #231309 0%, transparent 58%),
       var(--bg);
     color:var(--ink);
     font-family:var(--sans);
-    padding:0 20px 0;
+    font-size:17.5px;
+    padding:0 var(--gutter);
   }
-  .wrap{max-width:1120px;margin:0 auto}
+  .wrap{max-width:var(--maxw);margin:0 auto}
+  /* a phone reads a lede at 1.14 the way it reads a caption: the reference's 20/21 is a
+     three-line lede in a wide column, which is not the same object as eleven lines at 390 px */
+  @media (max-width:1280px){:root{--gutter:32px}}
+  @media (max-width:760px){:root{--gutter:22px}}
 
   /* Figures are read against each other on every page here -- cycles against cycles, MHz
      against MHz -- so they are set in tabular figures. Proportional digits make a column of
@@ -489,6 +495,96 @@
     a,button,summary,[tabindex]{transition:none}
     *{animation-duration:.001ms!important;animation-iteration-count:1!important}
   }
+  /* ------------------------------------------------------------------ scale
+     The reference composes its display type against the viewport (96 px at 0.90 leading and
+     -0.04 em at 1440) and sets its lede at reading size (20 px on 21 px). Ours topped out at
+     96 px on the document pages and 58 px in the demo hero, with a 16 px lede: the page was
+     built to a 1120 px column and the type never left it. */
+  /* rooms, not bands: a section is one idea and it gets the height to be read as one */
+  section{padding:96px 0}
+
+  /* ------------------------------------------------------- mono as a display face
+     On the reference the product name is the mono face at 66 px: the one typographic move on
+     that page that says hardware company rather than magazine. Each route here gets its own
+     masthead line in that voice, above the serif headline. */
+  .masthead{
+    font-family:var(--mono);font-weight:400;text-transform:uppercase;
+    font-size:clamp(30px,4.2vw,62px);line-height:.94;letter-spacing:-.045em;
+    color:var(--ink);margin:0 0 20px;display:block;
+  }
+  .masthead span{color:var(--dim2)}
+  /* the small label above it keeps its old job, and loses the tracking fight */
+  .masthead + .kicker{margin-top:0}
+
+  /* ------------------------------------------------------------ the onward action
+     A hairline box, no radius, mono uppercase, an arrow that moves. 44 px tall so the touch
+     floor and the type agree. */
+  .cta{
+    display:inline-flex;align-items:center;gap:14px;min-height:44px;
+    border:1px solid var(--line);border-radius:0;padding:0 20px;margin:8px 0 0;
+    font-family:var(--mono);font-size:12px;letter-spacing:.16em;text-transform:uppercase;
+    color:var(--ink);text-decoration:none;transition:border-color .18s,color .18s;
+  }
+  .cta i{font-style:normal;transition:transform .18s;color:var(--acc)}
+  .cta:hover{border-color:var(--acc);color:var(--ink)}
+  .cta:hover i{transform:translateX(3px)}
+
+  /* ------------------------------------------------------------- the kinetic band
+     One repeated line of words, translated on a 60 s linear clock, masked at both ends. Words
+     only: a number moving past at speed is a number without its tier, which this repository
+     does not publish. Under prefers-reduced-motion it is one static line, not a slower one. */
+  .band{
+    position:relative;overflow:hidden;border-top:1px solid var(--line2);
+    border-bottom:1px solid var(--line2);margin:0;padding:22px 0;
+    -webkit-mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent);
+    mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent);
+  }
+  .bandIn{
+    display:flex;width:max-content;gap:0;animation:bandDrift 60s linear infinite;
+    font-family:var(--mono);text-transform:uppercase;letter-spacing:-.02em;
+    font-size:clamp(26px,3.4vw,52px);line-height:1;color:var(--dim2);
+  }
+  .bandIn b{font-weight:400;color:var(--ink)}
+  .bandIn s{text-decoration:none;color:var(--acc);padding:0 22px}
+  @keyframes bandDrift{from{transform:translate3d(0,0,0)}to{transform:translate3d(-50%,0,0)}}
+  @media (prefers-reduced-motion:reduce){
+    .bandIn{animation:none;transform:none;width:auto;flex-wrap:wrap;gap:0 18px}
+    .bandIn [data-dup]{display:none}
+  }
+
+  /* -------------------------------------------------------- the full-bleed panel
+     The reference's product panel: type at the left in a narrow measure, one large object at
+     the right, a hairline between them, the whole thing on black. Here the object is a drawing
+     that is generated from the design, which is the only kind of object this repository can
+     show at that size and still defend. */
+  .panelSplit{
+    display:grid;grid-template-columns:minmax(280px,32%) 1fr;
+    background:var(--void);border:1px solid var(--line2);margin:0;
+    min-height:min(70vh,620px);
+  }
+  .panelSplit .side{
+    padding:44px 40px;display:flex;flex-direction:column;justify-content:space-between;
+    border-right:1px solid var(--line2);gap:32px;
+  }
+  .panelSplit .side .k{font-family:var(--mono);font-size:12px;letter-spacing:var(--track-label);
+    text-transform:uppercase;color:var(--dim2);margin:0 0 14px}
+  .panelSplit .side h3{
+    font-family:var(--mono);font-weight:400;text-transform:uppercase;
+    font-size:clamp(34px,3.6vw,56px);line-height:.95;letter-spacing:-.05em;
+    color:var(--ink);margin:0 0 16px;
+  }
+  .panelSplit .side p{font-size:16px;line-height:1.22;color:var(--dim);margin:0;max-width:34ch}
+  .panelSplit .figure{display:grid;place-items:center;padding:32px;min-width:0}
+  /* the drawing keeps its own frame on a page, but inside the panel the panel is the frame:
+     two nested borders read as a widget dropped into a card rather than an object on black */
+  .panelSplit .diagramWrap{border:0;background:none;padding:0;box-shadow:none}
+  .panelSplit .figure svg,.panelSplit .figure canvas{max-width:100%;height:auto}
+  @media (max-width:900px){
+    .panelSplit{grid-template-columns:1fr}
+    .panelSplit .side{border-right:0;border-bottom:1px solid var(--line2);padding:32px 24px}
+    .panelSplit .figure{padding:20px}
+  }
+
   /* A phone is not a small desktop: the route list is the only navigation on the site, so on a
      coarse pointer each link gets a 44 px target instead of the 20 px line box it has when the
      type alone is the box. Measured before and after (20 px tall, 31 px wide on "demo"). */
@@ -539,6 +635,7 @@
 
   /* the film: one frame, a hairline, and a caption in the same voice as every other note.
      No controls and no play button: it is already running, and the hairline says where. */
+
   .film{margin:44px 0 0;border-top:1px solid var(--line);padding:26px 0 0}
   /* the label sits above the heading, the way every other section on the site is labelled:
      side by side on one baseline they read as one crowded line */
@@ -602,7 +699,7 @@
   .cols{align-items:start}
   /* three panels only where there is room for three: the page's own breakpoints put the
      output panel under the other two below 1081 px, and a single column below 701 */
-  @media (min-width:1081px){.cols{grid-template-columns:262px minmax(0,1fr) 288px}}
+  @media (min-width:1081px){.cols{grid-template-columns:300px minmax(0,1fr) 360px}}
   .cols > .card{display:flex;flex-direction:column;justify-content:flex-start;gap:10px}
   .cols > .card > *{margin-top:0}
   /* a label that ends in an ellipsis is a label that was set too big for its box: these
@@ -643,12 +740,20 @@
   .seg button.on{background:rgba(227,148,67,.16);color:var(--ink)}
   .card{border-radius:2px}
   .brandName{letter-spacing:.22em}
+
+  @media (max-width:900px){
+    header.hero{min-height:0;padding:64px 0 48px}
+    .lede,.sub{font-size:18.5px;line-height:1.34;letter-spacing:0;max-width:46ch}
+    .masthead{font-size:clamp(26px,7.4vw,40px);margin-bottom:14px}
+    h1{font-size:clamp(34px,10.4vw,54px);line-height:.94}
+    section{padding:64px 0}
+  }
 </style>
 </head>
 <body>
 <div class="wrap">
 
-                                                                                                                      <div class="pageNav">
+                                                                                                                                        <div class="pageNav">
     <span class="mark2">Tessera</span>
     <a href="index.html" aria-current="page">demo</a>
     <a href="design.html">hardware</a>
@@ -677,6 +782,15 @@
     </div>
   </header>
 
+
+  <div class="band" aria-hidden="true">
+    <div class="bandIn">
+      <span>pixels in<s>·</s><b>silicon does the math</b><s>·</s>digits out<s>·</s></span>
+      <span>pixels in<s>·</s><b>silicon does the math</b><s>·</s>digits out<s>·</s></span>
+      <span data-dup>pixels in<s>·</s><b>silicon does the math</b><s>·</s>digits out<s>·</s></span>
+      <span data-dup>pixels in<s>·</s><b>silicon does the math</b><s>·</s>digits out<s>·</s></span>
+    </div>
+  </div>
 
   <div class="pipe" id="pipe">
     <div class="step" id="p0"><div class="sn">1 · sensor</div><div class="sv">8 digits × 8×8 px</div></div>

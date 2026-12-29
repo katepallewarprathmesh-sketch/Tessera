@@ -284,7 +284,7 @@ function layoutMesh(){
   const host = el('meshWrap').clientWidth || 480;
   const pad = 12, rail = 34;
   let cell = Math.floor((host - 2 * pad - rail) / N);
-  cell = Math.min(cell, window.innerWidth < 1100 ? 66 : 54);
+  cell = Math.min(cell, window.innerWidth < 1100 ? 66 : 62);
   cell = Math.max(cell, 24);
   const w = rail + cell * N + 2 * pad;
   const dpr = px();
