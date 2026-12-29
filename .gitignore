@@ -37,3 +37,11 @@ internal/
 
 suite.log
 site.log
+
+# Large text artefacts are stored gzipped in the working tree, the way the thermal frames already
+# are: `gzip -dc route.guide.gz` reproduces the router's own output byte for byte (sha256
+# dc9807787d69...), and `gzip -dc reports/policy.json.gz` the superseded policy sweep. The plain
+# names are ignored because the router writes route.guide on every run and would silently re-add
+# 675 KB to the tree. Together the two files were 1.29 MB plain and 344 KB packed.
+route.guide
+reports/policy.json
