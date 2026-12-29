@@ -267,6 +267,12 @@ def static_checks() -> None:
     check("the downloadable cut ships a poster frame",
           os.path.exists(os.path.join(ROOT, "media/launch-poster.jpg")),
           f"{os.path.getsize(os.path.join(ROOT, 'media/launch-poster.jpg')) / 1024:.0f} KB")
+    # a cut may read as an edit; it may not read as a strobe. Five cuts used to mean five one-frame
+    # flashes -- see docs/research/cut-flash.md -- and this is the check that would have caught it.
+    glitch = subprocess.run([sys.executable, os.path.join(ROOT, "tools", "film_glitch.py"), "--quiet"],
+                            cwd=ROOT, capture_output=True, text=True)
+    check("the cut does not strobe when the shot changes", glitch.returncode == 0,
+          (glitch.stdout.strip() or glitch.stderr.strip())[:90])
     hw = read("index.html")
     motion = read("media/motion.js")
     check("the band behind the headline is drawn, not filmed",

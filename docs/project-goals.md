@@ -80,7 +80,7 @@ Agreement: draft — proposed against the owner for confirmation.
 | DOC-1 | guardrail | The front page cannot go stale | numbers on the page that do not match their report | 36 numbers checked, 36 matching (it was 20 of 25 before this pass) | 0 stale, enforced by the suite | `make readme-check` | a number on the page without a report behind it | met |
 | DOC-2 | guardrail | The architecture document describes the machine that exists | sections that predate the physical flow | 0: the clock rule, the PnR flow, the probe contract and the "outside" table are sections 5 to 8 | maintained when a phase lands | review against `reports/` | a document that describes a phase that is over | met |
 | DOC-3 | guardrail | Two documents never disagree about one number | contradictions between `README`, `RESULTS`, `ARCHITECTURE`, `TAPEOUT` | 2 found and fixed this pass (97.33 → 97.83; 30,933 → 30,941 µm²) | 0 known | `make readme-check`, plus a grep at each phase close | shipping two versions of one measurement | met |
-| DOC-4 | guardrail | Every new ask is researched before it is built | decision briefs in `docs/research/` | 2 briefs, each with a hypothesis registered before the run | every new ask | `.claude/skills/empirical-research` | implementing an idea whose brief has not been read | met |
+| DOC-4 | guardrail | Every new ask is researched before it is built | decision briefs in `docs/research/` | 3 briefs, each with a hypothesis registered before the run | every new ask | `.claude/skills/empirical-research` | implementing an idea whose brief has not been read | met |
 
 ## The site
 
@@ -88,6 +88,7 @@ Agreement: draft — proposed against the owner for confirmation.
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | WEB-1 | guardrail | Nothing in the working moves while a digit is drawn and scored | elements that change position or height | 0 at 390, 768 and 1440 px | 0, at 320 to 1920 | `make sitebrowser` | any mover blocks the deploy | met |
 | WEB-2 | guardrail | The pages are self-contained | third-party hosts in the served pages | 0 | 0 | `make site` | a CDN font or script is a regression | met |
+| WEB-3 | guardrail | The film does not strobe where it cuts | frames that leave the brightness trend and return inside one frame | 0 of 288 frames, after five cut flashes were measured and removed (was 5 flashes of +3.3 to +3.8 luma units) | 0, on every render | `make film-glitch` / `tools/film_glitch.py` | a film that reads as a glitch on a television is a defect in the product, not in the viewer | met |
 
 ## Workspace
 
@@ -113,6 +114,9 @@ Agreement: draft — proposed against the owner for confirmation.
 - **WEB-1:** `make sitebrowser`; the mover guard samples every non-canvas element in the panels
   and the transport bar before and after drawing a digit and running a pass.
 - **WS-1:** `make space`.
+- **WEB-3:** `make film-glitch` decodes `media/launch.mp4` and compares each frame's mean
+  brightness with the four around it; a single-frame excursion that recovers on both sides is a
+  strobe and fails. It also runs inside `make site`, because the film is served with the pages.
 - **DAT-1 … DAT-5:** `make net`, `make sim`, `make pnr`, `physical/gate_equiv.py`;
   `reports/phase14_network.json`, `reports/phase16_pnr.json`, `reports/routed_sta.json`,
   `reports/phase12_pipeline.json`.
@@ -134,7 +138,8 @@ Agreement: draft — proposed against the owner for confirmation.
 | G-1 | 21 verified numbers on the hardware page, 36 on the front page, 0 stale | 2026-12-29 | working tree | met |
 | DOC-1 | 36 of 36 front page numbers match their reports (was 20 of 25 stale) | 2026-12-29 | working tree | met |
 | DOC-3 | 97.33 → 97.83 % re-measured and published; 30,933 → 30,941 µm² corrected | 2026-12-29 | working tree | met |
-| DOC-4 | 2 decision briefs: `corner-ratios.md`, `readme-freshness.md` | 2026-12-29 | working tree | met |
+| DOC-4 | 3 decision briefs: `corner-ratios.md`, `readme-freshness.md`, `cut-flash.md` | 2026-12-29 | working tree | met |
+| WEB-3 | the cut no longer strobes: 0 of 288 frames, was 5 flashes of +3.7 luma units | 2026-12-29 | working tree | met |
 | MEM-2 | 3,406 against 3,082 cycles, 0.530 against 2.049 mm², both quoted together | 2026-12-29 | working tree | met |
 | MAP-2 | replay against greedy: 0 better, 13 level, 3 worse, interval straddles zero | 2026-12-29 | working tree | met (negative published) |
 | RTL-1 | 98.75 %, bit exact, 3,406 cycles/batch | 2026-12-27 | `074cb62` | met |

@@ -663,6 +663,7 @@ one `<g fill>`. Runs only, so paint order is untouched.
 | the fix is not a hint | `shape-rendering="crispEdges"` made the difference larger (3,200 pixels on a synthetic case), so it is not used |
 | the tool is idempotent | a second pass finds no plain cells left and returns the file byte for byte; the suite asserts this |
 | no drawing grows without notice | every plan is under 1 MB and the nine together under 2.2 MB, both asserted in `tests/test_all.py`; the budget was raised from 400 KB when `plan_systolic_n4.svg` was drawn, because its size is its marks — 10,933 cells at about 60 bytes each — and shrinking the width does not move it (1,524 KB at 640 px, 1,506 KB at 380 px) |
+| the film does not strobe on its own cuts | `tools/film_glitch.py` (`make film-glitch`) decodes the encoded film and flags any frame that leaves the brightness trend and returns inside one frame; the five cut flashes it found are gone, and the argument is `docs/research/cut-flash.md` |
 | no number on the front page outlives its report | `python3 tools/check_readme.py` (`make readme-check`) recomputes 36 numbers from `reports/` and fails the suite when one disagrees; the brief that decided this is `docs/research/readme-freshness.md` |
 
 ## Generation 10: the size sweep, and the bus that ends it

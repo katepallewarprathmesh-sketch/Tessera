@@ -301,21 +301,37 @@
   var M = 132;                     // both margins: 132 + 1656 + 132 = 1920
   var CONTENT = W - M * 2;
 
-  /* a cut is an edit, not a dissolve: a hairline runs down the frame in a fifth of a
-     second, so the eye reads "new shot" rather than "same shot, faded". */
-  var CUTS = [3.7, 7.4, 12.4, 17.2, 21.4];
-  function cutWipe(ctx, t) {
+  /* A cut is an edit, not a dissolve: a warm hairline sweeps down the frame, so the eye reads
+     "new shot" rather than "same shot, faded".
+
+     The sweep is timed on the WALL clock, not the story clock. The beats are written on a
+     24 second sheet played at twice speed, so a duration written here in story seconds is half as
+     long on screen as it says: this used to be .26, which is .13 s of wall time, and a hairline
+     crossing the whole frame in an eighth of a second is sampled exactly once by a 24 fps encoder.
+     One frame of light is a strobe, not an edit -- a reader saw it as a glitch on the cut -- so the
+     sweep now takes SWEEP seconds of wall time, its brightness is an envelope that starts at
+     nothing and ends at nothing, and the band is wide enough that no single row is ever lit for
+     only one frame. Measured before and after in tools/film_glitch.py; the argument is in
+     docs/research/cut-flash.md. */
+  var CUTS = [3.7, 7.4, 12.4, 17.2, 21.4];         // story seconds, where the beats change
+  var SWEEP = .34;                                  // wall seconds for the hairline to cross
+  function cutWipe(ctx, t, wall) {
     for (var i = 0; i < CUTS.length; i++) {
-      var d = t - CUTS[i];
-      if (d < 0 || d > .26) continue;
-      var p = d / .26;
-      var y = easeInOut(p) * (H + 200) - 100;
+      var d = wall - CUTS[i] * FILM / STORY;
+      if (d < 0 || d > SWEEP) continue;
+      var p = d / SWEEP;
+      var y = p * (H + 160) - 80;
       ctx.save();
-      ctx.globalAlpha = .5 * (1 - p);
-      var g = ctx.createLinearGradient(0, y - 90, 0, y + 90);
-      g.addColorStop(0, a(C.warm, 0)); g.addColorStop(.5, a(C.warm, .8)); g.addColorStop(1, a(C.warm, 0));
+      ctx.globalAlpha = Math.sin(Math.PI * p);
+      /* a hairline, which is what the note above has always said it was: a 2 pixel line with a
+         narrow glow. It used to be a 180 pixel band of light, and 180 pixels of light crossing a
+         dark frame in an eighth of a second is a flash, not an edit. */
+      var g = ctx.createLinearGradient(0, y - 24, 0, y + 24);
+      g.addColorStop(0, a(C.warm, 0)); g.addColorStop(.5, a(C.warm, .22)); g.addColorStop(1, a(C.warm, 0));
       ctx.fillStyle = g;
-      ctx.fillRect(0, y - 90, W, 180);
+      ctx.fillRect(0, y - 24, W, 48);
+      ctx.fillStyle = a(C.warm, .8);
+      ctx.fillRect(0, y - 1, W, 2);
       ctx.restore();
     }
   }
@@ -343,7 +359,7 @@
     else if (t < 21.4) beatNumbers(ctx, t - 17.2);
     else beatCard(ctx, t - 21.4);
 
-    cutWipe(ctx, t);
+    cutWipe(ctx, t, wall);
 
     /* the slug and the hairline: the only chrome, and it is never a play button. A reader
        can see that this is running, and how far into the loop it is. */
