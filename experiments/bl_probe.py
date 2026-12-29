@@ -157,6 +157,9 @@ def run_ctrl(t: dict, n: int, mb: int, klen: int, kdiv: int, work: str) -> dict:
         [t["iverilog"], "-g2012", "-o", vvp,
          f"-Ptb_bl_probe_ctrl.N={n}", f"-Ptb_bl_probe_ctrl.MB={mb}",
          f"-Ptb_bl_probe_ctrl.KLEN={klen}", f"-Ptb_bl_probe_ctrl.KDIV={kdiv}",
+         # the shipped configuration carries the die's known answer, so the sweep checks the
+         # die's own comparison bit there and the reported byte everywhere
+         f"-Ptb_bl_probe_ctrl.CRC_GOLD={0x39 if (n, mb, klen) == (2, 16, 8) else 0}",
          ] + [os.path.join(ROOT, s) for s in CTRL_SOURCES],
         capture_output=True, text=True, timeout=600)
     if cc.returncode != 0:

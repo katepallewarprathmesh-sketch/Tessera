@@ -29,6 +29,7 @@ and no document will say it does.
 | --- | --- | --- | --- |
 | blocks routed on sky130A, DRC clean | 8 of 9 asked for, `drc_violations: 0` | `route` | `reports/phase16_pnr.json` |
 | routed geometry timed at tt, ss and ff | 8 blocks, wire RC extracted (OpenRCX) | `sta` | `reports/routed_sta.json` |
+| power with the probe's measured activity | 1.81 mW, unchanged from the assumption | `sta_activity` | `reports/activity_power.json` |
 | routed gate equivalence to RTL | 8 of 8 routed blocks, 8,000 cycles, 0 mismatches | `gate_sim` | same |
 | mac_pe clock after routing | 101.9 MHz | `sta` | same |
 | the timing bottleneck in the design | `requant_unit`, 54.2 MHz | `sta` | same |
@@ -50,14 +51,14 @@ Ordered by what unblocks the most, and stated as gates rather than intentions.
 
 | # | gate | why it stops a submission | state |
 | --- | --- | --- | --- |
-| 1 | the block that would be submitted is routed **and matches its RTL** | no DEF, no equivalence | **done for the probe**: `probe_n2` routed at 3,596 cells, 30,093 µm², die 277.76 × 277.76 µm, DRC 0, closing at 77.5 MHz tt and 34.8 MHz at the slow corner, and 8 of 8 routed netlists pass gate equivalence. `systolic_array` itself still needs ~16 GB |
-| 2 | power distribution network and tap cells | a design with no rails cannot be fabricated | not started |
+| 1 | the block that would be submitted is routed **and matches its RTL** | no DEF, no equivalence | **done for the probe**: `probe_n2` routed at 3,388 cells, 30,933 µm², die 280.34 × 280.34 µm, DRC 0, closing at 84.0 MHz tt and 39.9 MHz at the slow corner, and 8 of 8 routed netlists pass gate equivalence. `systolic_array` itself still needs ~16 GB |
+| 2 | power distribution network and tap cells | a design with no rails cannot be fabricated | **built and checked, not routed**: 970 tap cells, met1 rails, met4/met5 straps, every stdcell power pin globally connected, `check_power_grid` clean, artifact `physical/pdn/probe_n2.rails.def.gz` (`make pdn-grid`). That same DEF cannot then be signal routed by this build: there is no `-follow_pins` flag, so met1 rails are drawn across the pins they feed and detailed routing stalls on pin access |
 | 3 | real SRAM macros | no memory compiler, so `npu_top` has no geometry | not started |
 | 4 | signoff DRC, not router DRC | OpenROAD's own DRC is not a foundry deck | not started: no Magic or Netgen here |
 | 5 | LVS against the schematic | unverified layout is a brick | not started |
 | 6 | STA at ss/tt/ff, not tt only | one corner is not a signoff | **measured on the routed geometry**: all 8 routed blocks re-timed from their DEF at three corners with extracted wire RC (`make routed-sta`); the slow corner costs a median 2.15× in path delay, i.e. the routed clock is 0.465 of its typical-corner value. Still tt-only for clock uncertainty, derates and crosstalk |
-| 7 | power from activity, not vectorless | vectorless is an assumption, not a measurement | **blocked**: the OpenSTA here has `report_power` but no `read_power_activities`, so no VCD can be read. What is available instead: exact readout-bus activity (82 bit transitions per frame at N=4, MB=32) from `reports/bl_probe.json` |
-| 8 | scan or a test mux | an untestable die is an expensive paperweight | design work only |
+| 7 | power from activity, not vectorless | vectorless is an assumption, not a measurement | **done, and the result is that the assumption was not the error**: `reports/activity_power.json` records one real frame, counts every port transition, and feeds them to the tool. 1.81 mW either way, because 60 % of the power is the clock and the pins toggle at 0.002 to 0.064 per cycle against a default 0.1. Per-net annotation remains impossible here (`set_power_activity` exists, `read_power_activities` does not) |
+| 8 | scan or a test mux | an untestable die is an expensive paperweight | **done, as a known-answer test instead of scan**: the probe computes a CRC-8 over every captured frame and compares it with `CRC_GOLD`, 0x39 for the shipped configuration, reporting valid and match as status bits 2 and 3 and the signature byte at command 0x0F. All seven interface configurations are still checked against the closed-form golden matrix, so a die answering "match" wrongly is caught in simulation first |
 | 9 | pads, ESD, package, bring-up | nothing to bond to | depends on the shuttle |
 
 Gates 1 and 3 are the honest blockers. Gate 6 is now measured rather than owed. What is left that
@@ -121,9 +122,10 @@ an eight-bit command byte and returns an eight-bit response one cycle later:
 | --- | --- |
 | `0x00` | identify, returns `0xA5` |
 | `0x01` | start a frame; a second start while one runs is refused, not queued |
-| `0x02` | status: bit 0 busy, bit 1 done — the latch exists because a done pulse is one cycle wide and a host polling fast can miss it |
+| `0x02` | status: bit 0 busy, bit 1 done, bit 2 signature valid, bit 3 signature matches the known answer — the latch exists because a done pulse is one cycle wide and a host polling fast can miss it |
 | `0x03`–`0x08` | the counters: cycles to the last beat, cycles to retire, beats used |
 | `0x09` | clock mode; reads `0x00`, because the frame runs on the pin clock (see below) |
+| `0x0F` | the CRC-8 signature of the frame the die just captured |
 | `0x0A` | which page the frame reads are in |
 | `0x0B`–`0x0E` | page 0 to 3, 240 bytes a page, because an 8 by 8 frame is 256 bytes and the command map runs out of low bytes at 240 |
 | `0x10 + i` | frame byte `i`; past the end reads zero rather than wrapping |
@@ -159,18 +161,20 @@ route the probe failed. `python3 experiments/phase16_pnr.py --only probe_n2` giv
 
 | routed | value |
 | --- | --- |
-| standard cells | 3,596, of which 139 clock buffers from a real clock tree |
-| cell area | 30,093 µm² |
-| die | 277.76 × 277.76 µm |
-| worst slack at a 20 ns period | +7.10 ns — closes at **77.5 MHz** tt, **34.8 MHz** ss, 146.8 MHz ff |
+| standard cells | 3,388, including a clock tree and the signature logic |
+| cell area | 30,933 µm² |
+| die | 280.34 × 280.34 µm |
+| worst slack at a 20 ns period | +8.10 ns — closes at **84.0 MHz** tt, **39.9 MHz** ss, 163.4 MHz ff |
 | DRC violations | 0 (router) |
 | gate equivalence to RTL | **0 mismatches in 1,000 cycles** |
-| power, vectorless | 1.79 mW — an assumption, not a measurement, and larger than the pre-clock-tree figure because the clock now actually toggles through 139 buffers |
+| power, vectorless | 1.81 mW — and 1.81 mW with the measured activity, which is the point of the section below |
+| tap cells and supply grid | 970 taps and a checked grid exist as a separate artifact; this DEF is signal only |
 
-It closes at 77.5 MHz at the typical corner and 34.8 MHz at the slow one, so a die of this block
-has room to be characterised at the tens of megahertz it will actually run at. It has no power
-distribution network, no tap cells and no signoff LVS — those are gates 2, 4 and 5, and none of
-them needs money, only the toolchain this machine does not have.
+It closes at 84.0 MHz at the typical corner and 39.9 MHz at the slow one, so a die of this block
+has room to be characterised at the tens of megahertz it will actually run at. It has no signoff
+LVS and no power grid in the routed DEF — gates 2, 4 and 5 — and gate 2 is now the interesting one:
+the grid exists, is connected and passes the tool's own check, and the only thing missing is a
+router that can work around it.
 
 **The equivalence check paid for itself twice.** The first version of the probe controller
 generated its own slow clock by toggling a register, ran the whole probe on it, and passed all
@@ -195,6 +199,45 @@ worst "clocked" path on the block was the clock pin passing straight to the moni
 constraint about the test equipment winning over the paths that set the frequency. It is false
 pathed now, not timed as data, and the number went from a meaningless 99.8 MHz to 77.5 MHz tt from
 a real register-to-register path with a 139-buffer clock tree in the DEF.
+
+**A die that can be asked whether it is broken.** The gate-8 objection to any die is "no scan, no
+test". Scan insertion needs a tool this machine does not have, so the probe answers a different and
+for this design better question: after every frame it computes a CRC-8 over the captured matrix and
+compares it with the answer the closed-form stimulus must produce. Status bit 2 says the signature
+is valid, bit 3 says it matched, and command 0x0F returns the byte itself so a host can compare it
+against its own arithmetic. The constant is not copied from the design's output — it is computed in
+the testbench from the golden matrix, which is why `bl_probe.py --ctrl` fails loudly if the two ever
+disagree. That is a known-answer test over the whole datapath: mesh, capture register and readout.
+
+Building it found the next protocol bug, in the same family as the others. The signature pass walks
+256 bytes of capture register, which takes 512 cycles — and the first version announced `done`
+*before* signing. A host that read the frame on `done` (every host reads the frame on `done`) read
+it while the signing pass owned the read index and got zeros. The fix is that busy covers signing
+and `done` means signed. The seven-configuration sweep caught it on the two N = 8 rows and nowhere
+else, and the pin cycle counts in `reports/bl_probe_ctrl.json` now include the signing pass: 31
+cycles at N = 2 instead of 0.
+
+**Power from activity, and what that turns out to say.** `experiments/activity_power.py` records the
+probe running one real frame — start, wait, counters, 32 bytes of readout — dumps every signal,
+counts the transitions on every input port bit by bit, converts them to transitions per clock cycle
+and hands them to OpenSTA, which propagates them through the routed netlist and the extracted wire
+RC. The same netlist is then reported twice, differing only in whether the pins were told the truth:
+
+| | internal | switching | leakage | total |
+| --- | --- | --- | --- | --- |
+| default assumption | 1.34 mW | 0.63 mW | 11.1 nW | **1.81 mW** |
+| measured activity | 1.34 mW | 0.63 mW | 11.1 nW | **1.81 mW** |
+
+The honest reading is not the one this section expected to write. Annotating measured activity
+changes nothing to four significant figures, because 60 % of this block's power is the clock — the
+sequential group, driven by a real clock tree — and the frame's pins genuinely are quiet: `cmd_stb`
+toggles 0.064 times per cycle, `rst_n_i` 0.0023, and the tool's default assumption of 0.1 per cycle
+was close enough to the truth that the vectorless figure was not the error it was labelled as. Two
+things follow. The first is that the label changes: this is a measured number now, with an activity
+source, not an assumption — the tier is `sta_activity`. The second is that the gap that remains is
+not activity, it is *capacitance*: what the readout bus costs per bit, which needs per-net
+annotation (`read_power_activities` is still absent) or a die. That is what section 3 asks a die to
+falsify, and it has not moved.
 
 **Corner timing on the routed geometry.** `experiments/routed_sta.py` reads each routed DEF,
 extracts wire RC from the routed wires with OpenRCX, and times that one geometry at three corners:

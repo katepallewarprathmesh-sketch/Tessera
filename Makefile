@@ -7,7 +7,7 @@ CHIP ?= chip
 PY   ?= python3
 
 .PHONY: help sim net netbanked netsram membuf memequiv mem synth p7 p7-cal p7-synth \
-        p7-policy svg-check video p71 p8 p9 p10 p11 p12 p13 p14 p14net p15 hil actstore actbench repro genesis genesis-g2 genesis-g3 genesis-g4 genesis-g5 genesis-g6 genesis-g7 genesis-g8 genesis-g9 self-learner learn-from-mistakes extropic-probe spike-probe genesis-g10 genesis-contracts genesis-verify bl-probe corners routed-sta bl-probe-ctrl tiles \
+        p7-policy svg-check video p71 p8 p9 p10 p11 p12 p13 p14 p14net p15 hil actstore actbench repro genesis genesis-g2 genesis-g3 genesis-g4 genesis-g5 genesis-g6 genesis-g7 genesis-g8 genesis-g9 self-learner learn-from-mistakes extropic-probe spike-probe genesis-g10 genesis-contracts genesis-verify bl-probe corners routed-sta activity-power pdn-grid bl-probe-ctrl tiles \
         space \
         site \
         sitebrowser \
@@ -52,6 +52,8 @@ help:
 	@echo "make spike-probe  whether the product's own activations are sparse enough for events"
 	@echo "make svg-check    that the plan drawings are minified and under budget"
 	@echo "make routed-sta   the routed DEF timed at tt, ss and ff, wire RC from OpenRCX"
+	@echo "make activity-power  power from a recorded frame instead of an assumption"
+	@echo "make pdn-grid     the probe's tap cells, rails and straps, and their check"
 	@echo "make video        render the launch film from media/motion.js"
 	@echo "make genesis-contracts  a generated bench per contract: every candidate at its own size, over a klen sweep"
 	@echo "make genesis-verify  sign the evidence for every candidate, then verify every claim"
@@ -176,6 +178,14 @@ corners:
 # the routed DEF re-timed at tt, ss and ff with wire RC extracted from the routed geometry
 routed-sta:
 	$(PY) experiments/routed_sta.py
+
+# power with the probe's measured activity from a recorded frame, against the tool's assumption
+activity-power:
+	$(PY) experiments/activity_power.py
+
+# the probe's power grid: tap cells, rails, straps, and the check that they are connected
+pdn-grid:
+	$(PY) experiments/pdn_grid.py
 
 # the probe over its eight-pin interface, on the pin clock
 bl-probe-ctrl:

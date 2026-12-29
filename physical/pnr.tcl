@@ -42,6 +42,9 @@ set out    $::env(OUT)
 set period $::env(PERIOD_NS)
 set util   $::env(UTIL)
 set mode   [expr {[info exists ::env(MODE)] ? $::env(MODE) : "place"}]
+# PDN=1 gives the block tap cells and a supply grid; without it the flow is signal only, which is
+# what every report before the probe was: a routed circuit with nothing to route power on
+set pdn    [expr {[info exists ::env(PDN)] ? $::env(PDN) : "0"}]
 
 read_lef $::env(LEF_TECH)
 read_lef $::env(LEF_CELLS)
@@ -161,8 +164,54 @@ if {$mode eq "place"} {
         place_pins -hor_layers met3 -ver_layers met2
     }
 
+    # ---- power and testability, which the signal routing alone never had
+    #
+    # A DEF with no rails is not a design a shuttle can accept, and it is also not a design that
+    # can be checked: every "no DRC violations" run before this one was of a circuit with nothing
+    # to violate on the supply layers. Order matters -- cells are placed first so the tap cells and
+    # the rails land on legal sites, then the grid is built, and only then is signal routing asked
+    # to work around it. `PDN=1` turns it on, so a block can be measured either way.
+    if {$pdn} {
+        stage tapcell {
+            # one tap per ~13 um: the rule is about latch-up, and a row of stdcells longer than
+            # that without a tap to the substrate is a rule violation no router will report
+            tapcell -distance 13 -tapcell_master sky130_fd_sc_hd__tapvpwrvgnd_1
+            puts "STAGE taps [llength [get_cells TAP_*]] tap cells placed"
+        }
+        stage pdn {
+            # `add_global_connection` is what ties every stdcell's VPWR/VGND pin to the nets: it
+            # writes the `( * VPWR )` global connection into the DEF. This build has no separate
+            # `global_connect` command, which is what the first attempt at this stage called.
+            add_global_connection -net VPWR -pin_pattern {^VPWR$} -power
+            add_global_connection -net VGND -pin_pattern {^VGND$} -ground
+            set_voltage_domain -name CORE -power VPWR -ground VGND
+            define_pdn_grid -name stdcell -starts_with POWER -voltage_domains CORE
+            # met1 rails on the stdcell row pitch, then met4 and met5 straps at 27 um: met1 for the
+            # cells, met4/met5 for the current. Signal routing is kept off met4 and met5 when the
+            # grid is on, so it is this grid and not a signal wire that owns them.
+            add_pdn_stripe -grid stdcell -layer met1 -width 0.48 -pitch 2.72 -offset 0
+            add_pdn_stripe -grid stdcell -layer met4 -width 1.6 -pitch 27.0 -offset 8.0
+            add_pdn_stripe -grid stdcell -layer met5 -width 1.6 -pitch 27.0 -offset 8.0
+            add_pdn_connect -grid stdcell -layers {met1 met4}
+            add_pdn_connect -grid stdcell -layers {met4 met5}
+            pdngen
+            puts "STAGE grid [llength [get_nets *]] nets after the grid"
+            # the grid is only real if it is connected: this is OpenROAD's own consistency check
+            # over the supply shapes, and it is run here rather than trusted
+            if {![catch {check_power_grid -net VPWR} pg]} {
+                puts "STAGE powergrid_check VPWR $pg"
+            } else {
+                puts "STAGE powergrid_check FAILED $pg"
+            }
+        }
+    }
+
     stage place {
-        global_placement -density [expr {$util + 0.1}]
+        # with a grid and tap cells already in the rows there is less legal area free than the
+        # utilisation target assumes, and OpenROAD says so: GPL-0302, "use a higher -density",
+        # which is the opposite of the usual advice and exactly right -- the taps are fixed, so
+        # the placer has to pack tighter around them, not looser
+        global_placement -density [expr {$pdn ? 0.65 : $util + 0.1}]
         detailed_placement
     }
 
@@ -190,7 +239,17 @@ constrain $period
 set_propagated_clock [all_clocks]
 
 if {![stage route {
-    set_routing_layers -signal met1-met5 -clock met3-met5
+    # With a grid on met4 and met5 the router is given met1-met3 as its default, because the supply
+    # straps are on the other two. `SIG_LAYERS` overrides it, which is how the alternative -- let
+    # the router have every layer and treat the grid as an obstruction -- gets measured.
+    if {[info exists ::env(SIG_LAYERS)]} {
+        set_routing_layers -signal $::env(SIG_LAYERS) -clock met3-met5
+        puts "STAGE routing layers $::env(SIG_LAYERS) from SIG_LAYERS"
+    } elseif {$pdn} {
+        set_routing_layers -signal met1-met3 -clock met1-met3
+    } else {
+        set_routing_layers -signal met1-met5 -clock met3-met5
+    }
     global_route -guide_file $out/$design.guide
     # buffer the long nets before they are pinned down by detailed routing
     estimate_parasitics -global_routing

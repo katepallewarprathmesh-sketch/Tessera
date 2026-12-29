@@ -22,6 +22,7 @@ module tb_bl_probe_ctrl;
     parameter integer MB   = 32;
     parameter integer KLEN = 32;
     parameter integer KDIV = 0;           // kept for the sweep's bookkeeping; no divider now
+    parameter [7:0]   CRC_GOLD = 8'h00;   // the die's known answer, from the closed form
 
     localparam integer AW     = N*N*ACCW;
     localparam integer NBYTE  = AW/8;
@@ -43,7 +44,7 @@ module tb_bl_probe_ctrl;
 
     always #5 clk_i = ~clk_i;                  // 100 MHz board clock
 
-    bl_probe_ctrl #(.N(N), .W(W), .ACCW(ACCW), .MB(MB), .KLEN(KLEN)) dut (
+    bl_probe_ctrl #(.N(N), .W(W), .ACCW(ACCW), .MB(MB), .KLEN(KLEN), .CRC_GOLD(CRC_GOLD)) dut (
         .clk_i(clk_i), .rst_n_i(rst_n_i), .cmd(cmd), .cmd_stb(cmd_stb),
         .resp(resp), .resp_stb(resp_stb), .busy_o(busy_o), .done_o(done_o),
         .clk_mon(clk_mon)
@@ -55,6 +56,19 @@ module tb_bl_probe_ctrl;
 
     function signed [W-1:0] b_val(input integer k, input integer j);
         b_val = (k*7 - j*2 - 3);
+    endfunction
+
+    function [7:0] crc8;
+        input [7:0] c;
+        input [7:0] b;
+        integer k;
+        reg [7:0] x;
+        begin
+            x = c ^ b;
+            for (k = 0; k < 8; k = k + 1)
+                x = x[7] ? ((x << 1) ^ 8'h07) : (x << 1);
+            crc8 = x;
+        end
     endfunction
 
     function integer signed golden(input integer i, input integer j);
@@ -231,7 +245,42 @@ module tb_bl_probe_ctrl;
             end
         end
 
-        // 9. one past the end of the frame reads zero, not a wrapped byte
+        // 9. the known-answer signature, computed here from the closed-form golden matrix and
+        //    compared with the byte the die reports. The die's own comparison bit is checked too,
+        //    which is the difference between a host doing arithmetic and a die that can be asked
+        //    whether it is broken.
+        begin : known_answer
+            reg [7:0] want, got_crc, status;
+            integer j, k;
+            reg [AW-1:0] flat;
+            want = 8'h00;
+            flat = {AW{1'b0}};
+            for (k = 0; k < N*N; k = k + 1)
+                flat[k*ACCW +: ACCW] = golden(k/N, k%N);
+            for (j = 0; j < NBYTE; j = j + 1)
+                want = crc8(want, flat[j*8 +: 8]);
+            // The die's own comparison is only meaningful when it was built for this
+            // configuration's answer, which is what the shipped wrapper does; the sweep runs
+            // every shape through this bench, so 0x00 means "not configured, check the byte only".
+            if (CRC_GOLD !== 8'h00 && want !== CRC_GOLD) begin
+                errors = errors + 1;
+                $display("  known answer: this bench computes %h, the die is built for %h",
+                         want, CRC_GOLD);
+            end
+            send(8'h02, status);
+            if (!status[2] || (CRC_GOLD !== 8'h00 && !status[3])) begin
+                errors = errors + 1;
+                $display("  signature: valid %b match %b (built for %h)", status[2], status[3],
+                         CRC_GOLD);
+            end
+            send(8'h0F, got_crc);
+            if (got_crc !== want) begin
+                errors = errors + 1;
+                $display("  signature: die says %h, golden says %h", got_crc, want);
+            end
+        end
+
+        // 10. one past the end of the frame reads zero, not a wrapped byte
         send(8'h10 + (NBYTE % 240), r);
         if (r !== 8'h00) begin errors = errors + 1; $display("  past end: %h", r); end
 

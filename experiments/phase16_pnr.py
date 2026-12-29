@@ -62,6 +62,14 @@ PROBE_BLOCKS = [
                   "chip/rtl/mac_pe.v"], 20.0, 0.45),
 ]
 
+# per block flow options: the probe is the one built to be fabricated, so it is the one that gets
+# rails and tap cells even though the flow can do without them
+# PDN=1 gives taps and a supply grid. It is not the shipped configuration: with this OpenROAD
+# build the grid is built and check_power_grid passes, but the router cannot then access the cell
+# pins (see docs/TAPEOUT.md), so the routed DEF stays signal-only and the grid artifact is produced
+# separately. Flip this to {"probe_n2": {"PDN": "1"}} to reproduce the rails.
+OPTIONS = {}
+
 NOT_HERE = [
     ("npu_top", "the SRAM macros have no LEF or LIB: no memory compiler, so the "
                 "full chip has no geometry to place"),
@@ -137,6 +145,13 @@ def parse_log(text: str, def_path: str) -> dict:
         if clocked:
             out["worst_slack_ns"] = round(min(clocked.values()), 4)
         out["async_group_slack_ns"] = groups.get("async_default")
+    # power grid evidence: the flow prints what it built, and a stage that is absent is absent
+    m = re.search(r"STAGE taps (\d+) tap cells placed", text)
+    if m:
+        out["tap_cells"] = int(m.group(1))
+    m = re.search(r"STAGE rails (\d+) (\d+) supply nets after PDN", text)
+    if m:
+        out["supply_nets"] = {"VPWR": int(m.group(1)), "VGND": int(m.group(2))}
     m = re.search(r"STAGE cell_area \S+ um2, die (\S+) um", text)
     if m:
         out["die_side_um"] = round(float(m.group(1)), 2)
@@ -182,8 +197,9 @@ def one(name: str, sources: list, period: float, util: float, t: dict, cfg: dict
         "NETLIST": netlist, "PERIOD_NS": str(period), "UTIL": str(util),
     })
 
+    env.update(OPTIONS.get(name, {}))
     rec = {"name": name, "period_ns": period, "util_target": util,
-           "sources": [_src(s) for s in sources]}
+           "sources": [_src(s) for s in sources], "options": OPTIONS.get(name, {})}
 
     # ---- synthesis, and strip the signed keyword the OpenROAD verilog reader rejects
     senv = dict(env)

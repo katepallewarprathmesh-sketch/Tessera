@@ -31,9 +31,10 @@ Agreement: draft — proposed against the owner for confirmation.
 | PHY-1 | improve | The block the product is made of has a routed DEF | `systolic_array` status in the PnR report | **not routed**: route killed by the kernel (`rc = -9`) at 57 s on a 1 GB machine | routed with clock tree, DRC 0 — needs a ≥16 GB machine | `python3 experiments/phase16_pnr.py --only systolic_array` | if it cannot route at ss by 2027-03-01, no die is bought | not met |
 | PHY-2 | improve | Timing is known at three corners, not one | ss/tt path ratio per block, on the routed geometry | 8 routed blocks re-timed from their DEF at tt/ss/ff with extracted wire RC: median **2.15×** path delay, i.e. **0.465** of the frequency, range 0.388–0.549 | crosstalk, OCV derates and clock uncertainty added | `make routed-sta` / `reports/routed_sta.json`; pre-layout ratio in `reports/corner_sta.json` | one corner is not a signoff | met (routed, three corners) |
 | PHY-5 | guardrail | A clock target is never taken from the typical corner | source of the die's clock figure | the array is **42.2 MHz at ss** pre-layout against 96.6 at tt; routed, every block is 1.82× to 2.58× slower in path delay at ss | die clock set from ss | `make corners`, `make routed-sta` | quoting a tt figure as the design's clock is a regression | met |
-| PHY-3 | improve | Power is annotated from activity, not assumed | activity source per block | vectorless; the OpenSTA in this environment has `report_power` but **no `read_power_activities`**, so a VCD cannot be read at all | port activity set from the frame's own switching, plus a gate-level toggle census | `sta -no_init` command list, checked 2026-12-29 | quoting vectorless power as measured is forbidden | blocked (tool) |
+| PHY-3 | improve | Power is annotated from activity, not assumed | activity source per block | **measured**: a recorded frame's per-port transitions (0.002 to 0.064 per cycle) fed to `set_power_activity`; 1.81 mW, unchanged from the assumption because 60 % of the power is the clock | per-net annotation, which still needs `read_power_activities` | `make activity-power` / `reports/activity_power.json` | quoting vectorless power as measured is forbidden | met (activity source recorded) |
 | PHY-6 | improve | The readout bus's activity is known exactly | bit transitions per frame | 36 (N=2, MB=16), 82 (N=4, MB=32), 376 (N=8, MB=64) | the energy that activity costs, from a die | `reports/bl_probe.json` → `readout_bus_activity` | an estimate of a physical quantity presented as a measurement | met (arithmetic) |
-| PHY-4 | guardrail | A design with no rails is never called tapeout-ready | PDN present in the DEF | absent, stated in the report's caveats | PDN and tap cells placed | `read_def` + PDN report | absence is reported, never rounded away | met (reported) |
+| PHY-4 | guardrail | A design with no rails is never called tapeout-ready | PDN present in the DEF | the routed DEF has no grid and says so; a separate artifact has 970 taps, met1 rails, met4/met5 straps and a clean `check_power_grid`, and cannot be signal routed by this build | a DEF with both, from a router that can work around the grid | `make pdn-grid` / `reports/pdn_grid.json` | absence is reported, never rounded away | met (reported) |
+| PHY-7 | improve | A die can be asked whether its datapath is correct | on-die known-answer test | **met**: CRC-8 over every captured frame against `CRC_GOLD` = 0x39 from the closed form, valid and match in status bits 2 and 3, signature at 0x0F; seven interface configurations verified | the same, measured on silicon | `make bl-probe-ctrl` / `reports/bl_probe_ctrl.json` | a die shipped with no way to test it | met (simulation) |
 
 ## The probe (the only reason to build a die)
 
@@ -87,7 +88,8 @@ Agreement: draft — proposed against the owner for confirmation.
 | PHY-1 | not routed, `rc = -9` at 57 s | 2026-12-27 | `074cb62` | not met |
 | PHY-2 | ss/tt median 0.449 over 8 blocks (pre-layout); routed median 2.15x path delay (0.465 frequency) | 2026-12-29 | working tree | met (routed, three corners) |
 | PHY-5 | array 42.2 MHz at ss, 96.6 at tt | 2026-12-29 | `8291774` | met |
-| PHY-3 | vectorless; no VCD reader in this OpenSTA | 2026-12-29 | `3b4635a` | blocked (tool) |
+| PHY-3 | activity from a recorded frame: 1.81 mW, same as the assumption (clock-dominated) | 2026-12-29 | working tree | met (activity source recorded) |
+| PHY-7 | known-answer CRC-8 0x39 on the probe, match bit verified | 2026-12-29 | working tree | met (simulation) |
 | PHY-6 | 82 bit transitions per frame at N=4/MB=32 | 2026-12-29 | `3b4635a` | met (arithmetic) |
 | PHY-4 | no PDN, reported | 2026-12-27 | `074cb62` | met |
 | PRB-1 | 51 / 51 | 2026-12-29 | `8291774` | met |
@@ -99,5 +101,5 @@ Agreement: draft — proposed against the owner for confirmation.
 | WEB-2 | 0 third-party hosts | 2026-12-29 | `8319c16` | met |
 | WS-1 | 19.5 MB, 546 files | 2026-12-29 | `8291774` | met |
 | G-3 | 0 paid dependencies | 2026-12-29 | `38f0e80` | met |
-| PHY-0 | probe_n2 routed with a clock tree: 77.5 MHz tt / 34.8 MHz ss, DRC 0, 0/1000 mismatches | 2026-12-29 | working tree | met |
+| PHY-0 | probe_n2 routed with a clock tree and a known-answer test: 84.0 MHz tt / 39.9 MHz ss, DRC 0, 0/1000 mismatches | 2026-12-29 | working tree | met |
 | PHY-2 | routed corner STA: 8 blocks, ss/tt median 2.15x path delay | 2026-12-29 | working tree | met |

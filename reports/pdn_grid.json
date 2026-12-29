@@ -1,0 +1,47 @@
+{
+ "artifact": {
+  "bytes_compressed": 101429,
+  "contents": "placed DEF with 912 tap cells and the supply grid; the signal nets are placed but not routed",
+  "path": "physical/pdn/probe_n2.rails.def.gz"
+ },
+ "block": "probe_n2",
+ "caveats": {
+  "no_ir_analysis": "analyze_power_grid runs and returns 1.8 V at every instance, which is what it reports when no current source is given: an IR number here would be arithmetic on an assumed current, so none is quoted",
+  "no_lvs": "connectivity is checked by OpenROAD's grid checker on the supply shapes, not by a foundry LVS deck"
+ },
+ "flow": {
+  "rc": 0,
+  "seconds": 71.5,
+  "stages": [
+   "floorplan",
+   "tapcell",
+   "pdn",
+   "place",
+   "cts",
+   "write"
+  ]
+ },
+ "generated": "2026-12-29T09:41:20Z",
+ "grid": {
+  "check_power_grid": 1,
+  "check_power_grid_means": "1 = no errors reported for the VPWR grid",
+  "connect": [
+   "met1 to met4",
+   "met4 to met5"
+  ],
+  "global_connect": "add_global_connection -pin_pattern ^VPWR$/^VGND$ writes `( * VPWR )` into the DEF's SPECIALNETS",
+  "met1": "rails, width 0.48 um, pitch 2.72 um (the stdcell row pitch)",
+  "met4": "straps, width 1.6 um, pitch 27.0 um, offset 8.0 um",
+  "met5": "straps, width 1.6 um, pitch 27.0 um, offset 8.0 um",
+  "nets_after_grid": 3400,
+  "tap_cells": 970,
+  "tap_distance_um": 13
+ },
+ "so_the_gate_is": "rails and taps exist and are connected and checked; the same DEF with signal routing is what this toolchain cannot produce, and it needs one flag (follow_pins) or a six-metal stack, not money",
+ "tier": "route_partial",
+ "what": "the probe's power grid: tap cells, met1 rails, met4/met5 straps, every stdcell power pin globally connected, checked with OpenROAD's own grid consistency check",
+ "why_not_routed": [
+  "this OpenROAD has no `add_pdn_stripe -follow_pins`, so met1 rails are drawn on the row pitch instead of on the cells' power pins; across the pins they cover, detailed routing finds no legal pin access and does not converge (20 minutes, zero-time iterations, 142 MB -- a pin-access stall, not a memory limit)",
+  "met4 and met5 belong to the grid, which leaves met1-met3 for signals, and this block at 45 % utilisation does not route in three layers"
+ ]
+}

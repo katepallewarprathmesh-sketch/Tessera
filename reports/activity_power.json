@@ -1,0 +1,161 @@
+{
+ "annotated_activity": {
+  "cmd[0]": {
+   "activity_per_cycle": 0.02729,
+   "duty": 0.0273,
+   "toggles": 36
+  },
+  "cmd[1]": {
+   "activity_per_cycle": 0.01213,
+   "duty": 0.0121,
+   "toggles": 16
+  },
+  "cmd[2]": {
+   "activity_per_cycle": 0.00455,
+   "duty": 0.01,
+   "toggles": 6
+  },
+  "cmd[3]": {
+   "activity_per_cycle": 0.00152,
+   "duty": 0.01,
+   "toggles": 2
+  },
+  "cmd_stb": {
+   "activity_per_cycle": 0.06444,
+   "duty": 0.0644,
+   "toggles": 85
+  },
+  "rst_n_i": {
+   "activity_per_cycle": 0.00227,
+   "duty": 0.01,
+   "toggles": 3
+  }
+ },
+ "block": "probe_n2",
+ "caveats": {
+  "no_pdn": "the routed DEF has no power grid, so IR drop and grid resistance are not part of this number",
+  "not_per_net": "this OpenSTA has set_power_activity but no read_power_activities, so a per-net VCD annotation is impossible and internal nets inherit the propagation",
+  "one_frame": "the measurement is a single frame at N = 2, MB = 16, KLEN = 8, not an average over a workload"
+ },
+ "delta": {
+  "ratio": 1.0,
+  "switching_w": -1e-06,
+  "total_w": 0.0
+ },
+ "generated": "2026-12-29T09:38:43Z",
+ "method": {
+  "activity": "transitions per clock cycle on each top-level input, counted bit by bit in a VCD of one real frame",
+  "clock": "modelled by the tool from create_clock at the block's routed period",
+  "parasitics": "extracted from the routed geometry with OpenRCX, nom corner",
+  "propagation": "OpenSTA propagates the measured pin activity through the netlist; the internal nets are not individually annotated"
+ },
+ "power": {
+  "annotated": {
+   "internal_w": 0.00134,
+   "leakage_w": 1.11e-08,
+   "switching_w": 0.000465,
+   "total_w": 0.00181
+  },
+  "annotated_log": "POWER annotated\nGroup                  Internal  Switching    Leakage      Total\n                          Power      Power      Power      Power\n----------------------------------------------------------------\nSequential             1.02e-03   6.86e-05   4.16e-09   1.09e-03  60.1%\nCombinational          3.26e-04   3.96e-04   6.96e-09   7.22e-04  39.9%\nMacro                  0.00e+00   0.00e+00   0.00e+00   0.00e+00   0.0%\nPad                    0.00e+00   0.00e+00   0.00e+00   0.00e+00   0.0%\n----------------------------------------------------------------\nTotal                  1.34e-03   4.65e-04   1.11e-08   1.81e-03 100.0%\n                          74.3%      25.7%       0.0%\n",
+  "baseline": {
+   "internal_w": 0.00134,
+   "leakage_w": 1.11e-08,
+   "switching_w": 0.000466,
+   "total_w": 0.00181
+  },
+  "log": ".cache/pnr/probe_n2/power_activity.log",
+  "rc": 0,
+  "seconds": 2.3
+ },
+ "reading": {
+  "clock_and_registers_share": null,
+  "groups": {
+   "Combinational": {
+    "internal_w": 0.000326,
+    "leakage_w": 6.96e-09,
+    "share_pct": 39.9,
+    "switching_w": 0.000396,
+    "total_w": 0.000722
+   },
+   "Macro": {
+    "internal_w": 0.0,
+    "leakage_w": 0.0,
+    "share_pct": 0.0,
+    "switching_w": 0.0,
+    "total_w": 0.0
+   },
+   "Pad": {
+    "internal_w": 0.0,
+    "leakage_w": 0.0,
+    "share_pct": 0.0,
+    "switching_w": 0.0,
+    "total_w": 0.0
+   },
+   "Sequential": {
+    "internal_w": 0.00102,
+    "leakage_w": 4.16e-09,
+    "share_pct": 60.1,
+    "switching_w": 6.86e-05,
+    "total_w": 0.00109
+   }
+  },
+  "pin_activity_was": "measured, and it is small: the frame's pins toggle at 0.002 to 0.064 transitions per cycle, all below the tool's default 0.1, so annotating them moved the total by the ratio above",
+  "so_the_assumption_was_not": "the error. What dominates this design's power is the clock: the sequential group, which the clock tree drives, is the largest single share of the total"
+ },
+ "recording": {
+  "census": {
+   "busiest": [
+    [
+     "tb_probe_activity.clk_i",
+     2639
+    ],
+    [
+     "tb_probe_activity.dut.clk_i",
+     2639
+    ],
+    [
+     "tb_probe_activity.dut.dut.clk_i",
+     2639
+    ],
+    [
+     "tb_probe_activity.dut.dut.probe.clk",
+     2639
+    ],
+    [
+     "tb_probe_activity.dut.dut.probe.mesh.clk",
+     2639
+    ],
+    [
+     "tb_probe_activity.dut.dut.probe.mesh.g_row[0].g_col[0].u_pe.clk",
+     2639
+    ],
+    [
+     "tb_probe_activity.dut.dut.probe.mesh.g_row[0].g_col[1].u_pe.clk",
+     2639
+    ],
+    [
+     "tb_probe_activity.dut.dut.probe.mesh.g_row[1].g_col[0].u_pe.clk",
+     2639
+    ]
+   ],
+   "signals": 472,
+   "transitions": 36704
+  },
+  "clock_cycles": 1319.0,
+  "duration_ns": 13190.0,
+  "frame_cycles": 0,
+  "port_toggles": {
+   "clk_i": 2639,
+   "cmd[0]": 36,
+   "cmd[1]": 16,
+   "cmd[2]": 6,
+   "cmd[3]": 2,
+   "cmd_stb": 85,
+   "rst_n_i": 3
+  },
+  "status": "recorded",
+  "vcd_bytes": 116343
+ },
+ "tier": "sta_activity",
+ "what": "power on the routed DEF with the probe's measured pin activity from a recorded frame, against the same netlist with the tool's default assumption"
+}

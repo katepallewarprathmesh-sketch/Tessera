@@ -690,15 +690,15 @@
    "worst_slack_ns": -5.0016
   },
   {
-   "area_um2": 30093.0,
+   "area_um2": 30933.0,
    "async_group_slack_ns": null,
-   "cell_area_um2": 29898.6752,
-   "closes_at_mhz": 77.5,
+   "cell_area_um2": 30499.2512,
+   "closes_at_mhz": 84.0,
    "closes_at_target": true,
-   "critical_path_ns": 12.899,
+   "critical_path_ns": 11.905,
    "die_um": [
-    277.76,
-    277.76
+    280.34,
+    280.34
    ],
    "drc_violations": 0,
    "fmax_mhz_estimate": 50.0,
@@ -722,29 +722,30 @@
      "clk_mon"
     ]
    },
-   "hpwl_um": 64671.7,
+   "hpwl_um": 68137.4,
    "name": "probe_n2",
-   "nets": 3657,
+   "nets": 3513,
+   "options": {},
    "period_ns": 20.0,
    "place": {
     "rc": 0,
-    "seconds": 51.8
+    "seconds": 73.8
    },
-   "placed_cells": 9511,
+   "placed_cells": 9309,
    "power_w": {
-    "internal": 0.00121,
-    "leakage": 1.12e-08,
-    "switching": 0.00058,
-    "total": 0.00179
+    "internal": 0.00134,
+    "leakage": 1.11e-08,
+    "switching": 0.000634,
+    "total": 0.00198
    },
    "route": {
     "rc": 0,
-    "seconds": 419.8
+    "seconds": 410.5
    },
    "routed": true,
-   "seconds_total": 474.6,
+   "seconds_total": 489.0,
    "slack_by_group_ns": {
-    "core_clock": 7.1005
+    "core_clock": 8.0951
    },
    "sources": [
     "chip/probe/probe_n2.v",
@@ -755,32 +756,32 @@
    ],
    "stages": {
     "finish": {
-     "done_ms": 32,
+     "done_ms": 25,
      "error": null
     },
     "route": {
-     "done_ms": 418778,
+     "done_ms": 408688,
      "error": null
     },
     "timing": {
-     "done_ms": 324,
+     "done_ms": 566,
      "error": null
     },
     "write": {
-     "done_ms": 53,
+     "done_ms": 91,
      "error": null
     }
    },
    "status": "routed",
-   "std_cells": 3596,
+   "std_cells": 3388,
    "synth": {
     "rc": 0,
-    "seconds": 3.0
+    "seconds": 4.7
    },
    "timed": true,
    "util_target": 0.45,
    "utilization_pct": 46,
-   "worst_slack_ns": 7.1005
+   "worst_slack_ns": 8.0951
   }
  ],
  "caveats": {
@@ -796,7 +797,7 @@
   "cycles": 8000,
   "mismatches": 0
  },
- "generated": "2026-12-29T08:32:28Z",
+ "generated": "2026-12-29T09:37:31Z",
  "milestone": "M8",
  "not_routable": [
   {
@@ -819,9 +820,9 @@
   "pdk": "/home/user/.cache/mamba/envs/pnr/share/pdk/sky130A"
  },
  "totals": {
-  "area_um2": 114048.0,
+  "area_um2": 114888.0,
   "drc_violations": 0,
-  "std_cells": 12656
+  "std_cells": 12448
  },
  "what": "real place and route: DEF with legal placement, clock tree, routed wires"
 }

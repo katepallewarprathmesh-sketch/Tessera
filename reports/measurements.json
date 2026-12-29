@@ -888,7 +888,7 @@
      "value": 31667.0
     },
     "blocks_routed": {
-     "note": "12656 cells across 8 blocks, DRC 0, all netlists verified against their RTL by simulation",
+     "note": "12448 cells across 8 blocks, DRC 0, all netlists verified against their RTL by simulation",
      "scope": "design",
      "source": "phase16_pnr.json",
      "tier": "pnr",

@@ -1,6 +1,6 @@
 {
  "failed": 0,
- "generated": "2026-12-29T08:31:13Z",
+ "generated": "2026-12-29T09:43:09Z",
  "interface": {
   "beats": "0x07/0x08",
   "clock_mode": "0x09 (reads 0x00)",
@@ -22,8 +22,8 @@
    "mb": 16,
    "n": 2,
    "ok": true,
-   "pin_cycles": null,
-   "pin_cycles_why": "frame shorter than a command round trip; busy was never seen",
+   "pin_cycles": 31,
+   "pin_cycles_why": null,
    "status": "passed"
   },
   {
@@ -35,8 +35,8 @@
    "mb": 16,
    "n": 2,
    "ok": true,
-   "pin_cycles": null,
-   "pin_cycles_why": "frame shorter than a command round trip; busy was never seen",
+   "pin_cycles": 27,
+   "pin_cycles_why": null,
    "status": "passed"
   },
   {
@@ -48,8 +48,8 @@
    "mb": 32,
    "n": 4,
    "ok": true,
-   "pin_cycles": null,
-   "pin_cycles_why": "frame shorter than a command round trip; busy was never seen",
+   "pin_cycles": 127,
+   "pin_cycles_why": null,
    "status": "passed"
   },
   {
@@ -61,7 +61,7 @@
    "mb": 32,
    "n": 4,
    "ok": true,
-   "pin_cycles": 22,
+   "pin_cycles": 150,
    "pin_cycles_why": null,
    "status": "passed"
   },
@@ -74,7 +74,7 @@
    "mb": 64,
    "n": 4,
    "ok": true,
-   "pin_cycles": 14,
+   "pin_cycles": 142,
    "pin_cycles_why": null,
    "status": "passed"
   },
@@ -87,7 +87,7 @@
    "mb": 64,
    "n": 8,
    "ok": true,
-   "pin_cycles": 46,
+   "pin_cycles": 558,
    "pin_cycles_why": null,
    "status": "passed"
   },
@@ -100,7 +100,7 @@
    "mb": 128,
    "n": 8,
    "ok": true,
-   "pin_cycles": 14,
+   "pin_cycles": 526,
    "pin_cycles_why": null,
    "status": "passed"
   }

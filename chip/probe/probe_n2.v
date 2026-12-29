@@ -24,7 +24,11 @@ module probe_n2 (
     output wire       clk_mon
 );
     bl_probe_ctrl #(
-        .N(2), .W(8), .ACCW(32), .MB(16), .KLEN(8)
+        .N(2), .W(8), .ACCW(32), .MB(16), .KLEN(8),
+        // the CRC-8 of the frame this configuration must capture, taken from the closed-form
+        // golden matrix in the testbench, not from this design's own output -- a known answer that
+        // was copied from the design would agree with a broken design
+        .CRC_GOLD(8'h39)
     ) dut (
         .clk_i(clk_i), .rst_n_i(rst_n_i), .cmd(cmd), .cmd_stb(cmd_stb),
         .resp(resp), .resp_stb(resp_stb), .busy_o(busy_o), .done_o(done_o),

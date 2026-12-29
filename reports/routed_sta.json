@@ -9,7 +9,7 @@
      "parasitics": "extracted from the routed geometry",
      "path_ratio_vs_tt": 0.863,
      "rc": 0,
-     "seconds": 1.2,
+     "seconds": 2.3,
      "slack_by_group_ns": {
       "core_clock": 2.0354
      },
@@ -22,7 +22,7 @@
      "parasitics": "extracted from the routed geometry",
      "path_ratio_vs_tt": 1.821,
      "rc": 0,
-     "seconds": 1.1,
+     "seconds": 2.2,
      "slack_by_group_ns": {
       "core_clock": -1.2566
      },
@@ -34,7 +34,7 @@
      "critical_path_ns": 3.4353,
      "parasitics": "extracted from the routed geometry",
      "rc": 0,
-     "seconds": 0.5,
+     "seconds": 0.8,
      "slack_by_group_ns": {
       "core_clock": 1.5647
      },
@@ -56,7 +56,7 @@
      "parasitics": "extracted from the routed geometry",
      "path_ratio_vs_tt": 0.638,
      "rc": 0,
-     "seconds": 1.4,
+     "seconds": 2.0,
      "slack_by_group_ns": {
       "core_clock": -1.0088
      },
@@ -69,7 +69,7 @@
      "parasitics": "extracted from the routed geometry",
      "path_ratio_vs_tt": 2.089,
      "rc": 0,
-     "seconds": 1.4,
+     "seconds": 1.9,
      "slack_by_group_ns": {
       "core_clock": -14.665
      },
@@ -81,7 +81,7 @@
      "critical_path_ns": 9.4143,
      "parasitics": "extracted from the routed geometry",
      "rc": 0,
-     "seconds": 0.7,
+     "seconds": 1.1,
      "slack_by_group_ns": {
       "core_clock": -4.4143
      },
@@ -103,7 +103,7 @@
      "parasitics": "extracted from the routed geometry",
      "path_ratio_vs_tt": 0.621,
      "rc": 0,
-     "seconds": 1.1,
+     "seconds": 1.8,
      "slack_by_group_ns": {
       "core_clock": 2.5781
      },
@@ -116,7 +116,7 @@
      "parasitics": "extracted from the routed geometry",
      "path_ratio_vs_tt": 2.206,
      "rc": 0,
-     "seconds": 1.2,
+     "seconds": 1.7,
      "slack_by_group_ns": {
       "core_clock": -3.6013
      },
@@ -128,7 +128,7 @@
      "critical_path_ns": 3.899,
      "parasitics": "extracted from the routed geometry",
      "rc": 0,
-     "seconds": 0.6,
+     "seconds": 0.8,
      "slack_by_group_ns": {
       "core_clock": 1.101
      },
@@ -150,7 +150,7 @@
      "parasitics": "extracted from the routed geometry",
      "path_ratio_vs_tt": 0.781,
      "rc": 0,
-     "seconds": 1.1,
+     "seconds": 1.8,
      "slack_by_group_ns": {
       "core_clock": 2.2696
      },
@@ -163,7 +163,7 @@
      "parasitics": "extracted from the routed geometry",
      "path_ratio_vs_tt": 2.1,
      "rc": 0,
-     "seconds": 1.1,
+     "seconds": 1.7,
      "slack_by_group_ns": {
       "core_clock": -2.3415
      },
@@ -175,7 +175,7 @@
      "critical_path_ns": 3.4964,
      "parasitics": "extracted from the routed geometry",
      "rc": 0,
-     "seconds": 0.5,
+     "seconds": 0.8,
      "slack_by_group_ns": {
       "core_clock": 1.5036
      },
@@ -197,7 +197,7 @@
      "parasitics": "extracted from the routed geometry",
      "path_ratio_vs_tt": 0.779,
      "rc": 0,
-     "seconds": 1.4,
+     "seconds": 2.4,
      "slack_by_group_ns": {
       "core_clock": 1.5464
      },
@@ -210,7 +210,7 @@
      "parasitics": "extracted from the routed geometry",
      "path_ratio_vs_tt": 2.077,
      "rc": 0,
-     "seconds": 1.4,
+     "seconds": 2.1,
      "slack_by_group_ns": {
       "core_clock": -4.2015
      },
@@ -222,7 +222,7 @@
      "critical_path_ns": 4.4308,
      "parasitics": "extracted from the routed geometry",
      "rc": 0,
-     "seconds": 0.9,
+     "seconds": 1.4,
      "slack_by_group_ns": {
       "core_clock": 0.5692
      },
@@ -244,7 +244,7 @@
      "parasitics": "extracted from the routed geometry",
      "path_ratio_vs_tt": 0.614,
      "rc": 0,
-     "seconds": 2.4,
+     "seconds": 3.7,
      "slack_by_group_ns": {
       "core_clock": -5.8325
      },
@@ -257,7 +257,7 @@
      "parasitics": "extracted from the routed geometry",
      "path_ratio_vs_tt": 2.152,
      "rc": 0,
-     "seconds": 2.4,
+     "seconds": 3.6,
      "slack_by_group_ns": {
       "core_clock": -32.9768
      },
@@ -269,7 +269,7 @@
      "critical_path_ns": 17.6478,
      "parasitics": "extracted from the routed geometry",
      "rc": 0,
-     "seconds": 1.9,
+     "seconds": 3.0,
      "slack_by_group_ns": {
       "core_clock": -12.6478
      },
@@ -291,7 +291,7 @@
      "parasitics": "extracted from the routed geometry",
      "path_ratio_vs_tt": 0.742,
      "rc": 0,
-     "seconds": 2.0,
+     "seconds": 3.1,
      "slack_by_group_ns": {
       "core_clock": -0.5253
      },
@@ -304,7 +304,7 @@
      "parasitics": "extracted from the routed geometry",
      "path_ratio_vs_tt": 2.575,
      "rc": 0,
-     "seconds": 2.0,
+     "seconds": 2.8,
      "slack_by_group_ns": {
       "core_clock": -14.1704
      },
@@ -316,7 +316,7 @@
      "critical_path_ns": 7.4443,
      "parasitics": "extracted from the routed geometry",
      "rc": 0,
-     "seconds": 1.5,
+     "seconds": 2.4,
      "slack_by_group_ns": {
       "core_clock": -2.4443
      },
@@ -333,44 +333,44 @@
    "corners": {
     "ff": {
      "async_group_slack_ns": null,
-     "closes_at_mhz": 146.8,
-     "critical_path_ns": 6.8115,
+     "closes_at_mhz": 163.4,
+     "critical_path_ns": 6.1204,
      "parasitics": "extracted from the routed geometry",
-     "path_ratio_vs_tt": 0.554,
+     "path_ratio_vs_tt": 0.556,
      "rc": 0,
-     "seconds": 2.1,
+     "seconds": 3.4,
      "slack_by_group_ns": {
-      "core_clock": 13.1885
+      "core_clock": 13.8796
      },
-     "worst_slack_ns": 13.1885
+     "worst_slack_ns": 13.8796
     },
     "ss": {
      "async_group_slack_ns": null,
-     "closes_at_mhz": 34.8,
-     "critical_path_ns": 28.7258,
+     "closes_at_mhz": 39.9,
+     "critical_path_ns": 25.0572,
      "parasitics": "extracted from the routed geometry",
-     "path_ratio_vs_tt": 2.335,
+     "path_ratio_vs_tt": 2.274,
      "rc": 0,
-     "seconds": 2.1,
+     "seconds": 3.3,
      "slack_by_group_ns": {
-      "core_clock": -8.7258
+      "core_clock": -5.0572
      },
-     "worst_slack_ns": -8.7258
+     "worst_slack_ns": -5.0572
     },
     "tt": {
      "async_group_slack_ns": null,
-     "closes_at_mhz": 81.3,
-     "critical_path_ns": 12.3004,
+     "closes_at_mhz": 90.8,
+     "critical_path_ns": 11.0169,
      "parasitics": "extracted from the routed geometry",
      "rc": 0,
-     "seconds": 1.5,
+     "seconds": 2.3,
      "slack_by_group_ns": {
-      "core_clock": 7.6996
+      "core_clock": 8.9831
      },
-     "worst_slack_ns": 7.6996
+     "worst_slack_ns": 8.9831
     }
    },
-   "def_bytes": 3378290,
+   "def_bytes": 3370314,
    "name": "probe_n2",
    "period_ns": 20.0,
    "routed_def": "/home/user/.cache/pnr/probe_n2/probe_n2.routed.def",
@@ -382,7 +382,7 @@
   "pdn": "the DEF has no power grid or tap cells, so these are signal-path numbers",
   "power": "not re-measured here; activity-annotated power is a separate open gap"
  },
- "generated": "2026-12-29T08:33:05Z",
+ "generated": "2026-12-29T09:38:40Z",
  "method": {
   "clock": "propagated from the routed clock tree; no clock uncertainty added",
   "fmax": "1000 / (period - worst clocked slack), an ideal-period extrapolation",

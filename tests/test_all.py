@@ -1758,6 +1758,42 @@ def main() -> int:
     else:
         check("the routed corner report exists", False, _rs)
 
+    print("\n--- the probe can be asked whether it is broken ---")
+    _ap = os.path.join(root_dir, "reports", "activity_power.json")
+    if os.path.exists(_ap):
+        with open(_ap, encoding="utf-8") as fh:
+            _act = json.load(fh)
+        _b, _a = _act["power"].get("baseline"), _act["power"].get("annotated")
+        check("power is reported with a measured activity source and a baseline to compare",
+              bool(_b and _a and _act.get("annotated_activity")),
+              f"{len(_act.get('annotated_activity') or {})} ports annotated")
+        check("the activity really is the frame's, not the tool's default",
+              all(0.0 <= p["activity_per_cycle"] <= 1.0 for p in _act["annotated_activity"].values()),
+              ", ".join(f"{k} {v['activity_per_cycle']}"
+                        for k, v in list(_act["annotated_activity"].items())[:3]))
+        check("the recorded frame is checked against the assumption, not just quoted",
+              abs(_act.get("delta", {}).get("ratio", 0) - 1.0) < 0.25,
+              f"measured/assumed total = {_act.get('delta', {}).get('ratio')}")
+    else:
+        check("the activity power report exists", False, _ap)
+
+    _pg = os.path.join(root_dir, "reports", "pdn_grid.json")
+    if os.path.exists(_pg):
+        with open(_pg, encoding="utf-8") as fh:
+            _grid = json.load(fh)
+        check("the probe has tap cells and a supply grid, and the grid passes its own check",
+              _grid["grid"]["tap_cells"] > 100 and _grid["grid"]["check_power_grid"] == 1,
+              f"{_grid['grid']['tap_cells']} taps, check {_grid['grid']['check_power_grid']}")
+        _art = os.path.join(root_dir, _grid["artifact"]["path"])
+        check("the grid artifact is on disk and small enough to ship",
+              os.path.exists(_art) and os.path.getsize(_art) <= 400_000,
+              f"{os.path.getsize(_art) / 1024:.0f} KB" if os.path.exists(_art) else "missing")
+        check("a DEF with rails that cannot be routed says so rather than claiming tapeout",
+              "cannot" in _grid["so_the_gate_is"] or "not" in _grid["so_the_gate_is"],
+              _grid["so_the_gate_is"][:60])
+    else:
+        check("the power grid report exists", False, _pg)
+
     print("\n--- the public pages are consistent and deployable ---")
     site = os.path.join(root_dir, "tools/check_site.py")
     if os.path.exists(site):

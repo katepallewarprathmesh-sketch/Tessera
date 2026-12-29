@@ -30,11 +30,13 @@
 // Command map:
 //   0x00  identify            0xA5
 //   0x01  start frame         0x01 accepted, 0x00 busy
-//   0x02  status              bit0 busy, bit1 done
+//   0x02  status              bit0 busy, bit1 done, bit2 signature valid,
+//                             bit3 signature equals the known answer
 //   0x03  cyc_total low       0x04 high
 //   0x05  cyc_drain low       0x06 high
 //   0x07  beats low           0x08 high
 //   0x09  clock mode          0 = the frame runs on the pin clock, which is the only mode
+//   0x0F  frame signature     CRC-8 over the captured frame, computed on the die
 //   0x0B..0x0E  page 0..3     240 bytes a page, because 0x10 + 239 is the last byte read
 //                             the command map can address; an 8 by 8 frame is 256 bytes,
 //                             so it needs two pages and the second one starts at 240
@@ -49,7 +51,12 @@ module bl_probe_ctrl #(
     parameter integer W    = 8,
     parameter integer ACCW = 32,
     parameter integer MB   = 32,
-    parameter integer KLEN = 8
+    parameter integer KLEN = 8,
+    // The known answer: the CRC-8 of the frame this configuration must capture, taken from the
+    // closed-form golden matrix rather than from the probe's own output. A die that returns a
+    // different signature has a fault somewhere in the mesh, the capture register or the readout,
+    // and says so in one bit -- which is what a test facility needs from eight pins.
+    parameter [7:0]   CRC_GOLD = 8'h00
 ) (
     input  wire        clk_i,
     input  wire        rst_n_i,
@@ -82,8 +89,15 @@ module bl_probe_ctrl #(
     // The frame clock goes out on a pin: the first thing bring-up does is confirm the clock
     // on a scope before trusting a cycle count that is measured in its cycles.
     assign clk_mon = clk_i;
-    assign busy_o = busy;
-    assign done_o = done;
+    // Busy and done are the *host's* view: the frame is not finished until it has been signed, so
+    // the signature pass is inside the busy window and `done` is reported when the frame is signed.
+    // The first version signed the frame after announcing it, so a host that read the capture
+    // register on done -- every host does -- read it while the signing pass owned the read index
+    // and got zeros for a 256-byte frame.
+    reg done_host;
+    reg [2:0]  fsm;                      // 0 idle, 1 running, 2 done, 3 signature pass
+    assign busy_o = busy || (fsm == 3'd3);
+    assign done_o = done_host;
 
     // --------------------------------------------------------------- command
     // One strobe is one command, and the response always appears on the cycle after the
@@ -92,10 +106,28 @@ module bl_probe_ctrl #(
     // a command that answered immediately would be the only one that could not work.
     localparam integer NBYTE = (N*N*ACCW)/8;
 
+    // ---- the known-answer test: a signature over the captured frame, computed on the die
+    function [7:0] crc8;
+        input [7:0] c;
+        input [7:0] b;
+        integer k;
+        reg [7:0] x;
+        begin
+            x = c ^ b;
+            for (k = 0; k < 8; k = k + 1)
+                x = x[7] ? ((x << 1) ^ 8'h07) : (x << 1);
+            crc8 = x;
+        end
+    endfunction
+
+    reg [7:0]  crc;
+    reg [15:0] crc_idx;
+    reg        crc_phase;
+    reg        crc_valid, crc_match;
+
     reg [15:0] rd_addr;                  // byte address: page * 240 + the command's low byte
     reg [7:0]  page;                     // which page that address is in, for read-back
     reg        stb_q, stb_qq;
-    reg [1:0]  fsm;                      // 0 idle, 1 running, 2 done
     reg        frame_rd;                 // the strobe was a frame-byte read
     reg        resp_next;
 
@@ -110,14 +142,37 @@ module bl_probe_ctrl #(
             page    <= 8'd0;
             frame_rd <= 1'b0;
             resp_next <= 1'b0;
+            crc <= 8'd0; crc_idx <= 16'd0; crc_phase <= 1'b0;
+            crc_valid <= 1'b0; crc_match <= 1'b0;
+            done_host <= 1'b0;
         end else begin
             stb_q  <= cmd_stb;
             stb_qq <= stb_q;
             start  <= 1'b0;
             resp_stb <= 1'b0;
+            done_host <= 1'b0;
 
-            if (start)    fsm <= 2'd1;
-            else if (done) fsm <= 2'd2;
+            if (start)    fsm <= 3'd1;
+            else if (done && fsm == 3'd1) fsm <= 3'd3;   // the frame has landed: sign it
+
+            // the signature pass walks the capture register one byte every two cycles, because
+            // the byte is combinational off rd_idx and arrives on the following cycle. It owns
+            // rd_idx while it runs, so a frame byte read is refused (see 0x10+i below).
+            if (fsm == 3'd3) begin
+                rd_idx <= crc_idx;
+                crc_phase <= ~crc_phase;
+                if (crc_phase) begin
+                    crc     <= crc8(crc, rd_byte);
+                    crc_idx <= crc_idx + 16'd1;
+                    if (crc_idx + 16'd1 >= NBYTE) begin
+                        crc       <= crc8(crc, rd_byte);
+                        crc_valid <= 1'b1;
+                        crc_match <= (crc8(crc, rd_byte) == CRC_GOLD);
+                        fsm       <= 3'd2;
+                        done_host <= 1'b1;
+                    end
+                end
+            end
 
             // stage 2: the response, one slow cycle after the command
             if (resp_next) begin
@@ -133,15 +188,17 @@ module bl_probe_ctrl #(
                 case (cmd)
                     8'h00: resp <= 8'hA5;
                     8'h01: begin
-                        if (busy || fsm == 2'd1) begin
+                        if (busy || fsm == 3'd1 || fsm == 3'd3) begin
                             resp <= 8'h00;               // busy: refused, not queued
                         end else begin
                             start <= 1'b1;
-                            fsm   <= 2'd1;
+                            fsm   <= 3'd1;
+                            crc <= 8'd0; crc_idx <= 16'd0; crc_phase <= 1'b0;
+                            crc_valid <= 1'b0; crc_match <= 1'b0;
                             resp  <= 8'h01;
                         end
                     end
-                    8'h02: resp <= {6'b0, (fsm == 2'd2), busy};
+                    8'h02: resp <= {4'b0, crc_match, crc_valid, (fsm == 3'd2), busy};
                     8'h03: resp <= cyc_total[7:0];
                     8'h04: resp <= cyc_total[15:8];
                     8'h05: resp <= cyc_drain[7:0];
@@ -149,6 +206,7 @@ module bl_probe_ctrl #(
                     8'h07: resp <= beats[7:0];
                     8'h08: resp <= beats[15:8];
                     8'h09: resp <= 8'h00;          // clock mode: the frame runs on the pin clock
+                    8'h0F: resp <= crc;            // the frame's own signature
                     8'h0A: resp <= page;            // which page the reads are in
                     // a page change resets the low byte of the address, so the host reads
                     // 0x10.. for a whole page after it; keeping the old low byte put every
@@ -162,7 +220,9 @@ module bl_probe_ctrl #(
                         // reads zero rather than wrapping, so a host that walks
                         // the whole byte map finds a clear end
                         rd_idx <= 8'd0;
-                        if (cmd >= 8'h10 && (rd_addr + (cmd - 8'h10)) < NBYTE) begin
+                        if (fsm == 3'd3) begin
+                            resp <= 8'h00;      // the signature pass owns the read index
+                        end else if (cmd >= 8'h10 && (rd_addr + (cmd - 8'h10)) < NBYTE) begin
                             rd_idx   <= rd_addr + (cmd - 8'h10);
                             frame_rd <= 1'b1;
                         end else begin
