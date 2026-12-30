@@ -46,7 +46,11 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 FILM = os.path.join(ROOT, "media", "launch.mp4")
 SERIES = os.path.join(ROOT, "media", "launch.frames.json")
 
-PROBE_W, PROBE_H = 480, 270      # enough to see a full-frame flash, small enough to be instant
+# enough to see a full-frame flash, small enough to be instant. It dropped from 480 by 270 to
+# 320 by 180 when the cut grew from 12 s to 40 s: 480 x 270 x 960 frames held as float64 is a
+# gigabyte, and the kernel killed this check on the 2 GB box rather than let it finish. A flash
+# that fills the frame does not need the extra pixels to be seen.
+PROBE_W, PROBE_H = 320, 180
 FLASH_LIMIT = 1.5                # mean luma units; the grain floor is about 0.2, a strobe is 3.6
 NEIGHBOURS = 2                   # frames either side used for the local trend
 
@@ -79,7 +83,7 @@ def frames(path: str) -> np.ndarray:
             os.unlink(os.path.join(tmp, f))
         os.rmdir(tmp)
     n = a.size // (PROBE_W * PROBE_H)
-    return a[:n * PROBE_W * PROBE_H].reshape(n, PROBE_H, PROBE_W).astype(np.float64)
+    return a[:n * PROBE_W * PROBE_H].reshape(n, PROBE_H, PROBE_W).astype(np.float32)
 
 
 def luma_from_series(path: str) -> tuple[np.ndarray, dict]:

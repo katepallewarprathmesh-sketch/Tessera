@@ -399,8 +399,10 @@ APP = """
   @media (prefers-reduced-motion:reduce){.heroLoop{opacity:.34}}
   @media (max-width:760px){.heroLoop{height:240px;opacity:.34}}
 
-  /* the film: one frame, a hairline, and a caption in the same voice as every other note.
-     No controls and no play button: it is already running, and the hairline says where. */
+  /* the film: it has a voice now, so it is a video the reader starts. A page that talks before
+     it is asked to is the rudest thing on the web, so: no autoplay, the browser's own controls,
+     a poster where the play button lands, and captions on by default. The drawing code still
+     owns the picture -- media/launch.mp4 is that code, sampled. */
 
   .film{margin:44px 0 0;border-top:1px solid var(--line);padding:26px 0 0}
   /* the label sits above the heading, the way every other section on the site is labelled:
@@ -413,12 +415,39 @@ APP = """
                letter-spacing:-.035em;color:var(--ink);text-transform:uppercase;line-height:1.05}
   .filmFrame{margin:0;border:1px solid var(--line);border-radius:2px;background:#0b0705;
              overflow:hidden}
-  .filmCanvas{display:block;width:100%;height:auto;aspect-ratio:16/9;
-              background:#0b0705 url("media/launch-poster.jpg") center/cover no-repeat}
-  /* a phone gets the portrait cut of the same film. A 16 by 9 frame 390 px across draws its
-     captions at three pixels, which is not a film, it is a smear; the drawing code switches
-     composition when the canvas is taller than it is wide. */
-  @media (max-width:640px){.filmCanvas{aspect-ratio:4/5}}
+  .filmVideo{display:block;width:100%;height:auto;aspect-ratio:16/9;background:#0b0705;
+             color-scheme:dark}
+  /* the voice is machine speech and the page says so out loud, beside the frame. A caption that
+     admits the one thing a viewer might otherwise have to guess is worth more than the frame it
+     sits under: it is the difference between a demo and a lie about a demo. */
+  .filmNote{display:block;margin:0;padding:13px 16px;border-top:1px solid var(--line2);
+            font-family:var(--sans);font-size:13.5px;line-height:1.55;color:var(--dim);
+            max-width:82ch}
+  .filmNote b{color:var(--ink);font-weight:600}
+  /* the transcript is the film for a reader who cannot hear it, and the same words with their
+     tiers for a reader who wants to check them: both, in one place, closed until asked for */
+  .filmTranscript{margin:16px 0 0;border-top:1px solid var(--line);padding:14px 0 0}
+  .filmTranscript summary{cursor:pointer;font-family:var(--mono);font-size:11px;
+                          letter-spacing:var(--track-label);text-transform:uppercase;
+                          color:var(--acc);list-style:none}
+  .filmTranscript summary::-webkit-details-marker{display:none}
+  .filmTranscript summary::before{content:"+ ";color:var(--acc)}
+  .filmTranscript[open] summary::before{content:"\2212 "}
+  .filmTranscript ol{margin:16px 0 0;padding:0;list-style:none;max-width:74ch}
+  .filmTranscript li{display:grid;grid-template-columns:58px 1fr;gap:0 16px;padding:0 0 12px}
+  .filmTranscript li + li{padding-top:12px;border-top:1px solid var(--line2)}
+  .filmTranscript .at{font-family:var(--mono);font-size:11px;letter-spacing:.06em;
+                      color:var(--acc);padding-top:4px}
+  .filmTranscript .said{font-family:var(--sans);font-size:16px;line-height:1.6;color:var(--ink);
+                        letter-spacing:-.01em}
+  .filmTranscript .tier{display:block;margin-top:5px;font-family:var(--mono);font-size:11px;
+                        letter-spacing:.04em;color:var(--dim2)}
+  @media (max-width:640px){
+    /* the frame stays 16 by 9: a phone playing it is a phone playing a landscape film, which is
+       what it is. The words are here, at 16 px, instead of shrunk to four. */
+    .filmTranscript li{grid-template-columns:44px 1fr;gap:0 12px}
+    .filmTranscript .said{font-size:15px}
+  }
   /* Cards hug their own content. Stretching a short card to the height of a long neighbour
      put a band of empty card at its foot -- 110 px of nothing inside a border -- which is the
      thing that read as "a large unnecessary block". Uneven bottoms are honest; dead space is

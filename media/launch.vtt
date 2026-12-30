@@ -1,0 +1,36 @@
+WEBVTT
+
+NOTE Tessera launch film. Synthesised narration; script in media/narration.txt. Numbers are the ones silicon.html prints with their tiers.
+
+1
+00:00:00.300 --> 00:00:05.200
+Tessera: a typed datapath goes in, and
+signed hardware comes out.
+
+2
+00:00:05.200 --> 00:00:11.600
+A bench it did not write decides each
+candidate. Cells are counted, not
+estimated.
+
+3
+00:00:11.600 --> 00:00:19.300
+One batch, one wavefront: sixty four
+multipliers, each tile accumulating one
+convolution output.
+
+4
+00:00:19.300 --> 00:00:25.300
+Ten generations: cells across, cycles per
+tap up. Up and to the right is better.
+
+5
+00:00:25.300 --> 00:00:32.400
+Half a cycle per tap, seventy eight
+thousand cells routed, a hundred and sixty
+two megahertz, estimated.
+
+6
+00:00:32.400 --> 00:00:40.000
+Every number here is on the silicon page
+with its tier. Nothing new is claimed.

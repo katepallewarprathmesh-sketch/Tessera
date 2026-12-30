@@ -32,10 +32,12 @@ MOTION = os.path.join(MEDIA, "motion.js")
 
 W, H = 1920, 1080          # the design frame of the film
 FPS = 24                   # cinema rate, and the loop is a whole number of seconds long
-# The beat sheet in media/motion.js is written on a 24-second clock and played at double
-# speed, so every second here is half a beat-second: story 19.2 -- the four numbers, settled --
-# lands at 9.6 on the wall clock, and that is the frame the page falls back to.
-POSTER_AT = 9.6
+# The still the page shows before anyone presses play, and it is chosen for the smallest screen
+# that will show it. The numbers beat is the better picture on a laptop, but at 390 px across a
+# phone sets its 22 px labels at four and a half pixels: the same illegibility this work exists
+# to remove. So the poster is the closing card, whose type is 96 px on the same frame and reads
+# at 19 px on a phone, and which states the film's whole claim in five words.
+POSTER_AT = 39.0
 
 
 def film_seconds() -> float:
@@ -66,6 +68,122 @@ PAGE = """<!DOCTYPE html>
 """
 
 
+NAR_DIR = os.path.join(MEDIA, "narration")
+# One line per beat, in the order the beats appear. The offset is not written here: it is read
+# from the CUTS the drawing code uses, so moving a cut moves the voice with it.
+CUES = [
+    ("01-mark", "Tessera: a typed datapath goes in, and signed hardware comes out.", 0),
+    ("02-descriptor", "A bench it did not write decides each candidate. Cells are counted, "
+                      "not estimated.", 1),
+    ("03-mesh", "One batch, one wavefront: sixty four multipliers, each tile accumulating one "
+                "convolution output.", 2),
+    ("04-front", "Ten generations: cells across, cycles per tap up. Up and to the right is better.", 3),
+    ("05-numbers", "Half a cycle per tap, seventy eight thousand cells routed, a hundred and "
+                   "sixty two megahertz, estimated.", 4),
+    ("06-card", "Every number here is on the silicon page with its tier. Nothing new is claimed.", 5),
+]
+FIRST_AT = 0.30          # seconds before the first line: the mark is on screen and settled
+
+
+def story_cuts() -> list:
+    """The cut points, in story seconds, exactly as media/motion.js declares them."""
+    m = re.search(r"var CUTS = \[([0-9.,\s]+)\]", open(MOTION, encoding="utf-8").read())
+    if not m:
+        sys.exit("media/motion.js no longer declares CUTS; the cue sheet cannot be placed")
+    return [float(x) for x in m.group(1).split(",") if x.strip()]
+
+
+def story_clock() -> float:
+    m = re.search(r"var STORY = ([0-9.]+);", open(MOTION, encoding="utf-8").read())
+    if not m:
+        sys.exit("media/motion.js no longer declares STORY")
+    return float(m.group(1))
+
+
+def cue_offsets() -> list:
+    """Where each line starts on the wall clock: the beat's own cut, in film seconds."""
+    film, story = film_seconds(), story_clock()
+    starts = [FIRST_AT] + [c * film / story for c in story_cuts()]
+    return starts
+
+
+def duration(path: str) -> float:
+    out = subprocess.run([ffmpeg(), "-i", path], capture_output=True, text=True).stderr
+    m = re.search(r"Duration: (\d+):(\d+):([\d.]+)", out)
+    if not m:
+        sys.exit(f"cannot read the duration of {path}")
+    return int(m.group(1)) * 3600 + int(m.group(2)) * 60 + float(m.group(3))
+
+
+def narration(track_out: str) -> list:
+    """Build the voice track: trim each line, fit it into its beat, place it on the clock.
+
+    A line that is longer than the beat it belongs to is sped up rather than clipped, and the
+    speed is capped at 1.25: past that the read stops sounding like a person explaining and
+    starts sounding like a chipmunk. The four numbers the voice says are the same four the film
+    prints, and both are the ones silicon.html labels with a tier.
+    """
+    starts = cue_offsets()
+    windows = [starts[i + 1] - starts[i] for i in range(len(starts) - 1)]
+    windows.append(film_seconds() - starts[-1])
+    parts, filters, labels = [], [], []
+    for i, (stem, _text, _beat) in enumerate(CUES):
+        src = os.path.join(NAR_DIR, stem + ".mp3")
+        if not os.path.exists(src):
+            sys.exit(f"missing narration clip {src}")
+        tmp = tempfile.mkdtemp(prefix="tessera-voice-")
+        trimmed = os.path.join(tmp, stem + ".wav")
+        subprocess.run([ffmpeg(), "-v", "error", "-y", "-i", src, "-af",
+                        "silenceremove=start_periods=1:start_threshold=-45dB:start_silence=0.05:"
+                        "stop_periods=-1:stop_threshold=-45dB:stop_silence=0.10",
+                        "-ar", "48000", "-ac", "1", trimmed], check=True)
+        d = duration(trimmed)
+        room = max(1.0, windows[i] - 0.12)
+        chain = []
+        if d > room:
+            chain.append(f"atempo={min(1.25, d / room):.4f}")
+        chain += [f"adelay={int(round(starts[i] * 1000))}:all=1",
+                  "aresample=48000", f"apad=whole_dur={film_seconds():g}"]
+        parts.append(trimmed)
+        filters.append(f"[{i}:a]" + ",".join(chain) + f"[a{i}]")
+        labels.append(f"[a{i}]")
+    cmd = [ffmpeg(), "-v", "error", "-y"]
+    for p_ in parts:
+        cmd += ["-i", p_]
+    fc = ";".join(filters) + ";" + "".join(labels) +          f"amix=inputs={len(parts)}:normalize=0,loudnorm=I=-16:TP=-1.5:LRA=11[out]"
+    cmd += ["-filter_complex", fc, "-map", "[out]", "-ar", "48000", "-ac", "2",
+            "-c:a", "pcm_s16le", track_out]
+    subprocess.run(cmd, check=True)
+    for p_ in parts:
+        shutil.rmtree(os.path.dirname(p_), ignore_errors=True)
+    return starts
+
+
+def captions(starts: list) -> None:
+    """A WebVTT track with one cue per line, on the same clock as the voice."""
+    film = film_seconds()
+    lines = ["WEBVTT", "", "NOTE Tessera launch film. Synthesised narration; script in "
+             "media/narration.txt. Numbers are the ones silicon.html prints with their tiers.", ""]
+    for i, (_stem, text, _beat) in enumerate(CUES):
+        a = starts[i]
+        b = starts[i + 1] if i + 1 < len(starts) else film
+        def ts(x):
+            ms = int(round(x * 1000))
+            return f"{ms // 3600000:02d}:{ms // 60000 % 60:02d}:{ms // 1000 % 60:02d}.{ms % 1000:03d}"
+        # wrap at about 42 characters, which is two lines on a phone
+        words, out, cur = text.split(), [], ""
+        for w in words:
+            if len(cur) + len(w) + 1 > 42:
+                out.append(cur); cur = w
+            else:
+                cur = (cur + " " + w).strip()
+        out.append(cur)
+        lines += [f"{i + 1}", f"{ts(a)} --> {ts(b)}", "\n".join(out), ""]
+    path = os.path.join(MEDIA, "launch.vtt")
+    open(path, "w", encoding="utf-8").write("\n".join(lines))
+    print(f"  wrote media/launch.vtt {len(CUES)} cues")
+
+
 def ffmpeg() -> str:
     try:
         import imageio_ffmpeg
@@ -74,7 +192,7 @@ def ffmpeg() -> str:
     return imageio_ffmpeg.get_ffmpeg_exe()
 
 
-def render(seconds: float, out_mp4: str) -> None:
+def render(seconds: float, out_mp4: str, voice: str | None = None) -> None:
     """Frames on disk, then one encode.
 
     Piping frames into ffmpeg looks tidier and is the wrong call here: an mjpeg stream down a
@@ -96,8 +214,8 @@ def render(seconds: float, out_mp4: str) -> None:
     open(page_file, "w", encoding="utf-8").write(PAGE.format(root=ROOT, w=W, h=H))
 
     # JPEG q95 for transport, not for the master: a 1920 by 1080 PNG is about 3 MB of base64
-    # per frame over the protocol, and that is where a render stalls. The encode is crf 27,
-    # so the transport is not the lossy step that counts.
+    # per frame over the protocol, and that is where a render stalls. The encode is crf 30,
+    # so the transport is not the lossy step that counts; the encode is crf 30.
     # The grab returns the frame twice: once as a JPEG to encode, and once as the frame's mean
     # brightness, measured on a 480 by 270 reduction with the same weights ffmpeg's `gray` uses.
     # That second number is the film's own record of what it drew, written beside the cut as
@@ -134,12 +252,26 @@ def render(seconds: float, out_mp4: str) -> None:
     if errors:
         sys.exit(f"the frame threw: {errors[0]}")
 
-    subprocess.run([
+    # crf 30 rather than 27: the cut is 40 s now, not 12, and a 40 s film at 27 is 4 MB of grain.
+    # The type is the thing that has to survive the encode, so it is checked rather than hoped
+    # for -- check_site renders the poster from the drawing code, not from this file.
+    cmd = [
         ffmpeg(), "-y", "-loglevel", "error",
         "-framerate", str(FPS), "-i", os.path.join(seq, "f%05d.jpg"),
-        "-c:v", "libx264", "-preset", "medium", "-crf", "27",
-        "-pix_fmt", "yuv420p", "-movflags", "+faststart", "-an", out_mp4,
-    ], check=True)
+    ]
+    if voice:
+        cmd += ["-i", voice, "-c:a", "aac", "-b:a", "128k", "-ar", "48000", "-ac", "2",
+                "-shortest"]
+    else:
+        cmd += ["-an"]
+    # veryfast and two threads, not medium and default threads: this box has 2 GB and the
+    # first attempt at 40 s was killed by the kernel mid-encode (SIGKILL, no message). The
+    # picture here is flat gradient, hairlines and type, which veryfast renders the same as
+    # medium at this crf; the type is checked on the source frame, not on the encoded file.
+    cmd += ["-c:v", "libx264", "-preset", "veryfast", "-crf", "30", "-threads", "2",
+            "-x264-params", "rc-lookahead=10:sync-lookahead=0",
+            "-pix_fmt", "yuv420p", "-movflags", "+faststart", out_mp4]
+    subprocess.run(cmd, check=True)
     shutil.rmtree(seq, ignore_errors=True)
     shutil.rmtree(tmp, ignore_errors=True)
     print(f"  wrote {os.path.relpath(out_mp4, ROOT)} "
@@ -194,9 +326,11 @@ def check() -> int:
     print(f"  {'ok  ' if abs(dur - seconds) < 0.1 else 'FAIL'} the file is the length the drawing "
           f"code declares          {dur:.2f} s, FILM = {seconds:g} s")
     bad += abs(dur - seconds) >= 0.1
-    print(f"  {'ok  ' if 100_000 < size < 1_500_000 else 'FAIL'} the file fits its budget"
+    # the same ceiling check_site.py holds the file to: 40 s of picture and a voice, not the
+    # 12 s of silent loop this used to be
+    print(f"  {'ok  ' if 100_000 < size < 2_600_000 else 'FAIL'} the file fits its budget"
           f"                     {size / 1024:.0f} KB")
-    bad += not (100_000 < size < 1_500_000)
+    bad += not (100_000 < size < 2_600_000)
     print(f"  {'ok  ' if os.path.exists(os.path.join(MEDIA, 'launch-poster.jpg')) else 'FAIL'} "
           f"the poster exists")
     bad += not os.path.exists(os.path.join(MEDIA, "launch-poster.jpg"))
@@ -219,7 +353,32 @@ def main(argv=None) -> int:
         return 0
     seconds = film_seconds()
     print(f"rendering {seconds:g} s of film at {W}x{H}, {FPS} fps")
-    render(seconds, os.path.join(MEDIA, "launch.mp4"))
+    tmp = tempfile.mkdtemp(prefix="tessera-voice-track-")
+    track = os.path.join(tmp, "voice.wav")
+    starts = narration(track)
+    captions(starts)
+    render(seconds, os.path.join(MEDIA, "launch.mp4"), voice=track)
+    shutil.rmtree(tmp, ignore_errors=True)
+    # and what actually ships, measured rather than assumed: the audio stream of the file on
+    # disk, not the track that was mixed into it (that one is gone by now, and a check that
+    # reads a deleted file reports '?' and calls it a pass)
+    stats = subprocess.run([ffmpeg(), "-hide_banner", "-i",
+                            os.path.join(MEDIA, "launch.mp4"), "-af", "volumedetect",
+                            "-f", "null", "-"], capture_output=True, text=True).stderr
+    mean = re.search(r"mean_volume: (-?[\d.]+) dB", stats)
+    peak = re.search(r"max_volume: (-?[\d.]+) dB", stats)
+    print(f"  voice track: mean {mean.group(1) if mean else '?'} dBFS, "
+          f"peak {peak.group(1) if peak else '?'} dBFS")
+    # and record it beside the frame series. CI has no decoder, so the check that the film has
+    # audio a reader can hear reads this number rather than a stream it cannot open; when ffmpeg
+    # is present the same check re-measures the file and both have to agree.
+    if mean and peak:
+        record = os.path.join(MEDIA, "launch.frames.json")
+        doc = json.load(open(record, encoding="utf-8"))
+        doc["audio"] = {"stream": "aac 128k 48k stereo", "mean_db": float(mean.group(1)),
+                        "peak_db": float(peak.group(1)), "seconds": round(seconds, 3)}
+        with open(record, "w", encoding="utf-8") as fh:
+            json.dump(doc, fh, separators=(",", ":"))
     poster()
     return 0
 

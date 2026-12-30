@@ -1,0 +1,31 @@
+TESSERA — launch film narration.
+Synthesised voice. Script by the project; numbers already published on silicon.html with their tiers.
+
+Cue sheet (wall clock, seconds). Beat boundaries come from media/motion.js: CUTS are
+5.2 / 11.6 / 19.3 / 25.3 / 32.4 on a 40 s film (FILM = STORY = 40.0), and the six lines are
+placed at those boundaries, the first at 0.30. Room per line: 4.9 / 6.4 / 7.7 / 6.0 / 7.1 / 7.6 s.
+The windows are cut to the sentences, not the sentences to the windows: trimmed speech runs
+4.46 / 5.97 / 7.27 / 5.55 / 6.69 / 4.94 s, so every line ends before its cut and starts on it.
+
+  0.30  beat 1  the mark
+        Tessera: a typed datapath goes in, and signed hardware comes out.
+
+  5.20  beat 2  the descriptor
+        A bench it did not write decides each candidate. Cells are counted, not estimated.
+
+ 11.60  beat 3  the mesh
+        One batch, one wavefront: sixty four multipliers, each tile accumulating one
+        convolution output.
+
+ 19.30  beat 4  the front
+        Ten generations: cells across, cycles per tap up. Up and to the right is better.
+
+ 25.30  beat 5  the four numbers
+        Half a cycle per tap, seventy eight thousand cells routed, a hundred and sixty two
+        megahertz, estimated.
+
+ 32.40  beat 6  the card
+        Every number here is on the silicon page with its tier. Nothing new is claimed.
+
+Captions are generated, never typed: tools/make_video.py reads CUTS out of media/motion.js and
+writes media/launch.vtt from the same cue list, so a re-cut cannot leave the captions behind.

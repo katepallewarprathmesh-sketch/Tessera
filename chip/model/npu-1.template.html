@@ -633,8 +633,10 @@
   @media (prefers-reduced-motion:reduce){.heroLoop{opacity:.34}}
   @media (max-width:760px){.heroLoop{height:240px;opacity:.34}}
 
-  /* the film: one frame, a hairline, and a caption in the same voice as every other note.
-     No controls and no play button: it is already running, and the hairline says where. */
+  /* the film: it has a voice now, so it is a video the reader starts. A page that talks before
+     it is asked to is the rudest thing on the web, so: no autoplay, the browser's own controls,
+     a poster where the play button lands, and captions on by default. The drawing code still
+     owns the picture -- media/launch.mp4 is that code, sampled. */
 
   .film{margin:44px 0 0;border-top:1px solid var(--line);padding:26px 0 0}
   /* the label sits above the heading, the way every other section on the site is labelled:
@@ -647,12 +649,39 @@
                letter-spacing:-.035em;color:var(--ink);text-transform:uppercase;line-height:1.05}
   .filmFrame{margin:0;border:1px solid var(--line);border-radius:2px;background:#0b0705;
              overflow:hidden}
-  .filmCanvas{display:block;width:100%;height:auto;aspect-ratio:16/9;
-              background:#0b0705 url("media/launch-poster.jpg") center/cover no-repeat}
-  /* a phone gets the portrait cut of the same film. A 16 by 9 frame 390 px across draws its
-     captions at three pixels, which is not a film, it is a smear; the drawing code switches
-     composition when the canvas is taller than it is wide. */
-  @media (max-width:640px){.filmCanvas{aspect-ratio:4/5}}
+  .filmVideo{display:block;width:100%;height:auto;aspect-ratio:16/9;background:#0b0705;
+             color-scheme:dark}
+  /* the voice is machine speech and the page says so out loud, beside the frame. A caption that
+     admits the one thing a viewer might otherwise have to guess is worth more than the frame it
+     sits under: it is the difference between a demo and a lie about a demo. */
+  .filmNote{display:block;margin:0;padding:13px 16px;border-top:1px solid var(--line2);
+            font-family:var(--sans);font-size:13.5px;line-height:1.55;color:var(--dim);
+            max-width:82ch}
+  .filmNote b{color:var(--ink);font-weight:600}
+  /* the transcript is the film for a reader who cannot hear it, and the same words with their
+     tiers for a reader who wants to check them: both, in one place, closed until asked for */
+  .filmTranscript{margin:16px 0 0;border-top:1px solid var(--line);padding:14px 0 0}
+  .filmTranscript summary{cursor:pointer;font-family:var(--mono);font-size:11px;
+                          letter-spacing:var(--track-label);text-transform:uppercase;
+                          color:var(--acc);list-style:none}
+  .filmTranscript summary::-webkit-details-marker{display:none}
+  .filmTranscript summary::before{content:"+ ";color:var(--acc)}
+  .filmTranscript[open] summary::before{content:"2 "}
+  .filmTranscript ol{margin:16px 0 0;padding:0;list-style:none;max-width:74ch}
+  .filmTranscript li{display:grid;grid-template-columns:58px 1fr;gap:0 16px;padding:0 0 12px}
+  .filmTranscript li + li{padding-top:12px;border-top:1px solid var(--line2)}
+  .filmTranscript .at{font-family:var(--mono);font-size:11px;letter-spacing:.06em;
+                      color:var(--acc);padding-top:4px}
+  .filmTranscript .said{font-family:var(--sans);font-size:16px;line-height:1.6;color:var(--ink);
+                        letter-spacing:-.01em}
+  .filmTranscript .tier{display:block;margin-top:5px;font-family:var(--mono);font-size:11px;
+                        letter-spacing:.04em;color:var(--dim2)}
+  @media (max-width:640px){
+    /* the frame stays 16 by 9: a phone playing it is a phone playing a landscape film, which is
+       what it is. The words are here, at 16 px, instead of shrunk to four. */
+    .filmTranscript li{grid-template-columns:44px 1fr;gap:0 12px}
+    .filmTranscript .said{font-size:15px}
+  }
   /* Cards hug their own content. Stretching a short card to the height of a long neighbour
      put a band of empty card at its foot -- 110 px of nothing inside a border -- which is the
      thing that read as "a large unnecessary block". Uneven bottoms are honest; dead space is
@@ -753,7 +782,7 @@
 <body>
 <div class="wrap">
 
-                                                                                                                                        <div class="pageNav">
+                                                                                                                                            <div class="pageNav">
     <span class="mark2">Tessera</span>
     <a href="index.html" aria-current="page">demo</a>
     <a href="design.html">hardware</a>
@@ -1042,15 +1071,49 @@
 
   <section class="film" id="the-film">
     <div class="filmHead">
-      <span class="filmKicker">the film</span>
-      <h2>Twelve seconds, and every number in it is already on this site</h2>
+      <span class="filmKicker">the film · 40 s, narrated</span>
+      <h2>Forty seconds, and every number in it is already on this site</h2>
     </div>
     <figure class="filmFrame">
-      <canvas data-motion="film" class="filmCanvas" width="1920" height="1080" role="img"
-              aria-label="The launch film: a typed description in, a wavefront crossing an 8 by 8
-              mesh, 98.75 percent on 400 held out images, and the front ten generations measured,
-              2.75 cycles per tap at 42,192 cells down to 0.50 at 78,371."></canvas>
+      <video class="filmVideo" id="launchFilm" width="1920" height="1080" controls playsinline
+             preload="metadata" poster="media/launch-poster.jpg"
+             aria-describedby="filmNote">
+        <source src="media/launch.mp4" type="video/mp4">
+        <track kind="captions" src="media/launch.vtt" srclang="en" label="English" default>
+        <p class="filmNote">This browser will not play the film. The transcript below says the same
+          thing in the same words, and every number in it is on the
+          <a href="silicon.html">silicon page</a> with its tier.</p>
+      </video>
+      <figcaption class="filmNote" id="filmNote">
+        <b>The narration is synthesised.</b> Nobody was filmed: the voice is machine speech reading
+        a script this repository wrote, and every figure it reads is one this site already
+        publishes with its tier. Captions are on by default; the transcript, with the tiers, is
+        below.
+      </figcaption>
     </figure>
+    <details class="filmTranscript" id="filmTranscript">
+      <summary>Transcript, with the tier of each number</summary>
+      <ol>
+        <li><span class="at">0:00</span><span class="said">Tessera: a typed datapath goes in, and
+          signed hardware comes out.
+          <span class="tier">the datapath in the deep dive · nothing claimed beyond the design that ships</span></span></li>
+        <li><span class="at">0:05</span><span class="said">A bench it did not write decides each
+          candidate. Cells are counted, not estimated.
+          <span class="tier">measured · the bench decides, model against hardware, 0 mismatches on 9 block designs</span></span></li>
+        <li><span class="at">0:12</span><span class="said">One batch, one wavefront: sixty four
+          multipliers, each tile accumulating one convolution output.
+          <span class="tier">from the design · an 8 by 8 mesh, 54 tiles fully placed</span></span></li>
+        <li><span class="at">0:19</span><span class="said">Ten generations: cells across, cycles per
+          tap up. Up and to the right is better.
+          <span class="tier">measured · gens 01 to 10, 2.75 cycles per tap at 42,192 cells down to 0.50 at 78,371</span></span></li>
+        <li><span class="at">0:25</span><span class="said">Half a cycle per tap, seventy eight
+          thousand cells routed, a hundred and sixty two megahertz, estimated.
+          <span class="tier">measured 0.50 cycles per tap · measured 78,371 cells, and 43,351 in one tile · estimated 162.0 MHz, timing closed by estimate</span></span></li>
+        <li><span class="at">0:32</span><span class="said">Every number here is on the silicon page
+          with its tier. Nothing new is claimed.
+          <span class="tier">also 98.75 percent on 400 held-out images, measured on the bench</span></span></li>
+      </ol>
+    </details>
   </section>
 
   <footer>

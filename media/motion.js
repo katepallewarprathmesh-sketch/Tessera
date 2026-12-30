@@ -26,11 +26,11 @@
   var MONO = 'ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace';
   var SANS = 'Inter, "Helvetica Neue", Helvetica, Arial, sans-serif';
 
-  var FILM = 12.0;                 // one loop of the film, seconds
+  var FILM = 40.0;                 // the film's wall clock, seconds
   /* The beat sheet below is written on a 24-second clock, beat for beat, and it stays that
      way: the cut runs the same sheet at double speed, so this is the same film, half the
      wall clock, same order, same edit points. Changing FILM alone changes nothing else. */
-  var STORY = 24.0;                // the clock the beats are written on, seconds
+  var STORY = 40.0;                // the clock the beats are written on, seconds
   var HERO = 7.5;                  // one loop of the header machine, seconds
   var W = 1920, H = 1080;          // the film's design frame
 
@@ -73,6 +73,10 @@
   }
   /* the mono voice every note on the site uses: small, uppercase, tracked out */
   function label(ctx, s, x, y, size, color, alpha, track, align) {
+    /* A floor, not a suggestion. These are drawn on a 1920 px frame and shown at 1320 or less,
+       so a 13 px label lands at 9 px on a laptop and 3 px on a phone: the reviewer's complaint
+       was exactly this, and it was mine to measure, not theirs to work around. */
+    size = Math.max(size, 22);
     return text(ctx, s, x, y, {
       size: size, weight: 400, font: MONO, color: color, alpha: alpha,
       track: track === undefined ? size * .15 : track, align: align || 'left'
@@ -313,7 +317,32 @@
      nothing and ends at nothing, and the band is wide enough that no single row is ever lit for
      only one frame. Measured before and after in tools/film_glitch.py; the argument is in
      docs/research/cut-flash.md. */
-  var CUTS = [3.7, 7.4, 12.4, 17.2, 21.4];         // story seconds, where the beats change
+  /* The cuts are paced to the narration, not to the old silent loop: each beat gets the wall
+     time its line needs (4.9 / 6.4 / 7.7 / 6.0 / 7.1 / 7.6 s), which is what a voice-over
+     demands and what a silent loop never had to think about. The dispatch below reads this
+     array, so moving a cut moves the voice with it -- see tools/make_video.py, which derives
+     its cue sheet from this same list. */
+  var CUTS = [5.2, 11.6, 19.3, 25.3, 32.4];        // story seconds, where the beats change
+  /* How long each beat's own animation was written to last, on the sheet. The windows above are
+     now longer than these, so the local clock is stretched to the window: the reveal takes the
+     whole beat instead of finishing in the first two seconds and leaving the rest as a still.
+     A beat that has finished holds its last composed state -- a closing card that fades to
+     nothing three seconds before the end is a film that stopped, not a film that ended. */
+  var BEATLEN = [3.7, 3.7, 5.0, 4.8, 4.2, 2.6];
+  function beatAt(t) {
+    var starts = [0].concat(CUTS), ends = CUTS.concat([FILM]);
+    for (var i = 0; i < starts.length; i++) {
+      if (t < ends[i] || i === starts.length - 1) {
+        var span = ends[i] - starts[i];
+        var local = span <= 0 ? 0 : (t - starts[i]) * BEATLEN[i] / span;
+        /* the closing card holds at full presence, not at the alpha its own fade-out left it:
+           it is the last thing on screen and it has to be readable until the loop restarts */
+        var cap = BEATLEN[i] - (i === BEATLEN.length - 1 ? 0.45 : 0.35);
+        return { i: i, local: clamp(local, 0, cap) };
+      }
+    }
+    return { i: BEATLEN.length - 1, local: BEATLEN[BEATLEN.length - 1] };
+  }
   var SWEEP = .34;                                  // wall seconds for the hairline to cross
   function cutWipe(ctx, t, wall) {
     for (var i = 0; i < CUTS.length; i++) {
@@ -352,12 +381,13 @@
 
     ground(ctx, W, H, t, 1);
 
-    if (t < 3.7) beatMark(ctx, t);
-    else if (t < 7.4) beatDescriptor(ctx, t - 3.7);
-    else if (t < 12.4) beatMesh(ctx, t - 7.4);
-    else if (t < 17.2) beatFront(ctx, t - 12.4);
-    else if (t < 21.4) beatNumbers(ctx, t - 17.2);
-    else beatCard(ctx, t - 21.4);
+    var b = beatAt(t);
+    if (b.i === 0) beatMark(ctx, b.local);
+    else if (b.i === 1) beatDescriptor(ctx, b.local);
+    else if (b.i === 2) beatMesh(ctx, b.local);
+    else if (b.i === 3) beatFront(ctx, b.local);
+    else if (b.i === 4) beatNumbers(ctx, b.local);
+    else beatCard(ctx, b.local);
 
     cutWipe(ctx, t, wall);
 
@@ -632,9 +662,9 @@
       size: 62, weight: 500, color: C.ink, track: -1.5, alpha: out * win(t, .05, .5)
     });
     text(ctx, 'Each point is a bench run. Cells along the bottom, cycles per tap up the side,',
-      M, 262, { size: 24, color: C.dim, alpha: .9 * out * win(t, .25, .8) });
+      M, 262, { size: 32, color: C.dim, alpha: .9 * out * win(t, .25, .8) });
     text(ctx, 'so up and to the right is better.', M, 294,
-      { size: 24, color: C.dim, alpha: .9 * out * win(t, .35, .9) });
+      { size: 32, color: C.dim, alpha: .9 * out * win(t, .35, .9) });
 
     var ax = easeOutQuint(win(t, .15, .95));
     rule(ctx, x0, x0 + (x1 - x0) * ax, y1, C.ink, .32 * out);
@@ -647,7 +677,7 @@
       rule(ctx, x0 - 10, x0, ty, C.ink, .22 * al);
       rule(ctx, x0, x1, ty, C.ink, .05 * al);
       text(ctx, ticksY[i].s, x0 - 22, ty + 6, {
-        size: 16, font: MONO, color: C.dim2, alpha: .9 * al, align: 'right', track: 1.4
+        size: 26, font: MONO, color: C.dim2, alpha: .9 * al, align: 'right', track: 1.4
       });
     }
     var ticksX = [{ v: 42192, s: '42,192' }, { v: 60000, s: '60,000' }, { v: 78000, s: '78,000' }];
@@ -656,14 +686,14 @@
       var al2 = out * win(t, .55 + j * .07, .95 + j * .07);
       vrule(ctx, tx, y1, y1 + 10, C.ink, .22 * al2);
       text(ctx, ticksX[j].s, tx, y1 + 40, {
-        size: 16, font: MONO, color: C.dim2, alpha: .9 * al2, align: 'center', track: 1.4
+        size: 26, font: MONO, color: C.dim2, alpha: .9 * al2, align: 'center', track: 1.4
       });
     }
-    label(ctx, 'CELLS', x1, y1 + 40, 15, C.dim2, .85 * out, 4.6);
+    label(ctx, 'CELLS', x1, y1 + 78, 22, C.dim2, .85 * out, 4.6, 'right');
     ctx.save();
-    ctx.translate(x0 - 76, (y0 + y1) / 2);
+    ctx.translate(x0 - 118, (y0 + y1) / 2);
     ctx.rotate(-Math.PI / 2);
-    label(ctx, 'CYCLES PER TAP', 0, 0, 15, C.dim2, .85 * out, 4.6);
+    label(ctx, 'CYCLES PER TAP', 0, 0, 22, C.dim2, .85 * out, 4.6);
     ctx.restore();
 
     /* the frontier: the path the generations actually walked, drawn on */
@@ -743,9 +773,9 @@
       ctx.stroke();
       ctx.restore();
       text(ctx, P.g, lx, ly, { size: 36, weight: 500, color: P.hollow ? C.warm : C.ink, alpha: al3, align: anchor });
-      label(ctx, P.note.toUpperCase(), lx, ly + 26, 13, C.acc, .9 * al3, 3.2, anchor);
-      label(ctx, P.cyc.toFixed(2) + ' CYCLES / TAP', lx, ly + 52, 15, C.dim, .95 * al3, 3.0, anchor);
-      label(ctx, fmt(P.cells) + ' CELLS', lx, ly + 76, 15, C.dim2, .9 * al3, 3.0, anchor);
+      label(ctx, P.note.toUpperCase(), lx, ly + 34, 22, C.acc, .9 * al3, 3.2, anchor);
+      label(ctx, P.cyc.toFixed(2) + ' CYCLES / TAP', lx, ly + 66, 22, C.dim, .95 * al3, 3.0, anchor);
+      label(ctx, fmt(P.cells) + ' CELLS', lx, ly + 98, 22, C.dim2, .9 * al3, 3.0, anchor);
     }
 
     label(ctx, 'MORE CELLS, FEWER CYCLES PER TAP', 1120, 604, 14, C.acc,
@@ -836,12 +866,13 @@
                      ox - PW * (cam - 1) * s / 2, oy - PH * (cam - 1) * s / 2);
     ground(ctx, PW, PH, t, .8);
 
-    if (t < 3.7) pMark(ctx, t);
-    else if (t < 7.4) pWords(ctx, t - 3.7);
-    else if (t < 12.4) pMesh(ctx, t - 7.4);
-    else if (t < 17.2) pFront(ctx, t - 12.4);
-    else if (t < 21.4) pNumbers(ctx, t - 17.2);
-    else pCard(ctx, t - 21.4);
+    var pb = beatAt(t);
+    if (pb.i === 0) pMark(ctx, pb.local);
+    else if (pb.i === 1) pWords(ctx, pb.local);
+    else if (pb.i === 2) pMesh(ctx, pb.local);
+    else if (pb.i === 3) pFront(ctx, pb.local);
+    else if (pb.i === 4) pNumbers(ctx, pb.local);
+    else pCard(ctx, pb.local);
 
     for (var i = 0; i < CUTS.length; i++) {
       var d = t - CUTS[i];
@@ -1030,10 +1061,10 @@
       size: 66, weight: 500, color: C.ink, track: -1.6, alpha: out * win(t, .15, .6)
     });
     text(ctx, 'Cells along the bottom,', PM, 400, {
-      size: 24, color: C.dim, alpha: .9 * out * win(t, .3, .85)
+      size: 32, color: C.dim, alpha: .9 * out * win(t, .3, .85)
     });
     text(ctx, 'cycles per tap up the side.', PM, 436, {
-      size: 24, color: C.dim, alpha: .9 * out * win(t, .38, .95)
+      size: 32, color: C.dim, alpha: .9 * out * win(t, .38, .95)
     });
 
     var ax = easeOutQuint(win(t, .15, .95));
@@ -1046,7 +1077,7 @@
       rule(ctx, x0 - 12, x0, ty, C.ink, .22 * al, 1.5);
       rule(ctx, x0, x1, ty, C.ink, .05 * al, 1);
       text(ctx, ticksY[i].s, x0 - 26, ty + 8, {
-        size: 21, font: MONO, color: C.dim2, alpha: .9 * al, align: 'right', track: 1.6
+        size: 36, font: MONO, color: C.dim2, alpha: .9 * al, align: 'right', track: 1.6
       });
     }
     var ticksX = [{ v: 42192, s: '42,192' }, { v: 78000, s: '78,000' }];
@@ -1054,7 +1085,7 @@
       var tx = px(ticksX[j].v), al2 = out * win(t, .55 + j * .07, .95 + j * .07);
       vrule(ctx, tx, y1, y1 + 12, C.ink, .22 * al2);
       text(ctx, ticksX[j].s, tx, y1 + 44, {
-        size: 21, font: MONO, color: C.dim2, alpha: .9 * al2, align: 'center', track: 1.6
+        size: 36, font: MONO, color: C.dim2, alpha: .9 * al2, align: 'center', track: 1.6
       });
     }
 
@@ -1106,7 +1137,7 @@
 
       var al3 = out * pp;
       if (P.beside > 0) {
-        text(ctx, P.g, X + 26, Y + 4, { size: 30, weight: 500, color: C.ink, alpha: al3 });
+        text(ctx, P.g, X + 26, Y + 4, { size: 36, weight: 500, color: C.ink, alpha: al3 });
         label(ctx, P.cyc.toFixed(2) + ' CYCLES/TAP', X + 26, Y + 34, 16, C.dim, .95 * al3, 2.6);
         label(ctx, fmt(P.cells) + ' CELLS', X + 26, Y + 60, 16, C.dim2, .9 * al3, 2.6);
       } else {
@@ -1118,7 +1149,7 @@
         ctx.beginPath(); ctx.moveTo(X - 14, Y - 12); ctx.lineTo(lx + 8, ly + 8);
         ctx.lineTo(lx + 70, ly + 8); ctx.stroke();
         ctx.restore();
-        text(ctx, P.g, lx, ly, { size: 30, weight: 500, color: P.hollow ? C.warm : C.ink,
+        text(ctx, P.g, lx, ly, { size: 36, weight: 500, color: P.hollow ? C.warm : C.ink,
           alpha: al3, align: 'right' });
         label(ctx, P.cyc.toFixed(2) + ' CYCLES/TAP', lx, ly + 28, 16, C.dim, .95 * al3, 2.6, 'right');
         label(ctx, fmt(P.cells) + ' CELLS', lx, ly + 54, 16, C.dim2, .9 * al3, 2.6, 'right');

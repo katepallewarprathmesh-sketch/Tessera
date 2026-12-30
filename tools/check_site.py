@@ -258,7 +258,8 @@ def static_checks() -> None:
             borrowed.append(f"{p_}: {m.group(0)[:40]}")
     check("no page fetches a font from somebody else's server", not borrowed,
           "; ".join(borrowed[:2]) if borrowed else "a page that borrows a font reports its readers")
-    for f, floor, budget, what in (("media/launch.mp4", 100_000, 1_500_000, "the cut as a file"),
+    for f, floor, budget, what in (("media/launch.mp4", 100_000, 2_600_000, "the cut as a file"),
+                                   ("media/launch.vtt", 200, 8_000, "the caption file"),
                                    ("media/motion.js", 4_000, 60_000, "the drawing code"),
                                    ("media/launch.frames.json", 1_000, 40_000, "the render's own frame record")):
         path = os.path.join(ROOT, f)
@@ -278,13 +279,32 @@ def static_checks() -> None:
           (glitch.stdout.strip() or glitch.stderr.strip())[:90])
     hw = read("index.html")
     motion = read("media/motion.js")
+    # the cut sheet, read from the drawing code and from the encoder, never re-typed here
+    cuts = [float(x) for x in re.search(r"var CUTS = \[([^\]]+)\]", motion).group(1).split(",")]
+    film_s = float(re.search(r"var FILM = ([0-9.]+);", motion).group(1))
+    first_at = float(re.search(r"^FIRST_AT = ([0-9.]+)", read("tools/make_video.py"), re.M).group(1))
+    # the band is drawn on the page; the film below it is a file, and the film may be a file.
+    # This check is about the band, so it looks at the band's own element and nothing else.
+    band = hw[hw.find('class="heroLoop"'): hw.find("</canvas>", hw.find('class="heroLoop"'))]
     check("the band behind the headline is drawn, not filmed",
           'class="heroLoop"' in hw and 'data-motion="machine"' in hw
-          and "<video" not in hw and "autoplay" not in hw,
+          and "<video" not in band and "autoplay" not in band,
           "a canvas costs no decoder and has no keyframe to wait for")
-    check("the film runs itself and offers no play button",
-          'data-motion="film"' in hw and "controls=" not in hw and "<video" not in hw,
-          "zero autoplay attributes, zero controls")
+    check("the film is a file with a voice, not a silent canvas",
+          "<video" in hw and "media/launch.mp4" in hw and "<track kind=\"captions\"" in hw,
+          "the picture is still drawn by media/motion.js; the file is that code, sampled")
+    film_html = hw[hw.find('id="the-film"'): hw.find("</section>", hw.find('id="the-film"'))]
+    check("the film waits to be asked: no autoplay anywhere in it",
+          "autoplay" not in film_html and "muted" not in film_html and "controls" in film_html,
+          "a page that talks before the reader presses play is the wrong first impression")
+    check("the page says out loud that the voice is machine speech",
+          "synthesised" in film_html and "synthesis" in film_html.lower()
+          and "Nobody was filmed" in film_html,
+          "no reader can mistake this for a filmed presenter")
+    check("the transcript is on the page, with a tier on every line",
+          'class="filmTranscript"' in film_html and "<summary>" in film_html
+          and film_html.count('class="tier"') == len(cuts) + 1,
+          f"{film_html.count('class=\"tier\"')} tiers, one per spoken line")
     check("both pictures are a function of one clock",
           "function render" not in motion and "render: function (kind, ctx, w, h, t)" in motion
           and "Math.random" not in motion,
@@ -292,6 +312,7 @@ def static_checks() -> None:
     check("a reader who asked for less motion gets a still, not a hole",
           "prefers-reduced-motion" in motion and "REDUCED" in motion,
           "one composed frame instead of an animation nobody asked for")
+    film_measured(hw, motion, cuts, film_s, first_at)
     shipped = json.load(open(os.path.join(ROOT, "vercel.json"))).get("buildCommand", "")
     check("the deploy ships the fonts and the films", "media" in shipped,
           shipped.split("&&")[-1].strip())
@@ -407,6 +428,103 @@ def static_checks() -> None:
         shutil.rmtree(tmp, ignore_errors=True)
 
 
+def hms(t: str) -> float:
+    """00:00:05.200 -> 5.2."""
+    h, m, sec = t.strip().split(":")
+    return int(h) * 3600 + int(m) * 60 + float(sec)
+
+
+def vtt_cues(path: str) -> list:
+    """Every cue in a WebVTT file: (start, end, text)."""
+    body = open(path, encoding="utf-8").read().split("WEBVTT", 1)[1]
+    cues = []
+    for block in body.split("\n\n"):
+        if "-->" not in block:
+            continue
+        lines = [ln for ln in block.strip().splitlines() if ln.strip()]
+        at = next(i for i, ln in enumerate(lines) if "-->" in ln)
+        a, b = lines[at].split("-->")
+        cues.append((hms(a), hms(b), " ".join(lines[at + 1:])))
+    return cues
+
+
+def film_measured(hw: str, motion: str, cuts: list, film_s: float, first_at: float) -> None:
+    """C17 to C24 of docs/research/film-narration.md, where they can be measured at all.
+
+    The brief asked for a presenter. There is no camera, microphone or actor in this
+    repository, so the honest reachable form is a synthesised voice that says so on the page --
+    and the checks below hold that line: the audio is really there, the cues land on the cuts,
+    a reader who cannot hear it still gets every word, and the type survives the width the page
+    gives it. What none of them can do is make the voice a person.
+    """
+    print("\n--- the film: sound, captions and type, measured ---")
+    vtt = os.path.join(ROOT, "media/launch.vtt")
+    cues = vtt_cues(vtt) if os.path.exists(vtt) else []
+    check("the caption file has one cue for each spoken line",
+          len(cues) == len(cuts) + 1, f"{len(cues)} cues for {len(cuts) + 1} lines")
+    # a caption that arrives a second after the picture has moved on is worse than none: every
+    # cue has to start on the cut it describes, within a tenth of a second
+    want = [first_at] + cuts
+    off = max((abs(c[0] - w) for c, w in zip(cues, want)), default=9.9)
+    check("every cue starts on its cut", off <= 0.10, f"worst cue is {off * 1000:.0f} ms out")
+    check("the captions run to the last frame",
+          bool(cues) and abs(cues[-1][1] - film_s) <= 0.05,
+          f"last cue ends at {cues[-1][1]:.2f} s of {film_s:g} s" if cues else "no cues")
+    check("no cue is a one-word flash",
+          bool(cues) and min(len(c[2].split()) for c in cues) >= 6,
+          f"shortest cue is {min((len(c[2].split()) for c in cues), default=0)} words")
+
+    # the audio: the renderer records what it muxed, and when a decoder is here the file itself
+    # is re-measured. A recorded number nobody can reproduce is a claim, not a measurement.
+    record = json.load(open(os.path.join(ROOT, "media/launch.frames.json"), encoding="utf-8"))
+    audio = record.get("audio") or {}
+    mean_db, peak_db = audio.get("mean_db"), audio.get("peak_db")
+    check("the film has an audio track, and it is speech, not silence",
+          isinstance(mean_db, (int, float)) and -40 < mean_db < -10,
+          f"mean {mean_db} dBFS, peak {peak_db} dBFS, {audio.get('stream', 'unknown')}"
+          if mean_db is not None else "the renderer recorded no audio measurement")
+    check("the audio has headroom: it does not clip",
+          isinstance(peak_db, (int, float)) and peak_db < -0.5, f"peak {peak_db} dBFS")
+    try:
+        sys.path.insert(0, os.path.join(ROOT, "tools"))
+        from film_glitch import ffmpeg  # the same ffmpeg lookup the film tools use
+        if ffmpeg():
+            stats = subprocess.run([ffmpeg(), "-hide_banner", "-i",
+                                    os.path.join(ROOT, "media/launch.mp4"),
+                                    "-af", "volumedetect", "-f", "null", "-"],
+                                   capture_output=True, text=True).stderr
+            live = re.search(r"mean_volume: (-?[\d.]+) dB", stats)
+            agrees = (live is not None and mean_db is not None
+                      and abs(float(live.group(1)) - float(mean_db)) <= 1.0)
+            check("the recorded level matches the file on disk", agrees,
+                  f"re-measured {live.group(1)} dB against the recorded {mean_db} dB"
+                  if live else "ffmpeg found no audio stream in the cut")
+        else:
+            print("  --   the encode tier needs ffmpeg: re-measurement skipped, not passed")
+    except Exception as exc:                          # pragma: no cover
+        print(f"  --   the encode tier is unavailable: {str(exc)[:60]}")
+
+    # C18: the type has to survive the width the page actually gives the frame. The film is
+    # drawn on a 1920 px frame; the page shows it at 1216 px on a 1280 px laptop, so every
+    # design pixel is worth 0.633 of a CSS pixel.
+    sizes = [float(x) for x in re.findall(r"size:\s*([0-9.]+)", motion)]
+    smallest = min(sizes) if sizes else 0
+    on_screen = smallest * 1216 / 1920
+    check("the film's smallest label is legible at the width the page renders it",
+          smallest >= 22 and on_screen >= 9,
+          f"{smallest:g} px on a 1920 frame -> {on_screen:.1f} px at 1216 CSS px")
+    check("a label that asks to be smaller than the floor is raised to it",
+          "Math.max(size, 22)" in motion,
+          "one floor in one place, not a promise kept by hand in fifteen call sites")
+
+    # C20: a video with a voice must never start on its own. This is the check that would have
+    # caught the version of this page that autoplayed sound at a reader who had not asked.
+    film_tag = hw[hw.find('<video'): hw.find("</video>")]
+    check("nothing in the film autoplays, with sound or muted",
+          "autoplay" not in film_tag and "preload=\"metadata\"" in film_tag,
+          "sound starts on a gesture, and only on a gesture")
+
+
 def browser_checks() -> None:
     print("\n--- a real browser loads every page without throwing ---")
     try:
@@ -417,6 +535,13 @@ def browser_checks() -> None:
 
     with sync_playwright() as pw:
         browser = pw.chromium.launch()
+        # Chromium will not fetch a text track from a file:// page: "Unsafe attempt to load URL".
+        # That is the test harness, not the site (a Vercel deploy serves the caption file over
+        # http, from the same origin as the page). The captions are checked twice to make up for
+        # it: below, on the file itself, and then again in a browser over real http further down.
+        def file_url_quirk(text: str) -> bool:
+            return "Unsafe attempt to load URL" in text and "media/launch.vtt" in text
+
         for page_name in PAGES:
             page = browser.new_page(viewport={"width": 1280, "height": 900})
             errors: list = []
@@ -424,8 +549,11 @@ def browser_checks() -> None:
             page.on("pageerror", lambda exc, e=errors: e.append(str(exc)))
             page.goto("file://" + os.path.join(ROOT, page_name), wait_until="load")
             page.wait_for_timeout(700)
-            check(f"{page_name} loads with no console error", not errors,
-                  errors[0][:70] if errors else "clean")
+            real = [e for e in errors if not file_url_quirk(e)]
+            quirk = len(errors) - len(real)
+            check(f"{page_name} loads with no console error", not real,
+                  real[0][:70] if real else
+                  (f"clean (1 file:// caption fetch refused, by design)" if quirk else "clean"))
             page.close()
 
         # the demo page still infers
@@ -442,14 +570,15 @@ def browser_checks() -> None:
         check("the demo page throws nothing while running", not errors,
               errors[0][:70] if errors else "clean")
 
-        # both pictures are actually moving, and neither of them is a video element
+        # the band is still drawn; the film is now a file, and what it has to prove is different:
+        # it must be still until it is asked, it must play when it is asked, and it must carry
+        # captions in the player as well as in the transcript under it
         state = page.evaluate("""async () => {
           const wait = ms => new Promise(r => setTimeout(r, ms));
           const grab = el => el.toDataURL().slice(-4000);
           const band = document.querySelector('.heroLoop');
-          const film = document.querySelector('canvas[data-motion=film]');
-          const pct = document.getElementById('filmPct');
-          const a1 = grab(band), f1 = grab(film), p0 = pct ? pct.textContent : null;
+          const a1 = grab(band);
+          const film = document.getElementById('launchFilm');
           const frames = await new Promise(r => {
             let n = 0; const start = performance.now();
             (function f(){ n++; if (performance.now() - start < 1000) requestAnimationFrame(f);
@@ -457,32 +586,107 @@ def browser_checks() -> None:
           });
           await wait(200);
           const bandMoves = grab(band) !== a1;
-          /* the film is below the fold: it must not draw until it is on screen, and it
-             must be drawing once it is */
-          const filmIdle = grab(film) === f1;
-          film.scrollIntoView({ block: 'center' });
-          await wait(1400);
-          const filmMoves = grab(film) !== f1;
+          /* nothing plays on its own, and nothing plays on scroll either */
+          const pausedAtLoad = film ? film.paused : null;
+          const t0 = film ? film.currentTime : -1;
+          if (film) film.scrollIntoView({ block: 'center' });
+          await wait(900);
+          const stillPaused = film ? (film.paused && film.currentTime === t0) : null;
+          /* and when it is asked, it plays */
+          let played = false, seconds = 0;
+          if (film) {
+            film.muted = true;            // a headless test does not make a noise in the room
+            try { await film.play(); } catch (e) {}
+            await wait(900);
+            seconds = film.currentTime;
+            played = seconds > 0.3 && !film.paused;
+            film.pause();
+          }
           return {
-            bandW: band.width, bandH: band.height, filmW: film.width, filmH: film.height,
-            bandMoves: bandMoves, filmIdle: filmIdle, filmMoves: filmMoves,
-            p0: p0, p1: pct ? pct.textContent : null,
+            bandW: band.width, bandH: band.height, bandMoves: bandMoves,
+            filmW: film ? film.videoWidth : 0, filmH: film ? film.videoHeight : 0,
+            pausedAtLoad: pausedAtLoad, stillPaused: stillPaused, played: played,
+            seconds: seconds, autoplay: film ? film.autoplay : null,
+            controls: film ? film.controls : null, preload: film ? film.preload : null,
+            tracks: film ? film.querySelectorAll('track[kind=captions]').length : 0,
+            trackDefault: film ? !!film.querySelector('track[kind=captions][default]') : false,
             frames: frames, videos: document.querySelectorAll('video').length
           };
         }""")
         check("the band behind the headline is running", state["bandMoves"] and state["bandW"] > 0,
               f'{state["bandW"]}x{state["bandH"]} canvas, moving {state["bandMoves"]}')
-        check("the film runs itself, with no control to press",
-              state["filmMoves"] and state["videos"] == 0,
-              f'{state["filmW"]}x{state["filmH"]} canvas, {state["videos"]} video elements')
-        check("the film does not draw while it is off screen",
-              state["filmIdle"], "a picture nobody is looking at should not cost a core")
-        # the film used to print its own seconds and carry a caption naming the file. Both went:
-        # the frame is the film, and the hairline at its foot is where the reader is in the loop.
-        check("the film is the frame and nothing else: no counter, no caption under it",
-              page.query_selector("#filmPct") is None
-              and page.query_selector(".filmFrame figcaption") is None,
-              "the hairline is the only chrome")
+        check("the film is a video, and it is 1920 by 1080 when it loads",
+              state["videos"] == 1 and state["filmW"] == 1920 and state["filmH"] == 1080,
+              f'{state["filmW"]}x{state["filmH"]}, {state["videos"]} video element')
+        check("the film waits: nothing plays on load, and nothing plays on scroll",
+              state["pausedAtLoad"] is True and state["stillPaused"] is True
+              and state["autoplay"] is False and state["controls"] is True,
+              "paused at load and still paused after it scrolls into view")
+        check("the film plays when a reader presses play",
+              state["played"], f'{state["seconds"]:.2f} s of picture after one click')
+        check("the player carries the captions, on by default",
+              state["tracks"] == 1 and state["trackDefault"],
+              "a track in the player and the same words in the transcript")
+        check("the film only fetches its metadata until it is played",
+              state["preload"] == "metadata", f'preload="{state["preload"]}"')
+        check("the frame says the voice is machine speech, beside the frame",
+              (page.inner_text("#filmNote") if page.query_selector("#filmNote") else "")
+              .lower().find("synthesised") >= 0,
+              "not buried in a footer")
+        check("the transcript is on the page and opens",
+              page.query_selector("#filmTranscript") is not None
+              and page.query_selector_all("#filmTranscript li").__len__() >= 6,
+              "six spoken lines, each with its tier")
+
+        # and once over real http, where a browser is allowed to fetch a text track: the captions
+        # the page ships have to arrive in the player, on the cuts the film was cut to. Without
+        # this the only caption check would be that a file sits on disk, which is not the same
+        # claim as "a reader who cannot hear this film gets the words".
+        import functools
+        import http.server
+        import threading
+        class Quiet(http.server.SimpleHTTPRequestHandler):
+            def log_message(self, *a):                    # no request log in the check's output
+                pass
+
+        serving = functools.partial(Quiet, directory=ROOT)
+        server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), serving)
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        port = server.server_address[1]
+        try:
+            page2 = browser.new_page(viewport={"width": 1280, "height": 900})
+            page2.goto(f"http://127.0.0.1:{port}/index.html", wait_until="load")
+            page2.wait_for_timeout(1200)
+            player = page2.evaluate("""async () => {
+              const v = document.getElementById('launchFilm');
+              const wait = ms => new Promise(r => setTimeout(r, ms));
+              const t = v ? v.textTracks[0] : null;
+              for (let i = 0; i < 40 && t && t.cues === null; i++) await wait(100);
+              if (!t || !t.cues) return null;
+              return {
+                n: t.cues.length, mode: t.mode, duration: v.duration,
+                starts: Array.from(t.cues).map(c => +c.startTime.toFixed(2)),
+                first: t.cues[0].text.split(' ').slice(0, 7).join(' ')
+              };
+            }""")
+            want = [round(c[0], 2) for c in vtt_cues(os.path.join(ROOT, "media/launch.vtt"))]
+            check("the captions arrive in the player when the page is served",
+                  player is not None and player["n"] == len(want),
+                  f'{player["n"]} cues in the player, {len(want)} in the file'
+                  if player else "the player never loaded a caption track")
+            check("the player's captions start on the file's cues",
+                  player is not None and max(
+                      (abs(a - b) for a, b in zip(player["starts"], want)), default=9.9) <= 0.12,
+                  f'starts {player["starts"][:3]}... ' if player else "no cues")
+            check("the captions are showing, not off by default",
+                  player is not None and player["mode"] == "showing",
+                  f'mode "{player["mode"]}"' if player else "no track")
+            check("the player agrees the film is 40 seconds long",
+                  player is not None and abs(player["duration"] - 40.0) <= 0.1,
+                  f'{player["duration"]:.2f} s' if player else "no duration")
+            page2.close()
+        finally:
+            server.shutdown()
         check("the page keeps painting while both pictures run", state["frames"] >= 40,
               f'{state["frames"]} frames in one second')
 
